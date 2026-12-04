@@ -1,0 +1,756 @@
+package com.buildsbyaman.spendsense
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.buildsbyaman.spendsense.finance.Ledger
+import com.buildsbyaman.spendsense.finance.Transaction
+import com.buildsbyaman.spendsense.finance.TransactionType
+import com.buildsbyaman.spendsense.finance.Wallet
+import com.buildsbyaman.spendsense.finance.WalletType
+import com.buildsbyaman.spendsense.notifications.ReminderSettings
+import com.buildsbyaman.spendsense.platform.DisplayRefreshRateMode
+import com.buildsbyaman.spendsense.preferences.ProfileSettings
+import com.buildsbyaman.spendsense.ui.backup.ExportScreen
+import com.buildsbyaman.spendsense.ui.components.TopSuccessToastHost
+import com.buildsbyaman.spendsense.ui.components.TopSuccessToastTag
+import com.buildsbyaman.spendsense.ui.components.TopToastMessage
+import com.buildsbyaman.spendsense.ui.home.Dashboard
+import com.buildsbyaman.spendsense.ui.home.HomeSectionTab
+import com.buildsbyaman.spendsense.ui.profile.ProfileScreen
+import com.buildsbyaman.spendsense.ui.reminders.NotificationSettingsScreen
+import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
+import com.buildsbyaman.spendsense.ui.transactions.HistoryScreen
+import com.buildsbyaman.spendsense.ui.wallets.WalletsScreen
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class HomeDashboardTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun verticalScrollPinsTabsAndHorizontalSwipesKeepSelectionInSync() {
+        showDashboard()
+        tab("Budgets").performClick()
+        tab("Budgets").assertIsSelected()
+        compose.onNodeWithText("No budgets yet").assertIsDisplayed()
+
+        compose.onNode(hasScrollAction()).performTouchInput {
+            swipeUp(startY = height * 0.85f, endY = height * 0.12f, durationMillis = 500)
+        }
+        compose.waitForIdle()
+        tab("Budgets").assertIsSelected()
+        compose.onNodeWithText("Hello, Aman").assertIsDisplayed()
+        compose.onNodeWithText("Total balance").assertIsNotDisplayed()
+        val list = compose.onNode(hasScrollAction())
+        list.performScrollToIndex(1)
+        val pinnedTop = tab("Budgets").getUnclippedBoundsInRoot().top
+        assertTrue(pinnedTop > compose.onNodeWithText("Hello, Aman").getUnclippedBoundsInRoot().bottom)
+        assertTrue(list.getUnclippedBoundsInRoot().top >= pinnedTop)
+
+        swipeSection(toNextTab = true)
+        tab("Subscriptions").assertIsSelected()
+        compose.onNodeWithText("No subscriptions yet").assertIsDisplayed()
+        assertEquals(pinnedTop, tab("Subscriptions").getUnclippedBoundsInRoot().top)
+
+        swipeSection(toNextTab = true)
+        tab("Categories").assertIsSelected()
+        compose.onNodeWithText("Expense categories").assertIsDisplayed()
+        swipeSection(toNextTab = true)
+        tab("Categories").assertIsSelected()
+        swipeSection(toNextTab = false)
+        tab("Subscriptions").assertIsSelected()
+        swipeSection(toNextTab = false)
+        tab("Budgets").assertIsSelected()
+        assertEquals(pinnedTop, tab("Budgets").getUnclippedBoundsInRoot().top)
+    }
+
+    @Test
+    fun analyticsMonthSurvivesSwitchingTabs() {
+        val month = showDashboard()
+        compose.onNodeWithContentDescription("Previous month").performClick()
+        val previousMonth = month.minusMonths(1).format(DateTimeFormatter.ofPattern("MMMM yyyy"))
+        compose.onNodeWithText(previousMonth).assertIsDisplayed()
+
+        tab("Categories").performClick()
+        tab("Analytics").performClick()
+
+        tab("Analytics").assertIsSelected()
+        compose.onNodeWithText(previousMonth).assertIsDisplayed()
+    }
+
+    @Test
+    fun profileDeleteAllDataRequiresIrreversibleConfirmation() {
+        var deleted = false
+        val today = LocalDate.now()
+        val transactionTime = today.atStartOfDay(ZoneId.systemDefault()).toInstant()
+        val ledger = Ledger(
+            "USD",
+            listOf(Wallet(1, "Everyday", WalletType.Bank, 10_000)),
+            listOf(Transaction(1, "Lunch", 2_500, TransactionType.Expense, "Food & drink", transactionTime, 1)),
+        )
+        compose.setContent {
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                ProfileScreen(
+                    name = "Aman",
+                    ledger = ledger,
+                    settings = ProfileSettings(),
+                    onRename = {},
+                    onSettingsChange = { true },
+                    onOpenCurrency = {},
+                    onOpenBackup = {},
+                    onOpenRestore = {},
+                    onDeleteAllData = { deleted = true },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Delete all data"))
+        compose.onNodeWithText("Delete all data").performClick()
+        compose.onNodeWithText("Delete all data?").assertIsDisplayed()
+        compose.onNodeWithText("This is an irreversible action.").assertIsDisplayed()
+        compose.onNodeWithText("All of your data will be permanently deleted").assertIsDisplayed()
+
+        compose.onNodeWithText("Cancel").performClick()
+        assertFalse(deleted)
+
+        compose.onNodeWithText("Delete all data").performClick()
+        compose.onNodeWithText("Delete all").performClick()
+        compose.waitForIdle()
+        assertTrue(deleted)
+    }
+
+    @Test
+    fun profileCurrencyRemainsReachableWithLargeTextAndLongValue() {
+        var opened = false
+        val ledger = Ledger(
+            currencyCode = "REWARDPOINTSCURRENCY",
+            wallets = emptyList(),
+            transactions = emptyList(),
+            currencySymbol = "PTS",
+            currencyDigits = 0,
+        )
+        compose.setContent {
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, 1.7f),
+            ) {
+                SpendsenseTheme(darkTheme = true, dynamicColor = false) {
+                    ProfileScreen(
+                        name = "A profile name that may need to be shortened",
+                        ledger = ledger,
+                        settings = ProfileSettings(),
+                        onRename = {},
+                        onSettingsChange = { true },
+                        onOpenCurrency = { opened = true },
+                        onOpenBackup = {},
+                        onOpenRestore = {},
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
+        }
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Currency"))
+        compose.onNodeWithText("Currency").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertTrue(opened) }
+    }
+
+    @Test
+    fun profileHeaderStaysPinnedAtTopWhileScrolling() {
+        val ledger = Ledger(
+            "USD",
+            listOf(Wallet(1, "Everyday", WalletType.Bank, 10_000)),
+            emptyList(),
+        )
+        compose.setContent {
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                ProfileScreen(
+                    name = "Aman",
+                    ledger = ledger,
+                    settings = ProfileSettings(),
+                    onRename = {},
+                    onSettingsChange = { true },
+                    onOpenCurrency = {},
+                    onOpenBackup = {},
+                    onOpenRestore = {},
+                    onBack = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        val initialHeaderBounds = compose.onNodeWithText("Profile.").getUnclippedBoundsInRoot()
+        val initialBackBounds = compose.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot()
+
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Delete all data"))
+        compose.onNodeWithText("Delete all data").assertIsDisplayed()
+
+        assertEquals(initialHeaderBounds, compose.onNodeWithText("Profile.").getUnclippedBoundsInRoot())
+        assertEquals(initialBackBounds, compose.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun notificationSettingsSaveRequiresChangesAndTopToastDismissesOnTap() {
+        compose.setContent {
+            var toast by remember { mutableStateOf<TopToastMessage?>(null) }
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                NotificationSettingsScreen(
+                    initialSettings = ReminderSettings(),
+                    onSettingsSaved = {},
+                    onBack = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
+                TopSuccessToastHost(
+                    toast = toast,
+                    onDismiss = { toast = null },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        compose.onNodeWithText("Daily reminders").performClick()
+        compose.onNodeWithText("Save")
+    }
+
+    @Test
+    fun topSuccessToastDisplaysMessageAndDismissesOnTap() {
+        compose.setContent {
+            var toast by remember {
+                mutableStateOf<TopToastMessage?>(TopToastMessage(id = 1L, text = "Transaction saved"))
+            }
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                TopSuccessToastHost(
+                    toast = toast,
+                    onDismiss = { toast = null },
+                )
+            }
+        }
+
+        compose.onNodeWithTag(TopSuccessToastTag).assertIsDisplayed()
+        compose.onNodeWithText("Transaction saved").assertIsDisplayed()
+        compose.onNodeWithTag(TopSuccessToastTag).performClick()
+        compose.onNodeWithTag(TopSuccessToastTag).assertDoesNotExist()
+    }
+
+    @Test
+    fun profileRefreshRateDefaultsTo90HzAndSaves120HzSelection() {
+        val ledger = Ledger(
+            "USD",
+            listOf(Wallet(1, "Everyday", WalletType.Bank, 10_000)),
+            emptyList(),
+        )
+        var latestSettings = ProfileSettings()
+        compose.setContent {
+            var settings by remember { mutableStateOf(ProfileSettings()) }
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                ProfileScreen(
+                    name = "Aman",
+                    ledger = ledger,
+                    settings = settings,
+                    onRename = {},
+                    onSettingsChange = { updated ->
+                        settings = updated
+                        latestSettings = updated
+                        true
+                    },
+                    onOpenCurrency = {},
+                    onOpenBackup = {},
+                    onOpenRestore = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        compose.onNodeWithText("Refresh rate").assertIsDisplayed()
+        compose.onNodeWithText("90 Hz").assertIsDisplayed()
+        compose.onNodeWithText("Refresh rate").performClick()
+
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        compose.onNodeWithText("120 Hz").performClick()
+        compose.onNodeWithText("Save").performClick()
+
+        compose.waitForIdle()
+        assertEquals(DisplayRefreshRateMode.Hz120, latestSettings.refreshRate)
+        compose.onNodeWithText("120 Hz").assertIsDisplayed()
+    }
+
+    @Test
+    fun backupScreenDialogsUpdateSummaryAndResetRestoresDefaults() {
+        val today = LocalDate.now()
+        val zone = ZoneId.systemDefault()
+        val ledger = Ledger(
+            "USD",
+            listOf(Wallet(1, "Everyday", WalletType.Bank, 10_000)),
+            listOf(
+                Transaction(1, "Salary", 50_000, TransactionType.Income, "Salary", today.atStartOfDay(zone).toInstant(), 1),
+                Transaction(2, "Lunch", 2_500, TransactionType.Expense, "Food & drink", today.atStartOfDay(zone).toInstant(), 1),
+            ),
+        )
+        compose.setContent {
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                ExportScreen(
+                    ledger = ledger,
+                    onBack = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        compose.onNodeWithText("Backup.").assertIsDisplayed()
+        compose.onNodeWithText("Use this file in Restore.", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Save only the selected data as a structured JSON file", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Ready to export").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("2 transactions · 1 wallet").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Everything").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Export JSON")
+        compose.onNodeWithText("Reset").assertDoesNotExist()
+        compose.onNodeWithText("Save full backup").performScrollTo().performClick()
+        compose.onNodeWithText("Set a backup password").assertIsDisplayed()
+        compose.onNodeWithText("Choose where to save").assertIsNotEnabled()
+
+        val password = compose.onNode(hasSetTextAction() and hasText("Backup password"))
+        val confirmation = compose.onNode(hasSetTextAction() and hasText("Confirm password"))
+        val passphrase = "test passphrase"
+        val revealed = SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(passphrase))
+        password.performTextInput(passphrase)
+        password.assert(!revealed)
+        compose.onNodeWithContentDescription("Show backup password").performClick()
+        password.assert(revealed)
+        confirmation.performTextInput(passphrase)
+        confirmation.assert(!revealed)
+        compose.onNodeWithContentDescription("Show confirmation password").performClick()
+        confirmation.assert(revealed)
+        compose.onNodeWithContentDescription("Hide confirmation password").performClick()
+        confirmation.assert(!revealed)
+        compose.onNodeWithContentDescription("Hide backup password").performClick()
+        password.assert(!revealed)
+        compose.onNodeWithText("Choose where to save")
+        compose.onNodeWithText("Cancel").performScrollTo().performClick()
+
+        compose.onNodeWithText("File format").performScrollTo().performClick()
+        compose.onNodeWithText("CSV").performClick()
+        compose.onNodeWithText("Export CSV")
+        compose.onNodeWithText("Save only the selected data as a spreadsheet file", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Reset").assertIsDisplayed()
+
+        compose.onNodeWithText("Included data").performScrollTo().performClick()
+        compose.onNode(hasText("Settings & profile") and hasClickAction()).performClick()
+        compose.onNodeWithText("Summary totals").performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("Transactions, Wallets, Categories & plans").assertIsDisplayed()
+
+        compose.onNodeWithText("Transaction fields").performScrollTo().performClick()
+        compose.onNodeWithText("Destination").performClick()
+        compose.onNodeWithText("7 of 8 selected").assertIsDisplayed()
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("7 of 8 fields").assertIsDisplayed()
+
+        compose.onNodeWithText("Date range").performScrollTo().performClick()
+        compose.onNodeWithText("Last 30 days").performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("Last 30 days").assertIsDisplayed()
+
+        compose.onNodeWithText("Filters").performScrollTo().performClick()
+        compose.onNodeWithText("Income").performClick()
+        compose.onNodeWithText("1 matching transaction").assertIsDisplayed()
+        compose.onNodeWithText("Apply").performClick()
+        compose.onNodeWithText("1 transaction · 1 wallet").performScrollTo().assertIsDisplayed()
+
+        compose.onNodeWithText("Reset").performClick()
+        compose.onNodeWithText("Export JSON")
+        compose.onNodeWithText("Everything").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("All dates").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Reset").assertDoesNotExist()
+    }
+
+    @Test
+    fun historyTitleAndSummaryBarStayPinnedWhileScrolling() {
+        val date = java.time.Instant.now()
+        val ledger = Ledger(
+            "USD",
+            listOf(Wallet(1, "Main Bank", WalletType.Bank, 10_000)),
+            List(30) { index ->
+                Transaction(
+                    id = index.toLong() + 1,
+                    title = "Purchase $index",
+                    type = TransactionType.Expense,
+                    amount = 1_000L,
+                    category = "Food & drink",
+                    date = date.minusSeconds(index.toLong()),
+                    walletId = 1L,
+                )
+            },
+        )
+        compose.setContent {
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                HistoryScreen(ledger = ledger, onAdd = {}, onTransaction = {})
+            }
+        }
+
+        val title = compose.onNodeWithText("History.")
+        val bar = compose.onNodeWithContentDescription("Top spending categories")
+        val titleBounds = title.getUnclippedBoundsInRoot()
+        val barBounds = bar.getUnclippedBoundsInRoot()
+
+        compose.onNode(hasScrollAction()).performScrollToIndex(22)
+
+        compose.onNodeWithText("Purchase 0").assertIsNotDisplayed()
+        assertEquals(titleBounds, title.assertIsDisplayed().getUnclippedBoundsInRoot())
+        assertEquals(barBounds, bar.assertIsDisplayed().getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun walletsStackShowsAllCardsWithoutOverlapUnfoldsOnScrollAndRestacks() {
+        val wallets = listOf(
+            Wallet(1, "Main Bank", WalletType.Bank, 1_260_000, numberEnding = "4821"),
+            Wallet(2, "Everyday Card", WalletType.Card, -37_700, numberEnding = "9014"),
+            Wallet(3, "UPI Wallet", WalletType.Digital, 52_850),
+            Wallet(4, "Pocket Cash", WalletType.Cash, 13_700),
+        )
+        val ledger = Ledger("EUR", wallets, emptyList())
+        compose.setContent {
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                WalletsScreen(
+                    ledger = ledger,
+                    onAddWallet = {},
+                    onEditWallet = {},
+                    onDeleteWallet = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        val bankName = compose.onNodeWithText("Main Bank", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val bankBal = compose.onNodeWithText("€12,600.00", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val cardName = compose.onNodeWithText("Everyday Card", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val cardBal = compose.onNodeWithText("-€377.00", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val upiName = compose.onNodeWithText("UPI Wallet", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val upiBal = compose.onNodeWithText("€528.50", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val cashName = compose.onNodeWithText("Pocket Cash", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val cashBal = compose.onNodeWithText("€137.00", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+
+        // Compact upper-right balance sits to the right of wallet name and strictly above the next card's title
+        assertTrue(bankBal.left > bankName.right)
+        assertTrue(bankBal.bottom < cardName.top)
+        assertTrue(cardBal.left > cardName.right)
+        assertTrue(cardBal.bottom < upiName.top)
+        assertTrue(upiBal.left > upiName.right)
+        assertTrue(upiBal.bottom < cashName.top)
+        assertTrue(cashBal.left > cashName.right)
+
+        val stackedStep = cardName.top - bankName.top
+        assertTrue(stackedStep < 100.dp)
+        compose.onNodeWithContentDescription("Edit UPI Wallet").assertIsNotEnabled()
+
+        val title = compose.onNodeWithText("Wallets.")
+        val bar = compose.onNodeWithContentDescription("Relative balance sizes by wallet type")
+        val titleBounds = title.getUnclippedBoundsInRoot()
+        val barBounds = bar.getUnclippedBoundsInRoot()
+
+        // Scroll down to unfold cards, glide balances to lower-left, and reveal icon-only edit/delete actions
+        compose.onNode(hasScrollAction()).performTouchInput {
+            swipeUp(startY = height * 0.80f, endY = height * 0.32f, durationMillis = 450)
+        }
+        compose.waitForIdle()
+
+        val unfoldedUpiName = compose.onNodeWithText("UPI Wallet", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val unfoldedUpiBal = compose.onNodeWithText("€528.50", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val unfoldedCashName = compose.onNodeWithText("Pocket Cash", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+
+        assertEquals(titleBounds, title.assertIsDisplayed().getUnclippedBoundsInRoot())
+        assertEquals(barBounds, bar.assertIsDisplayed().getUnclippedBoundsInRoot())
+        val unfoldedStep = unfoldedCashName.top - unfoldedUpiName.top
+        assertTrue(unfoldedStep >= 168.dp)
+        // Balance glided to lower-left below the wallet name/subtitle
+        assertTrue(unfoldedUpiBal.top > unfoldedUpiName.bottom)
+        assertTrue(unfoldedUpiBal.left < unfoldedUpiName.left)
+        compose.onNodeWithContentDescription("Edit UPI Wallet").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Delete UPI Wallet").assertIsDisplayed()
+
+        // Scroll back up to restack
+        compose.onNode(hasScrollAction()).performTouchInput {
+            swipeDown(startY = height * 0.25f, endY = height * 0.90f, durationMillis = 450)
+        }
+        compose.waitForIdle()
+
+        val restackedBankName = compose.onNodeWithText("Main Bank", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val restackedCardName = compose.onNodeWithText("Everyday Card", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val restackedCardBal = compose.onNodeWithText("-€377.00", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue((restackedCardName.top - restackedBankName.top) < 100.dp)
+        assertTrue(restackedCardBal.left > restackedCardName.right)
+        compose.onNodeWithContentDescription("Edit UPI Wallet").assertIsNotEnabled()
+    }
+
+    @Test
+    fun walletsTapCardRevealsDetailsAndReorderPreservesFunctionality() {
+        val wallets = listOf(
+            Wallet(1, "Main Bank", WalletType.Bank, 1_260_000, numberEnding = "4821"),
+            Wallet(2, "Everyday Card", WalletType.Card, -37_700, numberEnding = "9014", statementDay = 12, paymentDueDay = 28),
+            Wallet(3, "Pocket Cash", WalletType.Cash, 13_700),
+        )
+        val ledger = Ledger("EUR", wallets, emptyList())
+        var editedWallet: Wallet? = null
+        var savedOrder: List<Long>? = null
+        compose.setContent {
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                WalletsScreen(
+                    ledger = ledger,
+                    onAddWallet = {},
+                    onEditWallet = { editedWallet = it },
+                    onDeleteWallet = {},
+                    onSaveOrder = { savedOrder = it },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        // Tap the exposed title. The center of the full stacked card can be covered by the next wallet.
+        compose.onNodeWithText("Everyday Card", useUnmergedTree = true).performTouchInput { click() }
+        compose.waitForIdle()
+        val cardBalance = compose.onNodeWithText("-€377.00", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val billLabel = compose.onNodeWithText("Bill date", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val billValue = compose.onNodeWithText("Every 12th", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val dueLabel = compose.onNodeWithText("Due date", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val dueValue = compose.onNodeWithText("Every 28th", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val deleteBtn = compose.onNodeWithContentDescription("Delete Everyday Card").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val editBtnBounds = compose.onNodeWithContentDescription("Edit Everyday Card")
+            .assertIsDisplayed().assertIsEnabled().getUnclippedBoundsInRoot()
+        assertTrue(cardBalance.bottom < billLabel.top)
+        assertTrue(cardBalance.bottom < dueLabel.top)
+        assertTrue("Balance $cardBalance should end before the Edit target $editBtnBounds", cardBalance.right < editBtnBounds.left)
+        assertTrue("Delete target $deleteBtn should end above the due date $dueLabel", deleteBtn.bottom < dueLabel.top)
+        assertTrue(billValue.bottom <= dueValue.bottom + 2.dp)
+        compose.onNodeWithContentDescription("Edit Everyday Card").performClick()
+        assertEquals(2L, editedWallet?.id)
+
+        // Reorder mode preserves moving and saving order
+        compose.onNodeWithText("Reorder").performClick()
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Move Everyday Card up").performClick()
+        compose.onNodeWithContentDescription("Save wallet order").performClick()
+        assertEquals(listOf(2L, 1L, 3L), savedOrder)
+    }
+
+    @Test
+    fun walletsCardScrollNeverOverlapsAmountAndBillingDates() {
+        val wallets = listOf(
+            Wallet(1, "Main Bank", WalletType.Bank, 1_260_000, numberEnding = "4821"),
+            Wallet(2, "Everyday Card", WalletType.Card, -754_000, numberEnding = "9014", statementDay = 12, paymentDueDay = 28),
+            Wallet(3, "UPI Wallet", WalletType.Digital, 52_850),
+            Wallet(4, "Pocket Cash", WalletType.Cash, 13_700),
+        )
+        val ledger = Ledger("EUR", wallets, emptyList())
+        compose.setContent {
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                WalletsScreen(
+                    ledger = ledger,
+                    onAddWallet = {},
+                    onEditWallet = {},
+                    onDeleteWallet = {},
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        }
+
+        // Scroll in incremental steps and confirm the card balance never crosses or overlaps Bill date / Due date
+        repeat(4) {
+            compose.onNode(hasScrollAction()).performTouchInput {
+                swipeUp(startY = height * 0.72f, endY = height * 0.54f, durationMillis = 200)
+            }
+            compose.waitForIdle()
+            val balBounds = compose.onNodeWithText("-€7,540.00", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val billBounds = compose.onNodeWithText("Bill date", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            val dueBounds = compose.onNodeWithText("Due date", useUnmergedTree = true).getUnclippedBoundsInRoot()
+            assertTrue("Expected balance bottom (${balBounds.bottom}) above Bill date top (${billBounds.top})", balBounds.bottom < billBounds.top)
+            assertTrue("Expected balance bottom (${balBounds.bottom}) above Due date top (${dueBounds.top})", balBounds.bottom < dueBounds.top)
+        }
+
+        // Unfolded card cleanly clears the next wallet below it
+        val finalBillValue = compose.onNodeWithText("Every 12th", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val finalDueValue = compose.onNodeWithText("Every 28th", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        val upiName = compose.onNodeWithText("UPI Wallet", useUnmergedTree = true).assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue(finalBillValue.bottom < upiName.top)
+        assertTrue(finalDueValue.bottom < upiName.top)
+    }
+
+    @Test
+    fun homeHeroMergesHeaderAndCenteredBalanceWithScrollAndUpdates() {
+        val initialLedger = Ledger(
+            "USD",
+            listOf(Wallet(1, "Everyday", WalletType.Bank, 125_000)),
+            emptyList(),
+        )
+        val updatedLedger = Ledger(
+            "USD",
+            listOf(Wallet(1, "Everyday", WalletType.Bank, 250_000)),
+            emptyList(),
+        )
+        var ledger by mutableStateOf(initialLedger)
+        var openedProfile = false
+        val safeTop = 36.dp
+        compose.setContent {
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                Dashboard(
+                    profileName = "Aman",
+                    ledger = ledger,
+                    onOpen = { if (it == com.buildsbyaman.spendsense.ui.home.HomeDestination.Profile) openedProfile = true },
+                    onAdd = {},
+                    modifier = Modifier.fillMaxSize().padding(top = safeTop),
+                )
+            }
+        }
+
+        val listBounds = compose.onNode(hasScrollAction()).getUnclippedBoundsInRoot()
+        val listCenterX = (listBounds.left.value + listBounds.right.value) / 2f
+        assertTrue(listBounds.top >= safeTop)
+
+        val greetingBounds = compose.onNodeWithText("Hello, Aman").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val avatarBounds = compose.onNodeWithContentDescription("Open profile").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val totalLabelBounds = compose.onNodeWithText("Total balance").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val amountBounds = compose.onNodeWithText("$1,250.00").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val subtitleBounds = compose.onNodeWithText("Across all your wallets").assertIsDisplayed().getUnclippedBoundsInRoot()
+
+        // Greeting and profile avatar stay below safe-area inset and above centered balance text
+        assertTrue(greetingBounds.top >= safeTop)
+        assertTrue(avatarBounds.top >= safeTop)
+        assertTrue(avatarBounds.left > greetingBounds.right)
+        assertTrue(totalLabelBounds.top > greetingBounds.bottom)
+        assertTrue(amountBounds.top > totalLabelBounds.bottom)
+        assertTrue(subtitleBounds.top > amountBounds.bottom)
+        assertEquals(listCenterX, (totalLabelBounds.left.value + totalLabelBounds.right.value) / 2f, 2f)
+        assertEquals(listCenterX, (amountBounds.left.value + amountBounds.right.value) / 2f, 2f)
+        assertEquals(listCenterX, (subtitleBounds.left.value + subtitleBounds.right.value) / 2f, 2f)
+
+        // Updating ledger smoothly animates balance to the new formatted value
+        compose.runOnUiThread { ledger = updatedLedger }
+        compose.waitForIdle()
+        compose.onNodeWithText("$2,500.00").assertIsDisplayed()
+
+        // Scrolling down stops strictly after the balance disappears while locking the upper header
+        tab("Categories").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasScrollAction()).performTouchInput {
+            swipeUp(startY = height * 0.85f, endY = height * 0.35f, durationMillis = 450)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Total balance").assertIsNotDisplayed()
+        compose.onNodeWithText("$2,500.00").assertIsNotDisplayed()
+        compose.onNodeWithText("Across all your wallets").assertIsNotDisplayed()
+        val lockedGreeting = compose.onNodeWithText("Hello, Aman").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val lockedAvatar = compose.onNodeWithContentDescription("Open profile").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val lockedTabTop = tab("Categories").getUnclippedBoundsInRoot().top
+        assertTrue(lockedGreeting.top >= safeTop)
+        assertTrue(lockedAvatar.top >= safeTop)
+        assertTrue(lockedTabTop > lockedGreeting.bottom)
+
+        // Independent content scrolling keeps the collapsed header and tabs locked in position
+        compose.onNode(hasScrollAction()).performTouchInput {
+            swipeUp(startY = height * 0.85f, endY = height * 0.15f, durationMillis = 450)
+        }
+        compose.waitForIdle()
+        assertEquals(lockedGreeting, compose.onNodeWithText("Hello, Aman").getUnclippedBoundsInRoot())
+        assertEquals(lockedTabTop, tab("Categories").getUnclippedBoundsInRoot().top)
+
+        // Scrolling back up to the top smoothly restores the full hero section without overlap
+        repeat(2) {
+            compose.onNode(hasScrollAction()).performTouchInput {
+                swipeDown(startY = height * 0.20f, endY = height * 0.92f, durationMillis = 450)
+            }
+            compose.waitForIdle()
+        }
+        val restoredGreeting = compose.onNodeWithText("Hello, Aman").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val restoredTotal = compose.onNodeWithText("Total balance").assertIsDisplayed().getUnclippedBoundsInRoot()
+        compose.onNodeWithText("$2,500.00").assertIsDisplayed()
+        compose.onNodeWithText("Across all your wallets").assertIsDisplayed()
+        assertTrue(restoredGreeting.top >= safeTop)
+        assertTrue(restoredTotal.top > restoredGreeting.bottom)
+
+        // Avatar click opens profile
+        compose.onNodeWithContentDescription("Open profile").performClick()
+        assertTrue(openedProfile)
+    }
+
+    private fun tab(label: String) = compose.onNode(hasText(label) and hasClickAction())
+
+    private fun swipeSection(toNextTab: Boolean) {
+        compose.onNode(hasScrollAction()).performTouchInput {
+            val left = Offset(width * 0.2f, height * 0.72f)
+            val right = Offset(width * 0.8f, left.y)
+            if (toNextTab) swipe(right, left, durationMillis = 350)
+            else swipe(left, right, durationMillis = 350)
+        }
+    }
+
+    private fun showDashboard(): YearMonth {
+        val today = LocalDate.now()
+        val transactionTime = today.atStartOfDay(ZoneId.systemDefault()).toInstant()
+        val ledger = Ledger(
+            "USD",
+            listOf(Wallet(1, "Everyday", WalletType.Bank, 10_000)),
+            listOf(Transaction(1, "Lunch", 2_500, TransactionType.Expense, "Food & drink", transactionTime, 1)),
+        )
+        compose.setContent {
+            var selectedTab by remember { mutableStateOf(HomeSectionTab.Analytics) }
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                Dashboard(
+                    profileName = "Aman",
+                    ledger = ledger,
+                    onOpen = {},
+                    onAdd = {},
+                    modifier = Modifier.fillMaxSize(),
+                    activeTab = selectedTab,
+                    onSelectTab = { selectedTab = it },
+                )
+            }
+        }
+        return ledger.reportingMonth(today)
+    }
+}

@@ -1,0 +1,118 @@
+package com.buildsbyaman.spendsense.finance
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.json.JSONObject
+
+@RunWith(AndroidJUnit4::class)
+class LedgerExportTest {
+    private val zone = ZoneId.of("Asia/Kolkata")
+
+    @Test
+    fun jsonAndCsvExportsIncludeSelectedMetadata() {
+        val wallets = listOf(
+            Wallet(3L, "Pocket Cash", WalletType.Cash, 5_000L),
+            Wallet(1L, "Main Bank", WalletType.Bank, 100_000L, numberEnding = "4821"),
+            Wallet(2L, "Main Bank", WalletType.Card, 0L, numberEnding = "9014", statementDay = 12, paymentDueDay = 28),
+        )
+        val entries = listOf(
+            Transaction(10L, "Salary", 80_000L, TransactionType.Income, "Salary", Instant.parse("2026-12-01T09:00:00Z"), 1L),
+            Transaction(11L, "Dining out", 4_500L, TransactionType.Expense, "Pets", Instant.parse("2026-12-02T13:15:00Z"), 2L),
+            Transaction(12L, "Bill settle", 2_500L, TransactionType.Transfer, "Transfer", Instant.parse("2026-12-03T18:00:00Z"), 1L, 2L),
+        )
+        val customCategories = listOf(
+            CustomCategory(7L, "Pets", TransactionType.Expense, "Gift", 0xFFE65A8EL),
+            CustomCategory(8L, "Side gig", TransactionType.Income, "Money", 0xFF0E9F6EL),
+        )
+        val hiddenCategories = setOf(HiddenCategory(TransactionType.Expense, "Entertainment"))
+        val categoryOrders = mapOf(
+            TransactionType.Expense to listOf("Pets", "Bills", "Food & drink"),
+            TransactionType.Income to listOf("Side gig", "Salary"),
+        )
+        val budgets = listOf(
+            Budget(4L, "Pets", 15_000L, LocalDate.of(2026, 12, 1), null, repeatsMonthly = true),
+            Budget(5L, "Bills", 30_000L, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), repeatsMonthly = false),
+        )
+        val subscriptions = listOf(
+            Subscription(
+                id = 6L,
+                name = "Cloud Vault",
+                amount = 1_990L,
+                category = "Pets",
+                cycle = SubscriptionCycle.Monthly,
+                startDate = LocalDate.of(2026, 12, 5),
+                endDate = null,
+                walletId = 2L,
+                active = false,
+            )
+        )
+        val rates = listOf(
+            CurrencyRate("BTC", "INR", "8000000"),
+            CurrencyRate("INR", "BTC", "0.000000125"),
+        )
+        val original = Ledger(
+            currencyCode = "BTC",
+            wallets = calculateBalances(wallets, entries),
+            transactions = entries,
+            monthStartDay = 5,
+            currencyRates = mapOf("INR" to "8000000"),
+            currencySymbol = "₿",
+            currencyDigits = 3,
+            customCategories = customCategories,
+            hiddenCategories = hiddenCategories,
+            categoryOrders = categoryOrders,
+            budgets = budgets,
+            subscriptions = subscriptions,
+            allCurrencyRates = rates,
+        )
+        val prefs = BackupAppPreferences(
+            profileName = "Aman",
+            appearance = "Dark",
+            refreshRate = "Hz120",
+            monthStartDay = 5,
+            appLock = true,
+            avatarBase64 = "AQIDBA==",
+            includesAvatar = true,
+            reminder = BackupReminderPreferences(
+                enabled = true,
+                hour = 21,
+                minute = 30,
+                type = "DailyWrapUp",
+                frequency = "Weekdays",
+                weeklyDay = "FRIDAY",
+                alertStyle = "Silent",
+                skipIfLoggedToday = true,
+            ),
+        )
+
+        val request = ExportRequest(
+            format = ExportFormat.Json,
+            includeTransactions = true,
+            includeWallets = true,
+            includeCategoriesAndPlans = true,
+            includePreferences = true,
+            includeSummary = true,
+        )
+        val json = JSONObject(buildString { original.writeExport(this, request, zone, preferences = prefs) })
+        assertEquals("spendsense-export", json.getString("format"))
+        assertEquals(3, json.getInt("currencyDigits"))
+        val card = json.getJSONArray("wallets").getJSONObject(2)
+        assertEquals(2L, card.getLong("id"))
+        assertEquals("9014", card.getString("numberEnding"))
+        assertEquals(28, card.getInt("dueDay"))
+        assertEquals(0xFFE65A8EL, json.getJSONArray("customCategories").getJSONObject(0).getLong("colorArgb"))
+        assertEquals("Pets", json.getJSONObject("categoryOrders").getJSONArray("Expense").getString(0))
+        assertEquals("AQIDBA==", json.getJSONObject("preferences").getString("avatarBase64"))
+
+        val csv = buildString { original.writeExport(this, request.copy(format = ExportFormat.Csv), zone, preferences = prefs) }
+        assertTrue(csv.contains("\"Transaction ID\",\"Wallet ID\",\"Destination Wallet ID\""))
+        assertTrue(csv.lineSequence().any { it.endsWith(",\"12\",\"1\",\"2\"") })
+        assertTrue(csv.contains("\"#FFE65A8E\""))
+    }
+}

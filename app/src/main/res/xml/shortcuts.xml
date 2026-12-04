@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="expense" android:shortcutShortLabel="@string/shortcut_expense" android:icon="@drawable/ic_launcher_foreground">
+        <intent android:action="com.buildsbyaman.spendsense.action.ADD_EXPENSE" android:targetPackage="com.buildsbyaman.spendsense" android:targetClass="com.buildsbyaman.spendsense.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="income" android:shortcutShortLabel="@string/shortcut_income" android:icon="@drawable/ic_launcher_foreground">
+        <intent android:action="com.buildsbyaman.spendsense.action.ADD_INCOME" android:targetPackage="com.buildsbyaman.spendsense" android:targetClass="com.buildsbyaman.spendsense.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="transfer" android:shortcutShortLabel="@string/shortcut_transfer" android:icon="@drawable/ic_launcher_foreground">
+        <intent android:action="com.buildsbyaman.spendsense.action.TRANSFER" android:targetPackage="com.buildsbyaman.spendsense" android:targetClass="com.buildsbyaman.spendsense.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="wallets" android:shortcutShortLabel="@string/shortcut_wallets" android:icon="@drawable/ic_launcher_foreground">
+        <intent android:action="com.buildsbyaman.spendsense.action.VIEW_WALLETS" android:targetPackage="com.buildsbyaman.spendsense" android:targetClass="com.buildsbyaman.spendsense.MainActivity" />
+    </shortcut>
+</shortcuts>

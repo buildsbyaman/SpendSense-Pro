@@ -1,0 +1,55 @@
+# Gradle and build outputs
+.gradle/
+**/build/
+.kotlin/
+
+# Keep the Gradle wrapper jar; it is required for builds.
+!gradle/wrapper/gradle-wrapper.jar
+
+# Local machine configuration
+local.properties
+play-store-icon.png
+skills/
+/local.properties.*
+issues.text
+*.iml
+*.ipr
+*.iws
+
+# Android Studio / IntelliJ project files
+.idea/
+
+# Android generated/output files
+.cxx/
+.externalNativeBuild/
+/captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.hprof
+
+# Signing and local secrets
+*.jks
+*.keystore
+keystore.properties
+signing.properties
+*.pem
+*.p12
+*.cert
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.swp
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Local-only files
+play-store-icon.png
+skills/
