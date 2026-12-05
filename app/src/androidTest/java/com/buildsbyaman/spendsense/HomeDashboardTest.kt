@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -38,6 +39,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.buildsbyaman.spendsense.demo.DemoDataSupport
 import com.buildsbyaman.spendsense.finance.Ledger
 import com.buildsbyaman.spendsense.finance.Transaction
 import com.buildsbyaman.spendsense.finance.TransactionType
@@ -443,6 +445,41 @@ class HomeDashboardTest {
         compose.onNodeWithText("Purchase 0").assertIsNotDisplayed()
         assertEquals(titleBounds, title.assertIsDisplayed().getUnclippedBoundsInRoot())
         assertEquals(barBounds, bar.assertIsDisplayed().getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun walletsShowDemoCardsAfterRestoringPreviouslyEmptyTab() {
+        var ledger by mutableStateOf(Ledger("INR", emptyList(), emptyList()))
+        var showWallets by mutableStateOf(true)
+        val demoLedger = DemoDataSupport.buildDemoLedger()
+        compose.setContent {
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                val stateHolder = rememberSaveableStateHolder()
+                if (showWallets) {
+                    stateHolder.SaveableStateProvider("dest-Wallets") {
+                        WalletsScreen(
+                            ledger = ledger,
+                            onAddWallet = {},
+                            onEditWallet = {},
+                            onDeleteWallet = {},
+                        )
+                    }
+                }
+            }
+        }
+
+        compose.onNodeWithText("No wallets yet").assertIsDisplayed()
+        compose.runOnIdle { showWallets = false }
+        compose.onNodeWithText("Wallets.").assertDoesNotExist()
+        compose.runOnIdle {
+            ledger = demoLedger
+            showWallets = true
+        }
+
+        compose.onNodeWithText("4 wallets").assertIsDisplayed()
+        demoLedger.wallets.forEach { wallet ->
+            compose.onNodeWithText(wallet.name, useUnmergedTree = true).assertExists()
+        }
     }
 
     @Test

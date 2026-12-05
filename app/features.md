@@ -473,7 +473,6 @@ Analytics derives all metrics from the central transaction collection.
 - Requires authentication to enable or disable the lock.
 - Locks when the app leaves the foreground.
 - Requests authentication on cold start and when returning to the foreground.
-- Enables `FLAG_SECURE` while the lock preference is active and a secure device lock exists.
 - The lock flag is stored in app preferences.
 
 ### Backup and restore entry points

@@ -1,6 +1,7 @@
 package com.buildsbyaman.spendsense.ui.categories
 
 import com.buildsbyaman.spendsense.ui.components.AppBackHandler as BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
@@ -13,6 +14,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -253,8 +255,6 @@ internal fun LazyListScope.categoriesSectionItems(
                 modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 14.dp),
             )
         } else {
-            val totalAmount = categoryItems.sumOf { it.totalAmount }
-            val activeCategoryCount = categoryItems.count { it.totalTransactionCount > 0 }
             val typeOptions = listOf(TransactionType.Expense, TransactionType.Income)
 
             Column(
@@ -322,22 +322,6 @@ internal fun LazyListScope.categoriesSectionItems(
                                 onClick = state::openAddEditor,
                             )
                         }
-                    }
-                }
-
-                if (showAmounts && totalAmount > 0L) {
-                    Column(
-                        modifier = Modifier.tabParallax(order = 2, distance = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            ledger.formatAmount(totalAmount),
-                            style = dashboardType(34, medium = true),
-                        )
-                        Text(
-                            "$activeCategoryCount active ${if (activeCategoryCount == 1) "category" else "categories"} · All time",
-                            style = dashboardType(13, color = DashboardMuted),
-                        )
                     }
                 }
             }
@@ -414,7 +398,7 @@ internal fun LazyListScope.categoriesSectionItems(
                 item = item,
                 amount = if (showAmounts) ledger.formatAmount(item.totalAmount) else null,
                 expanded = expanded,
-                showDivider = index < categoryItems.lastIndex,
+                showDivider = index > 0,
                 modifier = Modifier.animateItem().tabParallax(order = 2 + index.coerceAtMost(2), distance = 16.dp),
                 onClick = {
                     state.expandedCategory = if (expanded) null else item.name
@@ -648,24 +632,35 @@ private fun CategoryItemRow(
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Column(
+        if (showDivider) {
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 10.dp),
+                color = DashboardBorder,
+            )
+        }
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(DashboardCard)
-                .then(
-                    if (canModify) {
-                        Modifier.clickable(
-                            interactionSource = interactionSource,
-                            indication = ripple(color = DashboardInk.copy(alpha = 0.45f)),
-                            role = Role.Button,
-                            onClick = onClick,
-                        )
-                    } else {
-                        Modifier
-                    },
-                )
-                .padding(horizontal = 10.dp),
+                .padding(top = 2.dp, bottom = 2.dp),
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(DashboardCard)
+                    .then(
+                        if (canModify) {
+                            Modifier.clickable(
+                                interactionSource = interactionSource,
+                                indication = ripple(color = DashboardInk.copy(alpha = 0.45f)),
+                                role = Role.Button,
+                                onClick = onClick,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(horizontal = 10.dp),
+            ) {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -751,6 +746,7 @@ private fun CategoryItemRow(
                     onDelete = onDelete,
                 )
             }
+          }
         }
         if (showDivider) {
             HorizontalDivider(

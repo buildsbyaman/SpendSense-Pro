@@ -148,3 +148,64 @@ private fun cropToSquare(bitmap: Bitmap): Bitmap {
     val top = (height - side) / 2
     return Bitmap.createBitmap(bitmap, left, top, side, side)
 }
+
+internal suspend fun saveCustomCroppedAvatar(
+    context: Context,
+    uri: Uri,
+    scale: Float,
+    panX: Float,
+    panY: Float,
+): String = withContext(Dispatchers.IO) {
+    val source = ImageDecoder.createSource(context.contentResolver, uri)
+    val decoded = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        val width = info.size.width
+        val height = info.size.height
+        val maxSide = maxOf(width, height)
+        val targetLongestSide = AVATAR_MAX_DIMENSION * 4
+        if (maxSide > targetLongestSide) {
+            val ratio = targetLongestSide.toFloat() / maxSide.toFloat()
+            decoder.setTargetSize((width * ratio).roundToInt().coerceAtLeast(1), (height * ratio).roundToInt().coerceAtLeast(1))
+        }
+    }
+
+    val cropped = cropBitmapWithTransform(decoded, scale, panX, panY)
+    val scaled = if (cropped.width > AVATAR_MAX_DIMENSION) {
+        Bitmap.createScaledBitmap(cropped, AVATAR_MAX_DIMENSION, AVATAR_MAX_DIMENSION, true).also {
+            if (it !== cropped) cropped.recycle()
+        }
+    } else {
+        cropped
+    }
+
+    val newFileName = "profile_avatar_${UUID.randomUUID()}.jpg"
+    val outFile = File(context.filesDir, newFileName)
+    try {
+        FileOutputStream(outFile).use { stream ->
+            check(scaled.compress(Bitmap.CompressFormat.JPEG, 92, stream)) {
+                "Failed to save image."
+            }
+            stream.fd.sync()
+        }
+    } catch (error: Throwable) {
+        outFile.delete()
+        throw error
+    } finally {
+        if (scaled !== decoded) scaled.recycle()
+        if (decoded !== cropped) decoded.recycle()
+    }
+    newFileName
+}
+
+private fun cropBitmapWithTransform(bitmap: Bitmap, scale: Float, panX: Float, panY: Float): Bitmap {
+    val width = bitmap.width
+    val height = bitmap.height
+    val minSide = minOf(width, height).toFloat()
+    val cropSize = (minSide / scale.coerceAtLeast(0.5f)).coerceAtMost(minSide)
+    val centerX = width / 2f - panX
+    val centerY = height / 2f - panY
+    val left = (centerX - cropSize / 2f).coerceIn(0f, (width - cropSize).coerceAtLeast(0f))
+    val top = (centerY - cropSize / 2f).coerceIn(0f, (height - cropSize).coerceAtLeast(0f))
+    val size = cropSize.coerceAtMost((width - left)).coerceAtMost((height - top)).toInt()
+    return Bitmap.createBitmap(bitmap, left.toInt(), top.toInt(), size.coerceAtLeast(1), size.coerceAtLeast(1))
+}

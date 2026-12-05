@@ -1,20 +1,30 @@
 package com.buildsbyaman.spendsense.ui.onboarding
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import com.buildsbyaman.spendsense.preferences.deleteProfileAvatar
 import com.buildsbyaman.spendsense.preferences.saveProfileAvatar
+import com.buildsbyaman.spendsense.preferences.saveCustomCroppedAvatar
+import com.buildsbyaman.spendsense.ui.components.CropImageDialog
+import com.buildsbyaman.spendsense.ui.components.TopSuccessToastHost
+import com.buildsbyaman.spendsense.ui.components.TopToastMessage
+import androidx.compose.ui.zIndex
 import com.buildsbyaman.spendsense.ui.components.rememberProfileAvatar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -158,8 +168,14 @@ internal fun OnboardingFlow(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var draftAvatarFile by rememberSaveable { mutableStateOf<String?>(null) }
+    var stagingCropUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var savingPhoto by remember { mutableStateOf(false) }
     var photoError by rememberSaveable { mutableStateOf<String?>(null) }
+    var activeToast by remember { mutableStateOf<TopToastMessage?>(null) }
+    var nextToastId by remember { mutableLongStateOf(1L) }
+    fun showToast(message: String) {
+        activeToast = TopToastMessage(id = nextToastId++, text = message)
+    }
     val avatarBitmap = rememberProfileAvatar(draftAvatarFile)
 
     fun removeDraftPhoto() {
@@ -167,30 +183,12 @@ internal fun OnboardingFlow(
         draftAvatarFile = null
         photoError = null
         scope.launch(Dispatchers.IO) { deleteProfileAvatar(context, previous) }
+        showToast("Profile photo removed")
     }
 
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null && !savingPhoto && showPersonalization) {
-            savingPhoto = true
-            photoError = null
-            scope.launch {
-                var stagedPhoto: String? = null
-                try {
-                    withContext(NonCancellable) { stagedPhoto = saveProfileAvatar(context, uri) }
-                    ensureActive()
-                    val previous = draftAvatarFile
-                    draftAvatarFile = stagedPhoto
-                    stagedPhoto = null
-                    withContext(NonCancellable + Dispatchers.IO) { deleteProfileAvatar(context, previous) }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    photoError = "Couldn’t open that photo. Choose a different image."
-                } finally {
-                    withContext(NonCancellable + Dispatchers.IO) { deleteProfileAvatar(context, stagedPhoto) }
-                    savingPhoto = false
-                }
-            }
+            stagingCropUri = uri
         }
     }
     var hasVisitedPersonalization by rememberSaveable { mutableStateOf(showPersonalization) }
@@ -207,6 +205,39 @@ internal fun OnboardingFlow(
     }
 
     Box(modifier.fillMaxSize().background(Paper)) {
+        if (stagingCropUri != null) {
+            CropImageDialog(
+                uri = stagingCropUri!!,
+                busy = savingPhoto,
+                onDismiss = { stagingCropUri = null },
+                onCrop = { scale, panX, panY ->
+                    val uriToCrop = stagingCropUri!!
+                    stagingCropUri = null
+                    savingPhoto = true
+                    photoError = null
+                    scope.launch {
+                        var stagedPhoto: String? = null
+                        try {
+                            withContext(NonCancellable) { stagedPhoto = saveCustomCroppedAvatar(context, uriToCrop, scale, panX, panY) }
+                            ensureActive()
+                            val previous = draftAvatarFile
+                            draftAvatarFile = stagedPhoto
+                            stagedPhoto = null
+                            withContext(NonCancellable + Dispatchers.IO) { deleteProfileAvatar(context, previous) }
+                            showToast("Profile photo saved")
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            photoError = "Couldn’t crop that photo. Choose a different image."
+                        } finally {
+                            withContext(NonCancellable + Dispatchers.IO) { deleteProfileAvatar(context, stagedPhoto) }
+                            savingPhoto = false
+                        }
+                    }
+                }
+            )
+        }
+
         AnimatedContent(
             targetState = showPersonalization,
             modifier = Modifier.fillMaxSize().matchAppRefreshRate(),
@@ -246,6 +277,18 @@ internal fun OnboardingFlow(
                 )
             }
         }
+
+        TopSuccessToastHost(
+            toast = activeToast,
+            onDismiss = { activeToast = null },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                )
+                .padding(top = 8.dp)
+                .zIndex(10f),
+        )
 
         OnboardingTopBar(
             step = if (showPersonalization) 2 else 1,
@@ -460,11 +503,17 @@ internal fun PersonalizationScreen(
                             delayMillis = 180,
                             reducedMotion = reducedMotion,
                         ) {
+                            val focusRequester = remember { FocusRequester() }
+                            LaunchedEffect(Unit) {
+                                delay(150)
+                                focusRequester.requestFocus()
+                            }
                             PersonalizationNameField(
                                 value = draftName,
                                 onValueChange = { draftName = it.take(MaxProfileNameLength) },
                                 enabled = !submitted,
                                 onDone = submit,
+                                focusRequester = focusRequester,
                             )
                         }
                     }
@@ -733,12 +782,15 @@ private fun PersonalizationNameField(
     onValueChange: (String) -> Unit,
     enabled: Boolean,
     onDone: () -> Unit,
+    focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
     val label = "What should we call you?"
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(focusRequester),
         enabled = enabled,
         singleLine = true,
         shape = RoundedCornerShape(18.dp),

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -332,6 +333,7 @@ internal fun HistoryScreen(
                         }
                     }
                 }
+                val sectionSpacing = 12.dp
                 LazyColumn(
                     state = listState,
                     modifier = Modifier.weight(1f).fillMaxWidth().matchAppRefreshRate(),
@@ -341,7 +343,6 @@ internal fun HistoryScreen(
                         top = 12.dp,
                         bottom = 16.dp + LocalFloatingNavClearance.current,
                     ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item(key = "history-section-title", contentType = "section-title") {
                         HorizontalDivider(
@@ -388,11 +389,13 @@ internal fun HistoryScreen(
 
                     if (page?.loadError == true) {
                         item(key = "history-retry", contentType = "status") {
-                            TextButton(onClick = page.retry) { Text("Retry loading activity") }
+                            TextButton(onClick = page.retry, modifier = Modifier.padding(top = sectionSpacing)) {
+                                Text("Retry loading activity")
+                            }
                         }
                     } else if (page != null && !page.initialized) {
                         item(key = "history-loading", contentType = "status") {
-                            LoadingRowsSkeleton("Loading activity", Modifier.padding(horizontal = 10.dp))
+                            LoadingRowsSkeleton("Loading activity", Modifier.padding(start = 10.dp, end = 10.dp, top = sectionSpacing))
                         }
                     } else if (filteredTransactions.isEmpty()) {
                         item(key = "history-empty", contentType = "empty") {
@@ -408,7 +411,7 @@ internal fun HistoryScreen(
                                 !filterState.isDefault -> "Try adjusting or clearing your filters to see more entries."
                                 else -> "Try switching filters or add a new transaction."
                             }
-                            Box(Modifier.padding(horizontal = 10.dp)) {
+                            Box(Modifier.padding(start = 10.dp, end = 10.dp, top = sectionSpacing)) {
                                 EmptyDashboardCard(emptyTitle, emptyMessage, HomeGlyph.History)
                             }
                         }
@@ -416,7 +419,7 @@ internal fun HistoryScreen(
 
                     if (page?.loadingDirection == -1) {
                         item(key = "history-loading-earlier", contentType = "status") {
-                            LoadingRowsSkeleton("Loading more activity", Modifier.padding(horizontal = 10.dp), rows = 1)
+                            LoadingRowsSkeleton("Loading more activity", Modifier.padding(start = 10.dp, end = 10.dp, top = sectionSpacing), rows = 1)
                         }
                     }
 
@@ -437,10 +440,10 @@ internal fun HistoryScreen(
                                 transaction = transaction,
                                 ledger = ledger,
                                 walletNames = walletNames,
-                                showDivider = index < filteredTransactions.lastIndex,
+                                showDivider = index > 0,
                                 expanded = expanded,
                                 dateBadge = entryDate,
-                                modifier = Modifier.animateItem(),
+                                modifier = Modifier.animateItem().padding(top = if (index == 0) sectionSpacing else 0.dp),
                                 onClick = {
                                     expandedTransactionId = if (expanded) null else transaction.id
                                 },
@@ -460,7 +463,7 @@ internal fun HistoryScreen(
                                 Text(
                                     formatHistoryDate(date, today, sameYearFormat, otherYearFormat),
                                     modifier = Modifier
-                                        .padding(start = 10.dp, end = 10.dp, top = 4.dp)
+                                        .padding(start = 10.dp, end = 10.dp, top = sectionSpacing + 4.dp)
                                         .semantics { heading() },
                                     style = dashboardType(12, medium = true, color = DashboardMuted),
                                 )
@@ -475,9 +478,9 @@ internal fun HistoryScreen(
                                     transaction = transaction,
                                     ledger = ledger,
                                     walletNames = walletNames,
-                                    showDivider = index < dayEntries.lastIndex,
+                                    showDivider = index > 0,
                                     expanded = expanded,
-                                    modifier = Modifier.animateItem(),
+                                    modifier = Modifier.animateItem().padding(top = if (index == 0) sectionSpacing else 0.dp),
                                     onClick = {
                                         expandedTransactionId = if (expanded) null else transaction.id
                                     },
@@ -496,13 +499,13 @@ internal fun HistoryScreen(
 
                     if (page?.loadingDirection == 1) {
                         item(key = "history-loading-later", contentType = "status") {
-                            LoadingRowsSkeleton("Loading more activity", Modifier.padding(horizontal = 10.dp), rows = 1)
+                            LoadingRowsSkeleton("Loading more activity", Modifier.padding(start = 10.dp, end = 10.dp, top = sectionSpacing), rows = 1)
                         }
                     }
 
                     item(key = "history-footer", contentType = "footer") {
                         Box(
-                            Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 4.dp),
+                            Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = sectionSpacing + 4.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             TextButton(onClick = onAdd) {
@@ -1558,70 +1561,77 @@ private fun HistoryTransactionRow(
     val interactionSource = remember { MutableInteractionSource() }
 
     Column(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(DashboardCard)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = ripple(color = DashboardInk.copy(alpha = 0.45f)),
-                    role = Role.Button,
-                    onClick = onClick,
-                )
-                .padding(horizontal = 10.dp),
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp)
-                    .padding(vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Box(
-                    Modifier
-                        .size(40.dp)
-                        .background(iconContainer, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    HomeIcon(
-                        glyph,
-                        iconColor,
-                        Modifier.size(18.dp),
-                    )
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        transaction.title,
-                        style = dashboardType(14, medium = true),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        subtitle,
-                        style = dashboardType(12, color = DashboardMuted),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Text(
-                    sign + ledger.formatAmount(transaction.amount),
-                    style = dashboardType(14, medium = true, color = amountColor),
-                )
-            }
-            TransactionInlineActions(
-                visible = expanded,
-                startIndent = 0.dp,
-                endIndent = 0.dp,
-                onEdit = onEdit,
-                onDelete = onDelete,
-            )
-        }
         if (showDivider) {
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 10.dp),
                 color = DashboardBorder,
             )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 2.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(DashboardCard)
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = ripple(color = DashboardInk.copy(alpha = 0.45f)),
+                        role = Role.Button,
+                        onClick = onClick,
+                    )
+                    .padding(horizontal = 10.dp),
+            ) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 64.dp)
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        Modifier
+                            .size(40.dp)
+                            .background(iconContainer, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        HomeIcon(
+                            glyph,
+                            iconColor,
+                            Modifier.size(18.dp),
+                        )
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            transaction.title,
+                            style = dashboardType(14, medium = true),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            subtitle,
+                            style = dashboardType(12, color = DashboardMuted),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        sign + ledger.formatAmount(transaction.amount),
+                        style = dashboardType(14, medium = true, color = amountColor),
+                    )
+                }
+                TransactionInlineActions(
+                    visible = expanded,
+                    startIndent = 0.dp,
+                    endIndent = 0.dp,
+                    onEdit = onEdit,
+                    onDelete = onDelete,
+                )
+                if (expanded) Spacer(Modifier.height(8.dp))
+            }
         }
     }
 }

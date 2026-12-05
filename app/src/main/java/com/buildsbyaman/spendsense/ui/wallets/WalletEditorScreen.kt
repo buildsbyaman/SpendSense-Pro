@@ -1,5 +1,6 @@
 package com.buildsbyaman.spendsense.ui.wallets
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -10,6 +11,9 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import kotlinx.coroutines.awaitCancellation
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,6 +44,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BottomSheetDefaults
@@ -110,6 +115,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
 
+private enum class ActiveField {
+    Balance, Statement, Due
+}
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 internal fun WalletEditorScreen(
@@ -136,6 +145,7 @@ internal fun WalletEditorScreen(
     }
     val balance = rememberTextFieldState(initialBalance)
     var negativeBalance by rememberSaveable { mutableStateOf((existing?.balance ?: 0L) < 0) }
+    var activeField by remember { mutableStateOf(ActiveField.Balance) }
     val amountFocus = remember { FocusRequester() }
     val isValidAmount: (CharSequence) -> Boolean = { text ->
         isValidLedgerAmount(ledger, text, fractionDigits)
@@ -144,8 +154,8 @@ internal fun WalletEditorScreen(
     var cardNumber by remember { mutableStateOf("") }
     var bankNumberEdited by remember { mutableStateOf(false) }
     var cardNumberEdited by remember { mutableStateOf(false) }
-    var statement by rememberSaveable { mutableStateOf(existing?.statementDay?.toString().orEmpty()) }
-    var due by rememberSaveable { mutableStateOf(existing?.paymentDueDay?.toString().orEmpty()) }
+    val statement = rememberTextFieldState(existing?.statementDay?.toString().orEmpty())
+    val due = rememberTextFieldState(existing?.paymentDueDay?.toString().orEmpty())
     var loadingNumber by remember { mutableStateOf(existing?.type == WalletType.Bank || existing?.type == WalletType.Card) }
     var numberUnavailable by remember { mutableStateOf(false) }
 
@@ -176,10 +186,10 @@ internal fun WalletEditorScreen(
         WalletType.Card -> cardNumberEdited
         else -> false
     }
-    val statementDay = statement.toIntOrNull()?.takeIf { it in 1..31 }
-    val paymentDueDay = due.toIntOrNull()?.takeIf { it in 1..31 }
-    val invalidStatement = isCard && statement.isNotEmpty() && statementDay == null
-    val invalidDue = isCard && due.isNotEmpty() && paymentDueDay == null
+    val statementDay = statement.text.toString().toIntOrNull()?.takeIf { it in 1..31 }
+    val paymentDueDay = due.text.toString().toIntOrNull()?.takeIf { it in 1..31 }
+    val invalidStatement = isCard && statement.text.isNotEmpty() && statementDay == null
+    val invalidDue = isCard && due.text.isNotEmpty() && paymentDueDay == null
     val amount = ledger.parseAmount(balance.text.toString())?.let { if (negativeBalance) -it else it }
     val needsZeroCursor = shouldCollapseAmountZero(balance.text, balance.text, fractionDigits) &&
         (!balance.text.contentEquals("0") || balance.selection == androidx.compose.ui.text.TextRange.Zero)
@@ -237,14 +247,24 @@ internal fun WalletEditorScreen(
         val keypad: @Composable (Modifier) -> Unit = { keypadModifier ->
             val decimal = balance.text.indexOf('.')
             val selection = balance.selection
+            val decimalEnabled = activeField == ActiveField.Balance && fractionDigits > 0 && (decimal == -1 || decimal in selection.min until selection.max)
+            val deleteEnabled = when (activeField) {
+                ActiveField.Balance -> !balance.text.contentEquals("0") && selection.max > 0
+                ActiveField.Statement -> statement.text.isNotEmpty()
+                ActiveField.Due -> due.text.isNotEmpty()
+            }
             TransactionKeypad(
-                decimalEnabled = fractionDigits > 0 && (decimal == -1 || decimal in selection.min until selection.max),
-                deleteEnabled = !balance.text.contentEquals("0") && selection.max > 0,
+                decimalEnabled = decimalEnabled,
+                deleteEnabled = deleteEnabled,
                 enabled = !saving,
                 modifier = keypadModifier.padding(vertical = 8.dp),
                 maxWidth = keypadWidth,
                 onKey = { key ->
-                    applyTransactionAmountKey(balance, key, fractionDigits, isValidAmount)
+                    when (activeField) {
+                        ActiveField.Balance -> applyTransactionAmountKey(balance, key, fractionDigits, isValidAmount)
+                        ActiveField.Statement -> applyBillingDayKey(statement, key)
+                        ActiveField.Due -> applyBillingDayKey(due, key)
+                    }
                 }
             )
         }
@@ -272,6 +292,7 @@ internal fun WalletEditorScreen(
                         if (type != selected) {
                             focusManager.clearFocus()
                             keyboard?.hide()
+                            activeField = ActiveField.Balance
                             walletTypeChanged = true
                             type = selected
                         }
@@ -288,6 +309,7 @@ internal fun WalletEditorScreen(
                         focusRequester = amountFocus,
                         isValidAmount = isValidAmount,
                         label = if (existing == null) "Opening balance" else "Current balance",
+                        onFocusChanged = { if (it.hasFocus) activeField = ActiveField.Balance },
                         leading = {
                             IconToggleButton(
                                 checked = negativeBalance,
@@ -338,7 +360,11 @@ internal fun WalletEditorScreen(
                         )
                     )
 
-                    AnimatedVisibility(visible = showsNumber) {
+                    AnimatedVisibility(
+                        visible = showsNumber,
+                        enter = fadeIn(tween(180)),
+                        exit = fadeOut(tween(120)),
+                    ) {
                         val detailsModifier = if (isCard) {
                             Modifier.bringIntoViewRequester(cardDetails)
                                 .onFocusChanged { cardDetailsFocused = it.hasFocus }
@@ -378,19 +404,35 @@ internal fun WalletEditorScreen(
                             }
                             AnimatedVisibility(
                                 visible = isCard,
-                                enter = expandVertically(spring(dampingRatio = 0.92f, stiffness = 420f)) + fadeIn(),
-                                exit = shrinkVertically(tween(160)) + fadeOut(tween(120)),
+                                enter = fadeIn(tween(180)),
+                                exit = fadeOut(tween(120)),
                             ) {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text("Monthly billing", style = dashboardType(15, medium = true))
 
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        WalletBillingDay("Bill day", statement, ImeAction.Next, Modifier.weight(1f), enabled = !saving) {
-                                            statement = it
-                                        }
-                                        WalletBillingDay("Due day", due, ImeAction.Done, Modifier.weight(1f), enabled = !saving) {
-                                            due = it
-                                        }
+                                        WalletBillingDay(
+                                            label = "Bill day",
+                                            state = statement,
+                                            imeAction = ImeAction.Next,
+                                            modifier = Modifier.weight(1f),
+                                            enabled = isCard && !saving,
+                                            onFocused = {
+                                                activeField = ActiveField.Statement
+                                                keyboard?.hide()
+                                            }
+                                        )
+                                        WalletBillingDay(
+                                            label = "Due day",
+                                            state = due,
+                                            imeAction = ImeAction.Done,
+                                            modifier = Modifier.weight(1f),
+                                            enabled = isCard && !saving,
+                                            onFocused = {
+                                                activeField = ActiveField.Due
+                                                keyboard?.hide()
+                                            }
+                                        )
                                     }
                                     Text("Repeats every month", style = dashboardType(12, color = DashboardMuted))
                                 }
@@ -490,46 +532,91 @@ private fun WalletTypePills(
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun WalletBillingDay(
     label: String,
-    value: String,
+    state: TextFieldState,
     imeAction: ImeAction,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    onValueChange: (String) -> Unit
+    onFocused: () -> Unit,
 ) {
-    TextField(
-        value = value,
-        onValueChange = { entered ->
-            val digits = entered.digitsOnly()
-            if (entered.isEmpty() ||
-                (entered.length == digits.length && digits.length <= 2 &&
-                    !digits.startsWith('0') && digits.toIntOrNull() in 1..31)
-            ) {
-                onValueChange(digits)
+    val dayTextStyle = dashboardType(22, medium = true)
+    InterceptPlatformTextInput(interceptor = { _, _ -> awaitCancellation() }) {
+        androidx.compose.foundation.text.BasicTextField(
+            state = state,
+            modifier = modifier
+                .fillMaxWidth()
+                .onFocusChanged { if (it.isFocused) onFocused() }
+                .semantics { contentDescription = label },
+            enabled = enabled,
+            textStyle = dayTextStyle,
+            lineLimits = androidx.compose.foundation.text.input.TextFieldLineLimits.SingleLine,
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(DashboardInk),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                showKeyboardOnFocus = false,
+                imeAction = imeAction,
+            ),
+            inputTransformation = androidx.compose.foundation.text.input.InputTransformation {
+                // Keypad presses edit the state directly. Reject edits from the text field.
+                if (changes.changeCount > 0) revertAllChanges()
+            },
+            decorator = { innerTextField ->
+                androidx.compose.material3.Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = DashboardSurface,
+                ) {
+                    Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                        Text(label, style = dashboardType(12, color = DashboardInk))
+                        Spacer(Modifier.height(2.dp))
+                        Box {
+                            if (state.text.isEmpty()) {
+                                Text("1–31", style = dayTextStyle, color = DashboardMuted)
+                            }
+                            innerTextField()
+                        }
+                    }
+                }
             }
-        },
-        modifier = modifier,
-        enabled = enabled,
-        label = { Text(label, style = dashboardType(13)) },
-        placeholder = { Text("1–31", style = dashboardType(16, color = DashboardMuted)) },
-        textStyle = dashboardType(22, medium = true),
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
-        shape = RoundedCornerShape(18.dp),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = DashboardSurface,
-            unfocusedContainerColor = DashboardSurface,
-            disabledContainerColor = DashboardSurface,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
-            focusedLabelColor = DashboardInk,
-            unfocusedLabelColor = DashboardInk,
-            cursorColor = DashboardInk
         )
-    )
+    }
+}
+
+private fun applyBillingDayKey(
+    state: TextFieldState,
+    key: String,
+) {
+    val text = state.text.toString()
+    val selection = state.selection
+    val deleting = key == "Backspace"
+    val start = if (deleting && selection.collapsed) (selection.min - 1).coerceAtLeast(0) else selection.min
+    val end = selection.max
+
+    val candidate = if (deleting) {
+        text.replaceRange(start, end, "")
+    } else if (key != ".") {
+        text.replaceRange(start, end, key)
+    } else {
+        text
+    }
+
+    val intVal = candidate.toIntOrNull()
+    if (candidate.isNotEmpty() && (candidate.length > 2 || candidate.startsWith('0') || intVal == null || intVal !in 1..31)) {
+        return
+    }
+
+    state.edit {
+        if (deleting) {
+            replace(start, end, "")
+            this.selection = androidx.compose.ui.text.TextRange(start)
+        } else if (key != ".") {
+            replace(start, end, key)
+            this.selection = androidx.compose.ui.text.TextRange(start + key.length)
+        }
+    }
 }
 
 @Composable

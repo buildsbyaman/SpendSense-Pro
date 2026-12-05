@@ -45,6 +45,9 @@ internal fun EditProfileDialog(
     currentName: String,
     avatarBitmap: ImageBitmap?,
     onDismiss: () -> Unit,
+    onChooseFromPhotos: () -> Unit,
+    onBrowseFiles: () -> Unit,
+    onRemovePhoto: (() -> Unit)?,
     onSave: (String) -> Unit
 ) {
     SpendSenseDialog(
@@ -54,6 +57,9 @@ internal fun EditProfileDialog(
             currentName = currentName,
             avatarBitmap = avatarBitmap,
             onDismiss = onDismiss,
+            onChooseFromPhotos = onChooseFromPhotos,
+            onBrowseFiles = onBrowseFiles,
+            onRemovePhoto = onRemovePhoto,
             onSave = onSave
         )
     }
@@ -64,6 +70,9 @@ private fun EditProfileDialogContent(
     currentName: String,
     avatarBitmap: ImageBitmap?,
     onDismiss: () -> Unit,
+    onChooseFromPhotos: () -> Unit,
+    onBrowseFiles: () -> Unit,
+    onRemovePhoto: (() -> Unit)?,
     onSave: (String) -> Unit
 ) {
     val initialName = currentName.trim()
@@ -105,7 +114,7 @@ private fun EditProfileDialogContent(
                         style = dashboardType(22, medium = true)
                     )
                     Text(
-                        "Update your display name",
+                        "Update your name and photo",
                         style = dashboardType(13, color = DashboardMuted)
                     )
                 }
@@ -119,21 +128,42 @@ private fun EditProfileDialogContent(
                 ProfileAvatar(
                     name = previewInitial,
                     avatarBitmap = avatarBitmap,
-                    size = 46.dp,
-                    textSize = 24,
+                    size = 52.dp,
+                    textSize = 26,
                 )
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = trimmed.ifEmpty { "Your name" },
-                        style = dashboardType(
-                            16,
-                            medium = true,
-                            color = if (trimmed.isEmpty()) DashboardMuted else DashboardInk
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text("Shown on Home and Profile", style = dashboardType(12, color = DashboardMuted))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Button(
+                            onClick = onChooseFromPhotos,
+                            shape = CircleShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = DashboardInk.copy(alpha = 0.08f),
+                                contentColor = DashboardInk,
+                            ),
+                        ) {
+                            Text(
+                                if (avatarBitmap != null) "Change photo" else "Upload photo",
+                                style = dashboardType(13, medium = true),
+                            )
+                        }
+                        if (avatarBitmap != null && onRemovePhoto != null) {
+                            Button(
+                                onClick = onRemovePhoto,
+                                shape = CircleShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = DashboardOrange.copy(alpha = 0.12f),
+                                    contentColor = DashboardOrange,
+                                ),
+                            ) {
+                                Text("Remove", style = dashboardType(13, medium = true))
+                            }
+                        }
+                    }
                 }
             }
 
@@ -436,6 +466,9 @@ private fun EditProfileDialogPreviewLight() {
                 currentName = "Aman",
                 avatarBitmap = null,
                 onDismiss = {},
+                onChooseFromPhotos = {},
+                onBrowseFiles = {},
+                onRemovePhoto = {},
                 onSave = {}
             )
         }
@@ -452,6 +485,9 @@ private fun EditProfileDialogPreviewDark() {
                     currentName = "Aman",
                     avatarBitmap = null,
                     onDismiss = {},
+                    onChooseFromPhotos = {},
+                    onBrowseFiles = {},
+                    onRemovePhoto = {},
                     onSave = {}
                 )
             }

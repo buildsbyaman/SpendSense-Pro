@@ -259,8 +259,7 @@ internal fun TransactionEditorScreen(
                         if (reducedMotion) {
                             fadeIn(snap()) togetherWith fadeOut(snap())
                         } else {
-                            (expandVertically(spring(dampingRatio = 0.92f, stiffness = 420f)) + fadeIn(tween(180)))
-                                .togetherWith(shrinkVertically(tween(160)) + fadeOut(tween(120)))
+                            fadeIn(animationSpec = tween(180)) togetherWith fadeOut(animationSpec = tween(140))
                         }
                     },
                     label = "TransactionTransferOrCategory",

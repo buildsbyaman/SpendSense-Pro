@@ -8,7 +8,7 @@ import com.buildsbyaman.spendsense.platform.DisplayRefreshRateMode
 internal enum class ProfileAppearance { System, Light, Dark }
 
 internal data class ProfileSettings(
-    val appearance: ProfileAppearance = ProfileAppearance.System,
+    val appearance: ProfileAppearance = ProfileAppearance.Light,
     val refreshRate: DisplayRefreshRateMode = DisplayRefreshRateMode.Hz90,
     val monthStartDay: Int = 1,
     val appLock: Boolean = false,
@@ -42,7 +42,7 @@ internal object ProfilePreferences {
         return ProfileSettings(
             appearance = ProfileAppearance.entries.firstOrNull {
                 it.name == store.getString(KEY_APPEARANCE, null)
-            } ?: ProfileAppearance.System,
+            } ?: ProfileAppearance.Light,
             refreshRate = DisplayRefreshRateMode.fromStorage(
                 store.getString(KEY_REFRESH_RATE, null),
             ),

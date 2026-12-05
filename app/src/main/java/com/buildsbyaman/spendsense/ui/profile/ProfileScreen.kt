@@ -3,6 +3,8 @@ package com.buildsbyaman.spendsense.ui.profile
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import com.buildsbyaman.spendsense.preferences.saveCustomCroppedAvatar
+import com.buildsbyaman.spendsense.ui.components.CropImageDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -102,7 +104,6 @@ internal fun ProfileScreen(
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }
     var action by rememberSaveable { mutableStateOf<ProfileAction?>(null) }
-    var photoDialogOpen by rememberSaveable { mutableStateOf(false) }
     var deleteAllDialogOpen by rememberSaveable { mutableStateOf(false) }
     var developerUnlocked by remember {
         mutableStateOf(if (isPreview) false else DemoDataSupport.isDeveloperUnlocked(context))
@@ -111,6 +112,7 @@ internal fun ProfileScreen(
     var versionTapCount by remember { mutableIntStateOf(0) }
     var lastVersionTapAt by remember { mutableLongStateOf(0L) }
     var deletingAllData by remember { mutableStateOf(false) }
+    var stagingCropUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var savingPhoto by remember { mutableStateOf(false) }
     var photoError by remember { mutableStateOf<String?>(null) }
     var message by rememberSaveable { mutableStateOf<String?>(null) }
@@ -119,33 +121,7 @@ internal fun ProfileScreen(
 
     fun saveSelectedPhoto(uri: Uri?) {
         if (uri == null || savingPhoto) return
-        savingPhoto = true
-        photoError = null
-        scope.launch {
-            try {
-                withContext(NonCancellable) {
-                    val savedFile = saveProfileAvatar(context, uri)
-                    val current = latestSettings
-                    var saved = false
-                    try {
-                        saved = onSettingsChange(current.copy(avatarFile = savedFile))
-                        check(saved)
-                    } finally {
-                        withContext(Dispatchers.IO) {
-                            deleteProfileAvatar(context, if (saved) current.avatarFile else savedFile)
-                        }
-                    }
-                    photoDialogOpen = false
-                    onSavedToast("Profile photo saved")
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                photoError = "Couldn’t load that image. Please try another photo."
-            } finally {
-                savingPhoto = false
-            }
-        }
+        stagingCropUri = uri
     }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
@@ -231,19 +207,10 @@ internal fun ProfileScreen(
                         Modifier.fillMaxWidth().padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val avatarInteraction = remember { MutableInteractionSource() }
                         Box(
                             modifier = Modifier
                                 .size(80.dp)
-                                .clickable(
-                                    interactionSource = avatarInteraction,
-                                    indication = null,
-                                    role = Role.Button,
-                                ) {
-                                    photoError = null
-                                    photoDialogOpen = true
-                                }
-                                .semantics { contentDescription = "Change profile picture" }
+                                .semantics { contentDescription = "Profile picture" }
                         ) {
                             ProfileAvatar(
                                 name = name,
@@ -251,19 +218,8 @@ internal fun ProfileScreen(
                                 size = 80.dp,
                                 textSize = 52,
                                 modifier = Modifier
-                                    .clip(CircleShape)
-                                    .indication(avatarInteraction, ripple()),
+                                    .clip(CircleShape),
                             )
-                            Box(
-                                Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .size(26.dp)
-                                    .background(canvas, CircleShape)
-                                    .border(1.dp, border, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                HomeIcon(HomeGlyph.Camera, ink, Modifier.size(13.dp))
-                            }
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -419,6 +375,26 @@ internal fun ProfileScreen(
                 currentName = name,
                 avatarBitmap = avatarBitmap,
                 onDismiss = close,
+                onChooseFromPhotos = {
+                    close()
+                    photoPickerLauncher.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
+                onBrowseFiles = {
+                    close()
+                    filePickerLauncher.launch(arrayOf("image/*"))
+                },
+                onRemovePhoto = {
+                    val current = latestSettings
+                    if (onSettingsChange(current.copy(avatarFile = null))) {
+                        scope.launch(Dispatchers.IO) { deleteProfileAvatar(context, current.avatarFile) }
+                        close()
+                        onSavedToast("Profile photo removed")
+                    } else {
+                        photoError = "Couldn’t remove the profile photo. Please try again."
+                    }
+                },
                 onSave = { updated ->
                     onRename(updated)
                     close()
@@ -491,30 +467,39 @@ internal fun ProfileScreen(
         }
     }
 
-    SpendSenseDialogHost(
-        visible = photoDialogOpen,
-        onDismissRequest = { if (!savingPhoto) photoDialogOpen = false },
-    ) {
-        ProfilePhotoDialog(
-            name = name,
-            avatarBitmap = avatarBitmap,
+    if (stagingCropUri != null) {
+        CropImageDialog(
+            uri = stagingCropUri!!,
             busy = savingPhoto,
-            error = photoError,
-            onDismiss = { if (!savingPhoto) photoDialogOpen = false },
-            onChooseFromPhotos = {
-                photoPickerLauncher.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                )
-            },
-            onBrowseFiles = { filePickerLauncher.launch(arrayOf("image/*")) },
-            onRemovePhoto = {
-                val current = latestSettings
-                if (onSettingsChange(current.copy(avatarFile = null))) {
-                    scope.launch(Dispatchers.IO) { deleteProfileAvatar(context, current.avatarFile) }
-                    photoDialogOpen = false
-                    onSavedToast("Profile photo removed")
-                } else {
-                    photoError = "Couldn’t remove the profile photo. Please try again."
+            onDismiss = { stagingCropUri = null },
+            onCrop = { scale, panX, panY ->
+                val uriToCrop = stagingCropUri!!
+                stagingCropUri = null
+                savingPhoto = true
+                photoError = null
+                scope.launch {
+                    try {
+                        withContext(NonCancellable) {
+                            val savedFile = saveCustomCroppedAvatar(context, uriToCrop, scale, panX, panY)
+                            val current = latestSettings
+                            var saved = false
+                            try {
+                                saved = onSettingsChange(current.copy(avatarFile = savedFile))
+                                check(saved)
+                            } finally {
+                                withContext(Dispatchers.IO) {
+                                    deleteProfileAvatar(context, if (saved) current.avatarFile else savedFile)
+                                }
+                            }
+                            onSavedToast("Profile photo saved")
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        photoError = "Couldn’t crop that image. Please try another photo."
+                    } finally {
+                        savingPhoto = false
+                    }
                 }
             }
         )
@@ -525,7 +510,6 @@ internal fun ProfileScreen(
         onDismissRequest = { if (!deletingAllData) deleteAllDialogOpen = false },
     ) {
         DeleteAllDataDialog(
-            ledger = ledger,
             busy = deletingAllData,
             onDismiss = { if (!deletingAllData) deleteAllDialogOpen = false },
             onConfirm = {

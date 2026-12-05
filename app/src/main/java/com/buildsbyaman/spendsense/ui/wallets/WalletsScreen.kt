@@ -61,18 +61,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
@@ -135,7 +136,6 @@ import kotlin.math.roundToInt
 private val WalletTypeOrder = listOf(WalletType.Cash, WalletType.Bank, WalletType.Digital, WalletType.Card)
 
 private val WalletCardShape = RoundedCornerShape(22.dp)
-private val WalletCardCornerRadius = 22.dp
 private val WalletCardBaseHeight = 164.dp
 private val WalletCardStackedStep = 86.dp
 private val WalletCardUnfoldedGap = 12.dp
@@ -157,6 +157,7 @@ internal fun WalletsScreen(
 ) {
     val wallets = ledger.wallets
     val walletsById = remember(wallets) { wallets.associateBy(Wallet::id) }
+    val walletIds = remember(wallets) { wallets.map(Wallet::id) }
     val listState = rememberLazyListState()
     val reducedMotion = rememberReducedMotion()
     val density = LocalDensity.current
@@ -165,7 +166,11 @@ internal fun WalletsScreen(
     var expandedWalletId by rememberSaveable { mutableStateOf<Long?>(null) }
     var pendingDelete by remember { mutableStateOf<Wallet?>(null) }
     var reordering by rememberSaveable { mutableStateOf(value = false) }
-    var draftOrder by rememberSaveable(wallets.map { it.id }) { mutableStateOf(wallets.map { it.id }) }
+    var savedDraftOrder by rememberSaveable(walletIds) { mutableStateOf(walletIds) }
+    val draftOrder = remember(savedDraftOrder, walletIds) {
+        // The Wallets tab can restore a draft saved before the ledger was replaced.
+        savedDraftOrder.takeIf { it.size == walletIds.size && it.toSet() == walletsById.keys } ?: walletIds
+    }
     var draggingWalletId by remember { mutableStateOf<Long?>(null) }
     var draggingOffsetY by remember { mutableFloatStateOf(0f) }
     var savedScrollIndex by remember { mutableIntStateOf(0) }
@@ -214,7 +219,7 @@ internal fun WalletsScreen(
             .filterValues { it.isAttached }
             .mapValues { (_, coordinates) -> coordinates.positionInRoot().y }
         expandedWalletId = null
-        draftOrder = wallets.map { it.id }
+        savedDraftOrder = walletIds
         draggingWalletId = null
         draggingOffsetY = 0f
         reordering = true
@@ -232,12 +237,12 @@ internal fun WalletsScreen(
         }
     }
 
-    fun moveDraftWallet(fromIndex: Int, toIndex: Int) {
-        if (fromIndex == toIndex || fromIndex !in draftOrder.indices || toIndex !in draftOrder.indices) return
-        val mutable = draftOrder.toMutableList()
+    fun moveDraftWallet(fromIndex: Int, toIndex: Int, order: List<Long> = draftOrder) {
+        if (fromIndex == toIndex || fromIndex !in order.indices || toIndex !in order.indices) return
+        val mutable = order.toMutableList()
         val moved = mutable.removeAt(fromIndex)
         mutable.add(toIndex, moved)
-        draftOrder = mutable
+        savedDraftOrder = mutable
     }
 
     BackHandler(enabled = reordering || (expandedWalletId != null && pendingDelete == null)) {
@@ -402,7 +407,7 @@ internal fun WalletsScreen(
                     } else {
                         item(key = "wallets-deck", contentType = "wallet-deck") {
                             WalletDeckSection(
-                                draftOrder = draftOrder,
+                                walletOrder = if (reordering || reorderProgress.value > 0f) draftOrder else walletIds,
                                 walletsById = walletsById,
                                 ledger = ledger,
                                 expandedWalletId = expandedWalletId,
@@ -422,26 +427,35 @@ internal fun WalletsScreen(
                                 onMoveUp = { index -> moveDraftWallet(index, index - 1) },
                                 onMoveDown = { index -> moveDraftWallet(index, index + 1) },
                                 onDragStart = { walletId ->
+                                    savedDraftOrder = draftOrder
                                     draggingWalletId = walletId
                                     draggingOffsetY = 0f
                                 },
                                 onDragDelta = { deltaY ->
                                     val activeId = draggingWalletId ?: return@WalletDeckSection
-                                    val currentIndex = draftOrder.indexOf(activeId)
+                                    val order = savedDraftOrder
+                                    val currentIndex = order.indexOf(activeId)
                                     if (currentIndex == -1) return@WalletDeckSection
                                     draggingOffsetY += deltaY
-                                    val stepHeight = with(density) { 84.dp.toPx() }
-                                    if (draggingOffsetY > stepHeight * 0.55f && currentIndex < draftOrder.lastIndex) {
-                                        moveDraftWallet(currentIndex, currentIndex + 1)
-                                        draggingOffsetY -= stepHeight
-                                    } else if (draggingOffsetY < -stepHeight * 0.55f && currentIndex > 0) {
-                                        moveDraftWallet(currentIndex, currentIndex - 1)
-                                        draggingOffsetY += stepHeight
+                                    val direction = if (draggingOffsetY > 0f) 1 else -1
+                                    val nextIndex = currentIndex + direction
+                                    if (nextIndex !in order.indices) return@WalletDeckSection
+
+                                    val upperCard = order[minOf(currentIndex, nextIndex)]
+                                    val height = walletCoordinates[upperCard]?.takeIf { it.isAttached }?.size?.height
+                                    val step = with(density) {
+                                        (height?.toFloat() ?: WalletCardBaseHeight.toPx()) + WalletCardUnfoldedGap.toPx()
+                                    }
+                                    if (kotlin.math.abs(draggingOffsetY) > step / 2f) {
+                                        moveDraftWallet(currentIndex, nextIndex, order)
+                                        draggingOffsetY -= direction * step
                                     }
                                 },
-                                onDragEnd = {
-                                    draggingWalletId = null
-                                    draggingOffsetY = 0f
+                                onDragEnd = { walletId ->
+                                    if (draggingWalletId == walletId) {
+                                        draggingWalletId = null
+                                        draggingOffsetY = 0f
+                                    }
                                 },
                                 onAddWallet = onAddWallet,
                             )
@@ -567,7 +581,7 @@ private fun WalletAddFooter(
 
 @Composable
 private fun WalletDeckSection(
-    draftOrder: List<Long>,
+    walletOrder: List<Long>,
     walletsById: Map<Long, Wallet>,
     ledger: Ledger,
     expandedWalletId: Long?,
@@ -586,7 +600,7 @@ private fun WalletDeckSection(
     onMoveDown: (Int) -> Unit,
     onDragStart: (Long) -> Unit,
     onDragDelta: (Float) -> Unit,
-    onDragEnd: () -> Unit,
+    onDragEnd: (Long) -> Unit,
     onAddWallet: () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -596,8 +610,8 @@ private fun WalletDeckSection(
     val footerTopGapPx = with(density) { WalletFooterTopGap.toPx() }
     val spacingPx = with(density) { 12.dp.roundToPx() }
 
-    val orderedWallets = remember(draftOrder, walletsById) {
-        draftOrder.mapNotNull { walletsById[it] }
+    val orderedWallets = remember(walletOrder, walletsById) {
+        walletOrder.map { walletsById.getValue(it) }
     }
 
     val expandProgressStates = ArrayList<State<Float>>(orderedWallets.size)
@@ -620,34 +634,36 @@ private fun WalletDeckSection(
         modifier = Modifier.fillMaxWidth().matchAppRefreshRate(),
         content = {
             orderedWallets.forEachIndexed { index, wallet ->
-                val expanded = expandedWalletId == wallet.id
-                val expandState = expandProgressStates[index]
-                val actionsEnabled = !reordering && (orderedWallets.size <= 1 || latestUnfoldProgress >= 0.99f || expanded)
-                val isDragging = draggingWalletId == wallet.id
-                WalletCard(
-                    wallet = wallet,
-                    amount = ledger.formatAmount(wallet.balance),
-                    expanded = expanded,
-                    reordering = reordering,
-                    reorderProgress = reorderProgress,
-                    isDragging = isDragging,
-                    dragTranslationY = if (isDragging) draggingOffsetY else 0f,
-                    canMoveUp = index > 0,
-                    canMoveDown = index < orderedWallets.lastIndex,
-                    actionsEnabled = actionsEnabled,
-                    balanceProgressProvider = {
-                        if (orderedWallets.size <= 1) 1f else maxOf(latestUnfoldProgress, expandState.value)
-                    },
-                    onClick = { onToggleExpand(wallet) },
-                    onEdit = { onEditWallet(wallet) },
-                    onDelete = { onDeleteWallet(wallet) },
-                    onMoveUp = { onMoveUp(index) },
-                    onMoveDown = { onMoveDown(index) },
-                    onDragStart = { onDragStart(wallet.id) },
-                    onDragDelta = onDragDelta,
-                    onDragEnd = onDragEnd,
-                    modifier = Modifier.onGloballyPositioned { onCardPositioned(wallet.id, it) },
-                )
+                key(wallet.id) {
+                    val expanded = expandedWalletId == wallet.id
+                    val expandState = expandProgressStates[index]
+                    val actionsEnabled = !reordering && (orderedWallets.size <= 1 || latestUnfoldProgress >= 0.99f || expanded)
+                    val isDragging = draggingWalletId == wallet.id
+                    WalletCard(
+                        wallet = wallet,
+                        amount = ledger.formatAmount(wallet.balance),
+                        expanded = expanded,
+                        reordering = reordering,
+                        reorderProgress = reorderProgress,
+                        isDragging = isDragging,
+                        dragTranslationY = if (isDragging) draggingOffsetY else 0f,
+                        canMoveUp = index > 0,
+                        canMoveDown = index < orderedWallets.lastIndex,
+                        actionsEnabled = actionsEnabled,
+                        balanceProgressProvider = {
+                            if (orderedWallets.size <= 1) 1f else maxOf(latestUnfoldProgress, expandState.value)
+                        },
+                        onClick = { onToggleExpand(wallet) },
+                        onEdit = { onEditWallet(wallet) },
+                        onDelete = { onDeleteWallet(wallet) },
+                        onMoveUp = { onMoveUp(index) },
+                        onMoveDown = { onMoveDown(index) },
+                        onDragStart = { onDragStart(wallet.id) },
+                        onDragDelta = onDragDelta,
+                        onDragEnd = { onDragEnd(wallet.id) },
+                        modifier = Modifier.onGloballyPositioned { onCardPositioned(wallet.id, it) },
+                    )
+                }
             }
             WalletAddFooter(
                 empty = false,
@@ -853,7 +869,6 @@ private data class WalletCardStyle(
     val muted: Color,
     val badgeBg: Color,
     val rim: Color,
-    val topHighlight: Color,
     val arcRing: Color,
     val shadow: Color,
     val actionGrayInk: Color,
@@ -897,7 +912,6 @@ private fun walletCardStyle(type: WalletType, isDark: Boolean): WalletCardStyle 
             muted = ink.copy(alpha = 0.72f),
             badgeBg = Color.White.copy(alpha = 0.12f),
             rim = Color.White.copy(alpha = 0.14f),
-            topHighlight = Color.White.copy(alpha = 0.16f),
             arcRing = Color.White.copy(alpha = 0.075f),
             shadow = Color.Black.copy(alpha = 0.36f),
             actionGrayInk = Color(0xFFA8A8B0),
@@ -911,7 +925,6 @@ private fun walletCardStyle(type: WalletType, isDark: Boolean): WalletCardStyle 
             muted = ink.copy(alpha = 0.68f),
             badgeBg = ink.copy(alpha = 0.08f),
             rim = ink.copy(alpha = 0.11f),
-            topHighlight = Color.White.copy(alpha = 0.55f),
             arcRing = ink.copy(alpha = 0.065f),
             shadow = ink.copy(alpha = 0.14f),
             actionGrayInk = Color(0xFF636368),
@@ -969,19 +982,8 @@ private fun Modifier.matteWalletCardSurface(
             style = ringStroke,
         )
         drawContent()
-        val radius = WalletCardCornerRadius.toPx()
-        drawRoundRect(
-            color = style.topHighlight,
-            topLeft = Offset(0.5.dp.toPx(), 0.5.dp.toPx()),
-            size = androidx.compose.ui.geometry.Size(
-                width = (size.width - 1.dp.toPx()).coerceAtLeast(0f),
-                height = (size.height - 1.dp.toPx()).coerceAtLeast(0f),
-            ),
-            cornerRadius = CornerRadius(radius, radius),
-            style = Stroke(width = 1.dp.toPx()),
-        )
     }
-    .border(1.dp, style.rim, WalletCardShape)
+    .border(1.dp, style.ink.copy(alpha = 0.32f), WalletCardShape)
 
 @Composable
 private fun WalletReorderTriggerPill(
@@ -1130,6 +1132,11 @@ private fun WalletCard(
     val interactionSource = remember { MutableInteractionSource() }
     val reducedMotion = rememberReducedMotion()
 
+    val latestDragStart by rememberUpdatedState(onDragStart)
+    val latestDragDelta by rememberUpdatedState(onDragDelta)
+    val latestDragEnd by rememberUpdatedState(onDragEnd)
+    val dragEnabled = reordering && reorderProgress >= 0.99f
+
     val dragScaleState = animateFloatAsState(
         targetValue = if (isDragging) 1.018f else 1f,
         animationSpec = if (reducedMotion) snap() else spring(dampingRatio = 0.88f, stiffness = 460f),
@@ -1153,16 +1160,21 @@ private fun WalletCard(
                 style = style,
                 elevation = if (isDragging) 12.dp else if (expanded) 10.dp else 5.dp,
             )
-            .pointerInput(wallet.id) {
-                detectDragGestures(
-                    onDragStart = { onDragStart() },
-                    onDrag = { change, dragAmount ->
-                        change.consume()
-                        onDragDelta(dragAmount.y)
-                    },
-                    onDragEnd = onDragEnd,
-                    onDragCancel = onDragEnd,
-                )
+            .pointerInput(wallet.id, dragEnabled) {
+                if (!dragEnabled) return@pointerInput
+                try {
+                    detectDragGestures(
+                        onDragStart = { latestDragStart() },
+                        onDrag = { change, dragAmount ->
+                            change.consume()
+                            latestDragDelta(dragAmount.y)
+                        },
+                        onDragEnd = { latestDragEnd() },
+                        onDragCancel = { latestDragEnd() },
+                    )
+                } finally {
+                    latestDragEnd()
+                }
             }
     } else {
         modifier
@@ -1579,7 +1591,7 @@ private fun CardBillingDateItem(
         )
         Text(
             text = valueText,
-            style = dashboardType(13, medium = day != null, color = valueColor),
+            style = dashboardType(if (day == null) 11 else 13, medium = day != null, color = valueColor),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

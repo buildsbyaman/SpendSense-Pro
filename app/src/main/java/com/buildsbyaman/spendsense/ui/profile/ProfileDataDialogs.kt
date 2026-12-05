@@ -40,7 +40,6 @@ import java.time.Instant
 
 @Composable
 internal fun DeleteAllDataDialog(
-    ledger: Ledger,
     busy: Boolean,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
@@ -49,7 +48,6 @@ internal fun DeleteAllDataDialog(
         onDismissRequest = onDismiss,
     ) {
         DeleteAllDataDialogContent(
-            ledger = ledger,
             busy = busy,
             onDismiss = onDismiss,
             onConfirm = onConfirm,
@@ -59,34 +57,10 @@ internal fun DeleteAllDataDialog(
 
 @Composable
 private fun DeleteAllDataDialogContent(
-    ledger: Ledger,
     busy: Boolean,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    val summaryItems = buildList {
-        if (ledger.wallets.isNotEmpty()) {
-            add("${ledger.wallets.size} ${if (ledger.wallets.size == 1) "wallet" else "wallets"}")
-        }
-        if (ledger.transactions.isNotEmpty()) {
-            add("${ledger.transactions.size} ${if (ledger.transactions.size == 1) "transaction" else "transactions"}")
-        }
-        if (ledger.budgets.isNotEmpty()) {
-            add("${ledger.budgets.size} ${if (ledger.budgets.size == 1) "budget" else "budgets"}")
-        }
-        if (ledger.subscriptions.isNotEmpty()) {
-            add("${ledger.subscriptions.size} ${if (ledger.subscriptions.size == 1) "subscription" else "subscriptions"}")
-        }
-        if (ledger.customCategories.isNotEmpty()) {
-            add("${ledger.customCategories.size} custom ${if (ledger.customCategories.size == 1) "category" else "categories"}")
-        }
-    }
-    val dataSummaryLine = if (summaryItems.isNotEmpty()) {
-        summaryItems.joinToString(" · ")
-    } else {
-        "Wallets, transactions, budgets, subscriptions, categories, and settings"
-    }
-
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -135,10 +109,6 @@ private fun DeleteAllDataDialogContent(
                     style = dashboardType(15, medium = true),
                 )
                 Text(
-                    dataSummaryLine,
-                    style = dashboardType(12, medium = true, color = DashboardInk.copy(alpha = 0.88f)),
-                )
-                Text(
                     "Your profile, preferences, reminders, and app lock will also be reset. This cannot be undone.",
                     style = dashboardType(12, color = DashboardMuted),
                 )
@@ -184,17 +154,9 @@ private fun DeleteAllDataDialogContent(
 @Preview(name = "Delete all data dialog light", showBackground = true, backgroundColor = 0xFFF3F2F0)
 @Composable
 private fun DeleteAllDataDialogPreviewLight() {
-    val tx = Transaction(1L, "Groceries", 38_460L, TransactionType.Expense, "Food & drink", Instant.now(), 1L)
-    val ledger = Ledger(
-        currencyCode = "INR",
-        wallets = listOf(Wallet(1L, "Main Bank", WalletType.Bank, 100_000L)),
-        transactions = listOf(tx),
-        currencySymbol = "₹",
-    )
     SpendsenseTheme(darkTheme = false, dynamicColor = false) {
         Box(Modifier.padding(vertical = 24.dp)) {
             DeleteAllDataDialogContent(
-                ledger = ledger,
                 busy = false,
                 onDismiss = {},
                 onConfirm = {},
@@ -206,18 +168,10 @@ private fun DeleteAllDataDialogPreviewLight() {
 @Preview(name = "Delete all data dialog dark", showBackground = true, backgroundColor = 0xFF1C1B1C)
 @Composable
 private fun DeleteAllDataDialogPreviewDark() {
-    val tx = Transaction(1L, "Groceries", 38_460L, TransactionType.Expense, "Food & drink", Instant.now(), 1L)
-    val ledger = Ledger(
-        currencyCode = "INR",
-        wallets = listOf(Wallet(1L, "Main Bank", WalletType.Bank, 100_000L)),
-        transactions = listOf(tx),
-        currencySymbol = "₹",
-    )
     SpendsenseTheme(darkTheme = true, dynamicColor = false) {
         CompositionLocalProvider(LocalDashboardDark provides true) {
             Box(Modifier.padding(vertical = 24.dp)) {
                 DeleteAllDataDialogContent(
-                    ledger = ledger,
                     busy = false,
                     onDismiss = {},
                     onConfirm = {},

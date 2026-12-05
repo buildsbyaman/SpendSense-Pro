@@ -1,5 +1,6 @@
 package com.buildsbyaman.spendsense.ui.components
 
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,10 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -78,6 +81,7 @@ internal fun TransactionAmountInput(
     isValidAmount: (CharSequence) -> Boolean,
     label: String = "Amount",
     negative: Boolean = false,
+    onFocusChanged: (androidx.compose.ui.focus.FocusState) -> Unit = {},
     leading: (@Composable () -> Unit)? = null,
 ) {
     val raw = amount.text.toString()
@@ -88,7 +92,14 @@ internal fun TransactionAmountInput(
         else -> grouped
     }
     val signLength = if (negative) 1 else 0
-    val size = if (visibleNumber.length + symbol.length + signLength > 13) 32 else 44
+    val totalLength = visibleNumber.length + symbol.length + signLength
+    val size = when {
+        totalLength > 18 -> 22
+        totalLength > 14 -> 26
+        totalLength > 11 -> 32
+        totalLength > 8 -> 38
+        else -> 44
+    }
     val numberStyle = dashboardType(
         size = size,
         medium = true,
@@ -151,6 +162,7 @@ internal fun TransactionAmountInput(
                         modifier = Modifier
                             .width(fieldWidth.coerceAtMost(availableNumberWidth))
                             .focusRequester(focusRequester)
+                            .onFocusChanged(onFocusChanged)
                             .semantics { contentDescription = "Amount in $currencyCode" },
                         enabled = enabled,
                         textStyle = numberStyle,
@@ -265,6 +277,7 @@ internal fun TransactionKeypad(
     modifier: Modifier = Modifier,
     maxWidth: Dp = 250.dp,
 ) {
+    val view = LocalView.current
     Column(
         modifier.widthIn(max = maxWidth).fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -283,7 +296,10 @@ internal fun TransactionKeypad(
                             .aspectRatio(1f)
                             .clip(CircleShape)
                             .background(DashboardInk.copy(alpha = if (key == "Backspace" && keyEnabled) 0.09f else 0.045f))
-                            .clickable(enabled = keyEnabled, role = Role.Button) { onKey(key) }
+                            .clickable(enabled = keyEnabled, role = Role.Button) {
+                                view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                onKey(key)
+                            }
                             .then(
                                 when (key) {
                                     "." -> Modifier.semantics { contentDescription = "Decimal point" }

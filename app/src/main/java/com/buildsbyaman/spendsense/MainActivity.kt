@@ -4,7 +4,6 @@ import android.content.Intent
 import android.hardware.display.DisplayManager
 import android.os.Bundle
 import android.os.CancellationSignal
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -215,11 +214,6 @@ class MainActivity : ComponentActivity() {
                         SystemBarStyle.light(transparent, transparent)
                     }
                     enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
-                    if (settings.appLock && isDeviceLockConfigured(this)) {
-                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    } else {
-                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    }
                     applyWindowRefreshRate(this@MainActivity, settings.refreshRate)
                 }
 

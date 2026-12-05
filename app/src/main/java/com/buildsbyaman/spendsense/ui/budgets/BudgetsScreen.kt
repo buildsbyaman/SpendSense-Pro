@@ -74,8 +74,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.buildsbyaman.spendsense.finance.Budget
@@ -448,13 +451,20 @@ internal fun LazyListScope.budgetsSectionItems(
                             style = dashboardType(34, medium = true),
                         )
                         val netDiff = totalLimit - totalSpent
-                        val statusPart = when {
-                            netDiff < 0L -> "${ledger.formatAmount(-netDiff)} over limit"
-                            netDiff == 0L -> "limit reached"
-                            else -> "${ledger.formatAmount(netDiff)} left"
+                        val annotatedSummary = buildAnnotatedString {
+                            append("of ${ledger.formatAmount(totalLimit)} · ")
+                            when {
+                                netDiff < 0L -> {
+                                    withStyle(SpanStyle(color = Color(0xFFCC3D38))) {
+                                        append("${ledger.formatAmount(-netDiff)} over limit")
+                                    }
+                                }
+                                netDiff == 0L -> append("limit reached")
+                                else -> append("${ledger.formatAmount(netDiff)} left")
+                            }
                         }
                         Text(
-                            "of ${ledger.formatAmount(totalLimit)} · $statusPart",
+                            text = annotatedSummary,
                             style = dashboardType(13, color = DashboardMuted),
                         )
                     }
@@ -1101,7 +1111,7 @@ private fun BudgetItemRow(
                             progress.remaining == 0L -> "Limit reached"
                             else -> "${ledger.formatAmount(progress.remaining)} left"
                         }
-                        val statusColor = if (progress.isOverBudget) DashboardOrange else DashboardMuted
+                        val statusColor = if (progress.isOverBudget) Color(0xFFCC3D38) else DashboardMuted
                         val spentPrefix = progressCaption?.let { "$it " }.orEmpty()
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1137,7 +1147,7 @@ private fun BudgetItemRow(
                             label = "BudgetProgressFraction",
                         )
                         val barColor by animateColorAsState(
-                            targetValue = if (progress.isOverBudget) DashboardOrange else DashboardInk,
+                            targetValue = DashboardInk,
                             animationSpec = if (reducedMotion) snap() else spring(dampingRatio = 1f, stiffness = 420f),
                             label = "BudgetProgressColor",
                         )

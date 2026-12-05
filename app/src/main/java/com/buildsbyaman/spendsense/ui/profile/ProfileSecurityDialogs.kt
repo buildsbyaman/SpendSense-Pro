@@ -166,10 +166,6 @@ private fun AppLockDialogContent(
                     "Uses your Android fingerprint, face unlock, or device PIN when opening SpendSense or returning from the background.",
                     style = dashboardType(13, color = DashboardInk)
                 )
-                Text(
-                    "Also hides SpendSense contents from the recent apps preview.",
-                    style = dashboardType(12, color = DashboardMuted)
-                )
             }
 
             if (!deviceSecure) {
