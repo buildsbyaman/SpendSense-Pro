@@ -23,6 +23,8 @@ import com.buildsbyaman.spendsense.platform.matchAppRefreshRate
 import com.buildsbyaman.spendsense.ui.components.HomeGlyph
 import com.buildsbyaman.spendsense.ui.components.HomeIcon
 import com.buildsbyaman.spendsense.ui.components.rememberPressScale
+import com.buildsbyaman.spendsense.ui.guide.GuideAnchor
+import com.buildsbyaman.spendsense.ui.guide.guideAnchor
 import com.buildsbyaman.spendsense.ui.theme.DashboardOnAccent
 import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
 
@@ -77,6 +79,7 @@ internal fun AddTransactionButton(enabled: Boolean, onClick: () -> Unit) {
         interactionSource = interactionSource,
         modifier = Modifier
             .size(TransactionFabSize)
+            .guideAnchor(GuideAnchor.AddTransactionButton, isCircle = true, paddingDp = 6f)
             .matchAppRefreshRate()
             .graphicsLayer {
                 scaleX = scale

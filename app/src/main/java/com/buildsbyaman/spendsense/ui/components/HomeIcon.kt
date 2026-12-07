@@ -17,7 +17,7 @@ internal enum class HomeGlyph {
     Home, History, Wallet, Profile, Add, Income, Expense, Transfer, Categories, Analytics,
     Budget, Subscriptions, Chevron, Back, Bank, Card, Phone, More, Edit, Delete, Calendar, Backspace,
     Utensils, ShoppingBag, Car, Receipt, Medical, Play, Briefcase, Gift,
-    Money, Appearance, Palette, RefreshRate, Bell, Download, Database, Lock, Help, Shield, Check, Camera, Filter,
+    Money, Appearance, Palette, RefreshRate, Bell, Download, Database, Lock, Help, Shield, Compass, Check, Camera, Filter,
     DragHandle, Reorder, ChevronUp, ChevronDown, ChevronLeft, LineChart, Eye, EyeOff
 }
 
@@ -336,6 +336,10 @@ private fun DrawScope.drawHomeGlyph(glyph: HomeGlyph, color: Color) {
             line(8, 5, 8, 19)
             path(13 to 16, 16 to 19, 19 to 16)
             line(16, 5, 16, 19)
+        }
+        HomeGlyph.Compass -> {
+            drawCircle(color, 9f * unit, point(12, 12), style = stroke)
+            path(9.5 to 9.5, 15.5 to 8.5, 14.5 to 14.5, 8.5 to 15.5, 9.5 to 9.5)
         }
         HomeGlyph.ChevronUp -> path(6 to 15, 12 to 9, 18 to 15)
         HomeGlyph.ChevronDown -> path(6 to 9, 12 to 15, 18 to 9)

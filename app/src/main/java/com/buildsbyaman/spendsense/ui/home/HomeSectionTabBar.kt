@@ -55,17 +55,19 @@ import com.buildsbyaman.spendsense.ui.components.HomeGlyph
 import com.buildsbyaman.spendsense.ui.components.HomeIcon
 import com.buildsbyaman.spendsense.ui.components.NavTransitionSpringDamping
 import com.buildsbyaman.spendsense.ui.components.NavTransitionSpringStiffness
+import com.buildsbyaman.spendsense.ui.guide.GuideAnchor
+import com.buildsbyaman.spendsense.ui.guide.guideAnchor
 import com.buildsbyaman.spendsense.ui.theme.DashboardBorder
 import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
 
-internal enum class HomeSectionTab(val label: String, val glyph: HomeGlyph) {
-    Analytics("Analytics", HomeGlyph.Analytics),
-    Budgets("Budgets", HomeGlyph.Budget),
-    Subscriptions("Subscriptions", HomeGlyph.Subscriptions),
-    Categories("Categories", HomeGlyph.Categories),
+internal enum class HomeSectionTab(val label: String, val glyph: HomeGlyph, val guideAnchor: GuideAnchor) {
+    Analytics("Analytics", HomeGlyph.Analytics, GuideAnchor.TabAnalytics),
+    Budgets("Budgets", HomeGlyph.Budget, GuideAnchor.TabBudgets),
+    Subscriptions("Subscriptions", HomeGlyph.Subscriptions, GuideAnchor.TabSubscriptions),
+    Categories("Categories", HomeGlyph.Categories, GuideAnchor.TabCategories),
 }
 
 private val HomeTabEasing = CubicBezierEasing(0.22f, 0.8f, 0.25f, 1f)
@@ -231,6 +233,7 @@ internal fun HomeSectionTabBar(
                     .weight(1f)
                     .fillMaxHeight()
                     .heightIn(min = 52.dp)
+                    .guideAnchor(tab.guideAnchor, cornerRadiusDp = 14f, paddingDp = 2f)
                     .selectable(
                         selected = selected,
                         enabled = enabled,

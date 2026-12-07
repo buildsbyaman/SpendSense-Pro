@@ -56,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import com.buildsbyaman.spendsense.platform.matchAppRefreshRate
 import com.buildsbyaman.spendsense.ui.components.ProfileAvatar
 import com.buildsbyaman.spendsense.ui.components.rememberProfileAvatar
+import com.buildsbyaman.spendsense.ui.guide.GuideAnchor
+import com.buildsbyaman.spendsense.ui.guide.guideAnchor
 import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardHeroBottomTint
 import com.buildsbyaman.spendsense.ui.theme.DashboardHeroLowerDepth
@@ -129,6 +131,7 @@ internal fun DashboardHeroSection(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .guideAnchor(GuideAnchor.HomeHero, cornerRadiusDp = 32f, paddingDp = 2f)
             .clip(HomeHeroShape)
             .matchAppRefreshRate()
             .pointerInput(Unit) {

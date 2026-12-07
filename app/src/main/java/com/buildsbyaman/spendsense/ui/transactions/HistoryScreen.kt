@@ -114,6 +114,8 @@ import com.buildsbyaman.spendsense.ui.components.TransactionIconButton
 import com.buildsbyaman.spendsense.ui.components.rememberReducedMotion
 import com.buildsbyaman.spendsense.ui.components.resolveCategoryColorArgb
 import com.buildsbyaman.spendsense.ui.components.transactionCategoryGlyph
+import com.buildsbyaman.spendsense.ui.guide.GuideAnchor
+import com.buildsbyaman.spendsense.ui.guide.guideAnchor
 import com.buildsbyaman.spendsense.ui.home.AddTransactionButton
 import com.buildsbyaman.spendsense.ui.home.EmptyDashboardCard
 import com.buildsbyaman.spendsense.ui.home.FloatingNavOverlay
@@ -290,7 +292,8 @@ internal fun HistoryScreen(
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 10.dp)
-                            .heightIn(min = 48.dp),
+                            .heightIn(min = 48.dp)
+                            .guideAnchor(GuideAnchor.HistoryFilterAction, cornerRadiusDp = 20f, paddingDp = 6f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {

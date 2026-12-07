@@ -226,6 +226,7 @@ internal fun HelpFeedbackDialog(
     ledger: Ledger? = null,
     onLedgerUpdated: (Ledger) -> Unit = {},
     onStatusMessage: (String) -> Unit = {},
+    onStartGuide: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onOpenFeedback: () -> Unit,
 ) {
@@ -237,6 +238,7 @@ internal fun HelpFeedbackDialog(
             ledger = ledger,
             onLedgerUpdated = onLedgerUpdated,
             onStatusMessage = onStatusMessage,
+            onStartGuide = onStartGuide,
             onDismiss = onDismiss,
             onOpenFeedback = onOpenFeedback,
         )
@@ -249,6 +251,7 @@ private fun HelpFeedbackDialogContent(
     ledger: Ledger? = null,
     onLedgerUpdated: (Ledger) -> Unit = {},
     onStatusMessage: (String) -> Unit = {},
+    onStartGuide: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onOpenFeedback: () -> Unit,
 ) {
@@ -316,6 +319,36 @@ private fun HelpFeedbackDialogContent(
                     title = "4. Backup & restore",
                     description = "Save an encrypted full backup in Profile and keep its password for Restore."
                 )
+                if (onStartGuide != null) {
+                    Spacer(Modifier.height(2.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(DashboardSurface)
+                            .clickable(role = Role.Button, onClick = onStartGuide)
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .background(DashboardCanvas, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            HomeIcon(HomeGlyph.Compass, DashboardInk, Modifier.size(18.dp))
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text("Take interactive UI tour", style = dashboardType(14, medium = true))
+                            Text(
+                                "Walk through Home, Wallets, History & Profile",
+                                style = dashboardType(12, color = DashboardMuted),
+                            )
+                        }
+                        HomeIcon(HomeGlyph.Chevron, DashboardMuted, Modifier.size(16.dp))
+                    }
+                }
             }
 
             if (developerUnlocked && ledger != null) {

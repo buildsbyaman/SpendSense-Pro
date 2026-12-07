@@ -184,6 +184,9 @@ class MainActivity : ComponentActivity() {
                 var profileName by remember { mutableStateOf(ProfilePreferences.loadName(this@MainActivity)) }
                 var welcomeRestore by rememberSaveable { mutableStateOf(false) }
                 var showProfileSetup by rememberSaveable { mutableStateOf(false) }
+                var pendingNewUserGuide by remember {
+                    mutableStateOf(ProfilePreferences.isAppGuidePending(this@MainActivity))
+                }
                 var settings by remember { mutableStateOf(ProfilePreferences.loadSettings(this@MainActivity)) }
                 val dark = when (settings.appearance) {
                     ProfileAppearance.System -> isSystemInDarkTheme()
@@ -260,10 +263,19 @@ class MainActivity : ComponentActivity() {
                             onUnlock = ::requestUnlock,
                             onRename = {
                                 rename(it)
-                                welcomeRestore = false
+                                if (welcomeRestore) {
+                                    welcomeRestore = false
+                                    pendingNewUserGuide = false
+                                    ProfilePreferences.setAppGuidePending(this@MainActivity, false)
+                                }
                             },
                             onStartWelcomeRestore = { welcomeRestore = true },
                             onCancelWelcomeRestore = { welcomeRestore = false },
+                            showNewUserGuide = pendingNewUserGuide,
+                            onNewUserGuideDismissed = {
+                                pendingNewUserGuide = false
+                                ProfilePreferences.setAppGuidePending(this@MainActivity, false)
+                            },
                             onProfileSettingsChange = { next ->
                                 if (next.appLock && !settings.appLock && !isDeviceLockConfigured(this@MainActivity)) {
                                     false
@@ -272,7 +284,10 @@ class MainActivity : ComponentActivity() {
                                     true
                                 }
                             },
-                            onRestoredProfileSettingsChange = { restored -> settings = restored },
+                            onRestoredProfileSettingsChange = { restored ->
+                                settings = restored
+                                pendingNewUserGuide = false
+                            },
                             onAuthenticateAppLock = authenticate@{ enable, onResult ->
                                 if (!enable && !isDeviceLockConfigured(this@MainActivity)) {
                                     onResult(true, null)
@@ -295,6 +310,7 @@ class MainActivity : ComponentActivity() {
                                 profileName = null
                                 welcomeRestore = false
                                 showProfileSetup = false
+                                pendingNewUserGuide = false
                                 locked = false
                                 lockError = null
                                 autoPromptPending = false
@@ -305,6 +321,7 @@ class MainActivity : ComponentActivity() {
                                 val next = settings.copy(avatarFile = avatarFile ?: settings.avatarFile)
                                 ProfilePreferences.saveNewProfile(this@MainActivity, newName, next)
                                 settings = next
+                                pendingNewUserGuide = true
                                 profileName = newName
                             },
                         )
@@ -441,6 +458,8 @@ internal fun SpendSenseRootHost(
     onBackFromPersonalization: () -> Unit,
     onCompletePersonalization: (String, String?) -> Unit,
     modifier: Modifier = Modifier,
+    showNewUserGuide: Boolean = false,
+    onNewUserGuideDismissed: () -> Unit = {},
 ) {
     val homeState = rememberSaveableStateHolder()
     var homeSessionId by rememberSaveable { mutableIntStateOf(0) }
@@ -526,6 +545,8 @@ internal fun SpendSenseRootHost(
                         onAuthenticateAppLock = onAuthenticateAppLock,
                         pendingEntry = pendingEntry.takeUnless { locked || stage.welcomeRestore },
                         onEntryHandled = onEntryHandled,
+                        showNewUserGuide = showNewUserGuide,
+                        onNewUserGuideDismissed = onNewUserGuideDismissed,
                         onAllDataDeleted = {
                             homeSessionId++
                             onAllDataDeleted()

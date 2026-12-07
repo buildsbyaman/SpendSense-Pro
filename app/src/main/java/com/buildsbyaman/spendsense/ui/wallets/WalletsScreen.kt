@@ -114,6 +114,8 @@ import com.buildsbyaman.spendsense.ui.components.ordinalDay
 import com.buildsbyaman.spendsense.ui.components.rememberLedgerReport
 import com.buildsbyaman.spendsense.ui.components.rememberReducedMotion
 import com.buildsbyaman.spendsense.ui.components.walletGlyph
+import com.buildsbyaman.spendsense.ui.guide.GuideAnchor
+import com.buildsbyaman.spendsense.ui.guide.guideAnchor
 import com.buildsbyaman.spendsense.ui.home.AddTransactionButton
 import com.buildsbyaman.spendsense.ui.home.EmptyDashboardCard
 import com.buildsbyaman.spendsense.ui.home.FloatingNavOverlay
@@ -306,7 +308,10 @@ internal fun WalletsScreen(
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Column(Modifier.padding(horizontal = 24.dp).padding(top = 12.dp)) {
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .guideAnchor(GuideAnchor.WalletsHeaderActions, cornerRadiusDp = 20f, paddingDp = 6f),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {

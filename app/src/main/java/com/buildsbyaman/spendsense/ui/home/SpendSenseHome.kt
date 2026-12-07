@@ -91,6 +91,10 @@ import com.buildsbyaman.spendsense.ui.components.applePushContentTransform
 import com.buildsbyaman.spendsense.ui.components.rememberLedgerReport
 import com.buildsbyaman.spendsense.ui.components.rememberReducedMotion
 import com.buildsbyaman.spendsense.ui.currency.CurrencyScreen
+import com.buildsbyaman.spendsense.ui.guide.AppGuideOverlay
+import com.buildsbyaman.spendsense.ui.guide.AppGuideStep
+import com.buildsbyaman.spendsense.ui.guide.GuideAnchorRegistry
+import com.buildsbyaman.spendsense.ui.guide.LocalGuideAnchorRegistry
 import com.buildsbyaman.spendsense.ui.profile.ProfileScreen
 import com.buildsbyaman.spendsense.ui.profile.ThemeColorsScreen
 import com.buildsbyaman.spendsense.ui.reminders.NotificationSettingsScreen
@@ -131,6 +135,8 @@ internal fun SpendSenseHome(
     pendingEntry: AppEntry? = null,
     onEntryHandled: (AppEntry) -> Unit = {},
     onCancelWelcomeRestore: (() -> Unit)? = null,
+    showNewUserGuide: Boolean = false,
+    onNewUserGuideDismissed: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -161,6 +167,19 @@ internal fun SpendSenseHome(
     var historyMonthValue by rememberSaveable { mutableStateOf<Int?>(null) }
     var historyAllTime by rememberSaveable { mutableStateOf(false) }
     var historyReferrer by rememberSaveable { mutableStateOf(HomeDestination.Home) }
+    val guideAnchorRegistry = remember { GuideAnchorRegistry() }
+    var autoGuideConsumed by rememberSaveable { mutableStateOf(false) }
+    var guideStepIndex by rememberSaveable {
+        mutableStateOf<Int?>(if (showNewUserGuide && onCancelWelcomeRestore == null) 0 else null)
+    }
+
+    LaunchedEffect(showNewUserGuide, onCancelWelcomeRestore) {
+        if (showNewUserGuide && onCancelWelcomeRestore == null && !autoGuideConsumed && guideStepIndex == null) {
+            guideStepIndex = 0
+        }
+    }
+
+    val activeGuideStep = guideStepIndex?.let { AppGuideStep.entries.getOrNull(it) }
 
     val requiresFullLedger = screen == HomeDestination.Profile || profileRoute != null
     LaunchedEffect(store, reload) {
@@ -235,6 +254,46 @@ internal fun SpendSenseHome(
         prefillCategory = initialCategory
         editorError = null
         editor = target
+    }
+
+    fun startAppGuide() {
+        historyCategory = null
+        historyType = null
+        historyMonthYear = null
+        historyMonthValue = null
+        historyAllTime = false
+        editorError = null
+        editor = null
+        profileRoute = null
+        screen = HomeDestination.Home
+        homeTab = HomeSectionTab.Analytics
+        guideStepIndex = 0
+    }
+
+    fun finishAppGuide() {
+        guideStepIndex = null
+        autoGuideConsumed = true
+        historyCategory = null
+        historyType = null
+        historyMonthYear = null
+        historyMonthValue = null
+        historyAllTime = false
+        screen = HomeDestination.Home
+        homeTab = HomeSectionTab.Analytics
+        onNewUserGuideDismissed()
+    }
+
+    LaunchedEffect(activeGuideStep) {
+        val step = activeGuideStep ?: return@LaunchedEffect
+        historyCategory = null
+        historyType = null
+        historyMonthYear = null
+        historyMonthValue = null
+        historyAllTime = false
+        editor = null
+        profileRoute = null
+        screen = step.destination
+        step.homeTab?.let { homeTab = it }
     }
 
     LaunchedEffect(ledger, startupOverview, pendingEntry, saving, profileRoute) {
@@ -368,6 +427,7 @@ internal fun SpendSenseHome(
 
         val reducedMotion = rememberReducedMotion()
         val layoutSign = if (layoutDirection == LayoutDirection.Rtl) -1 else 1
+        CompositionLocalProvider(LocalGuideAnchorRegistry provides guideAnchorRegistry) {
         Box(Modifier.fillMaxSize()) {
             Box(
                 Modifier.fillMaxSize().drawWithContent {
@@ -735,6 +795,7 @@ internal fun SpendSenseHome(
                                                     update(successMessage = msg) { store.saveSubscription(subscription) }
                                                 },
                                                 onDeleteSubscription = { id -> update { store.deleteSubscription(id) } },
+                                                forceHeroExpanded = activeGuideStep == AppGuideStep.HomeHero,
                                             )
                                         }
                                         HomeDestination.History -> {
@@ -789,6 +850,7 @@ internal fun SpendSenseHome(
                                             onOpenNotifications = { profileRoute = ProfileRoute.Notifications },
                                             onOpenBackup = { profileRoute = ProfileRoute.Backup },
                                             onOpenRestore = { profileRoute = ProfileRoute.Restore },
+                                            onOpenGuide = ::startAppGuide,
                                             onLedgerUpdated = {
                                                 ledger = it
                                                 dataVersion++
@@ -831,6 +893,16 @@ internal fun SpendSenseHome(
                 },
             )
 
+            if (guideStepIndex != null && currentStage is HomeRootStage.Destination) {
+                AppGuideOverlay(
+                    stepIndex = guideStepIndex!!,
+                    anchorRegistry = guideAnchorRegistry,
+                    onStepChange = { guideStepIndex = it },
+                    onFinish = ::finishAppGuide,
+                    modifier = Modifier.zIndex(9f),
+                )
+            }
+
             TopSuccessToastHost(
                 toast = activeToast,
                 onDismiss = { activeToast = null },
@@ -843,6 +915,7 @@ internal fun SpendSenseHome(
                     )
                     .zIndex(10f),
             )
+        }
         }
     }
 }

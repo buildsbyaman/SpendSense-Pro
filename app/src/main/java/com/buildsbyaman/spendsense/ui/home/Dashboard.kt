@@ -139,6 +139,7 @@ internal fun Dashboard(
     onDeleteSubscription: (Long) -> Unit = {},
     queryStore: LedgerStore? = null,
     dataVersion: Long = 0L,
+    forceHeroExpanded: Boolean = false,
 ) {
     val zone = remember { ZoneId.systemDefault() }
     val today = remember(zone) { LocalDate.now(zone) }
@@ -209,6 +210,19 @@ internal fun Dashboard(
                     )
                 }
             }
+    }
+
+    LaunchedEffect(forceHeroExpanded, reducedMotion) {
+        if (forceHeroExpanded && (collapseController.isCollapsed || collapseController.offsetPx > 0.5f)) {
+            if (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0) {
+                listState.scrollToItem(0)
+            }
+            collapseController.launchSettle(
+                scope = this,
+                targetCollapsed = false,
+                reducedMotion = reducedMotion,
+            )
+        }
     }
 
     LaunchedEffect(activeTab, reducedMotion) {

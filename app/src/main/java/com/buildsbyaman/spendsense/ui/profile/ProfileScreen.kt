@@ -11,7 +11,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -48,6 +47,8 @@ import com.buildsbyaman.spendsense.ui.components.StatusMessageDialog
 import com.buildsbyaman.spendsense.ui.components.TransactionIconButton
 import com.buildsbyaman.spendsense.ui.components.ordinalDay
 import com.buildsbyaman.spendsense.ui.components.rememberProfileAvatar
+import com.buildsbyaman.spendsense.ui.guide.GuideAnchor
+import com.buildsbyaman.spendsense.ui.guide.guideAnchor
 import com.buildsbyaman.spendsense.ui.home.LocalFloatingNavClearance
 import com.buildsbyaman.spendsense.ui.theme.DashboardBorder
 import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
@@ -75,6 +76,7 @@ private enum class ProfileAction(val title: String, val glyph: HomeGlyph) {
     Backup("Backup", HomeGlyph.Download),
     Restore("Restore", HomeGlyph.Database),
     Lock("App lock", HomeGlyph.Lock),
+    Guide("App guide", HomeGlyph.Compass),
     Help("Help & feedback", HomeGlyph.Help),
     Privacy("Privacy policy", HomeGlyph.Shield)
 }
@@ -92,6 +94,7 @@ internal fun ProfileScreen(
     onOpenNotifications: () -> Unit = {},
     onOpenBackup: () -> Unit,
     onOpenRestore: () -> Unit,
+    onOpenGuide: () -> Unit = {},
     onLedgerUpdated: (Ledger) -> Unit = {},
     onDeleteAllData: suspend () -> Unit = {},
     onSavedToast: (String) -> Unit = {},
@@ -169,6 +172,7 @@ internal fun ProfileScreen(
             ProfileAction.Notifications -> onOpenNotifications()
             ProfileAction.Backup -> onOpenBackup()
             ProfileAction.Restore -> onOpenRestore()
+            ProfileAction.Guide -> onOpenGuide()
             ProfileAction.Privacy -> launchExternal(
                 Intent(Intent.ACTION_VIEW, Uri.parse("https://spendsensepro.buildsbyaman.com/privacy-policy"))
             )
@@ -211,7 +215,10 @@ internal fun ProfileScreen(
             ) {
                 item {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 10.dp),
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp)
+                            .guideAnchor(GuideAnchor.ProfileHeader, cornerRadiusDp = 22f, paddingDp = 6f),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
@@ -309,6 +316,7 @@ internal fun ProfileScreen(
             }
             item {
                 ProfileSection("About", muted, border) {
+                    ProfileRow(ProfileAction.Guide, ink, muted, "Interactive tour", true, ::open)
                     ProfileRow(ProfileAction.Help, ink, muted, enabled = true, onOpen = ::open)
                     ProfileRow(ProfileAction.Privacy, ink, muted, enabled = true, onOpen = ::open)
                 }
@@ -489,6 +497,10 @@ internal fun ProfileScreen(
                 ledger = ledger,
                 onLedgerUpdated = onLedgerUpdated,
                 onStatusMessage = { message = it },
+                onStartGuide = {
+                    close()
+                    onOpenGuide()
+                },
                 onDismiss = close,
                 onOpenFeedback = {
                     close()

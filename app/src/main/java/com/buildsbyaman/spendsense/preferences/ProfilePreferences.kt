@@ -29,6 +29,7 @@ internal object ProfilePreferences {
     private const val KEY_EXPAND_WALLETS_ON_SCROLL = "expand_wallets_on_scroll"
     private const val KEY_PRIMARY_COLOR = "primary_color"
     private const val KEY_SECONDARY_COLOR = "secondary_color"
+    private const val KEY_PENDING_APP_GUIDE = "pending_app_guide"
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -68,13 +69,25 @@ internal object ProfilePreferences {
     fun saveNewProfile(context: Context, name: String, settings: ProfileSettings) {
         prefs(context).edit {
             putString(KEY_NAME, name)
+            putBoolean(KEY_PENDING_APP_GUIDE, true)
             putSettings(settings)
+        }
+    }
+
+    fun isAppGuidePending(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_PENDING_APP_GUIDE, false)
+
+    fun setAppGuidePending(context: Context, pending: Boolean) {
+        prefs(context).edit {
+            if (pending) putBoolean(KEY_PENDING_APP_GUIDE, true)
+            else remove(KEY_PENDING_APP_GUIDE)
         }
     }
 
     fun commitRestored(context: Context, name: String?, settings: ProfileSettings) {
         val editor = prefs(context).edit()
         if (name != null) editor.putString(KEY_NAME, name)
+        editor.remove(KEY_PENDING_APP_GUIDE)
         editor.putSettings(settings)
         check(editor.commit()) { "Couldn’t save restored profile settings." }
     }
