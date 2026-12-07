@@ -102,6 +102,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -129,23 +130,20 @@ import com.buildsbyaman.spendsense.platform.matchAppRefreshRate
 import com.buildsbyaman.spendsense.ui.components.applePushContentTransform
 import com.buildsbyaman.spendsense.ui.components.rememberPressScale
 import com.buildsbyaman.spendsense.ui.components.rememberReducedMotion
+import com.buildsbyaman.spendsense.ui.theme.LightInk
+import com.buildsbyaman.spendsense.ui.theme.LocalDashboardTheme
 import com.buildsbyaman.spendsense.ui.theme.OnboardingDisabledContainer
 import com.buildsbyaman.spendsense.ui.theme.OnboardingDisabledContent
 import com.buildsbyaman.spendsense.ui.theme.OnboardingFieldBorder
 import com.buildsbyaman.spendsense.ui.theme.OnboardingFont
 import com.buildsbyaman.spendsense.R
 import com.buildsbyaman.spendsense.ui.theme.OnboardingHeadline
-import com.buildsbyaman.spendsense.ui.theme.OnboardingLavender
 import com.buildsbyaman.spendsense.ui.theme.OnboardingMuted
-import com.buildsbyaman.spendsense.ui.theme.OnboardingOrange
 import com.buildsbyaman.spendsense.ui.theme.OnboardingPaper
-import com.buildsbyaman.spendsense.ui.theme.OnboardingSoftLavender
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
 
 private val Paper = OnboardingPaper
 private val Muted = OnboardingMuted
-private val Lavender = OnboardingLavender
-private val SoftLavender = OnboardingSoftLavender
 private val DisabledContainer = OnboardingDisabledContainer
 private val DisabledContent = OnboardingDisabledContent
 private val FieldUnfocusedBorder = OnboardingFieldBorder
@@ -318,6 +316,7 @@ internal fun PersonalizationScreen(
     savingPhoto: Boolean = false,
     photoError: String? = null,
 ) {
+    val theme = LocalDashboardTheme.current
     val reducedMotion = rememberReducedMotion()
     val haptic = LocalHapticFeedback.current
     val keyboard = LocalSoftwareKeyboardController.current
@@ -357,12 +356,12 @@ internal fun PersonalizationScreen(
                 val h = size.height
                 if (w <= 0f || h <= 0f) return@drawBehind
                 val maxDim = maxOf(w, h)
-                // Atmospheric lavender glow near the upper section fading seamlessly into Paper.
+                // Atmospheric primary-tinted glow near the upper section fading seamlessly into Paper.
                 drawRect(
                     brush = Brush.radialGradient(
-                        0.00f to Lavender.copy(alpha = 0.56f),
-                        0.36f to Color(0xFFECE2FA).copy(alpha = 0.34f),
-                        0.72f to Color(0xFFF6F1FB).copy(alpha = 0.14f),
+                        0.00f to theme.lightPrimarySurface.copy(alpha = 0.56f),
+                        0.36f to theme.lightHeroSoftTint.copy(alpha = 0.42f),
+                        0.72f to theme.lightHeroSoftTint.copy(alpha = 0.16f),
                         1.00f to Color.Transparent,
                         center = Offset(x = w * 0.50f, y = h * 0.15f),
                         radius = maxDim * 0.66f,
@@ -695,8 +694,9 @@ private fun PersonalizationAvatar(
     reducedMotion: Boolean,
     bitmap: ImageBitmap? = null,
 ) {
+    val theme = LocalDashboardTheme.current
     val containerColor by animateColorAsState(
-        targetValue = if (firstInitial != null) Lavender else SoftLavender,
+        targetValue = if (firstInitial != null) theme.lightPrimarySurface else theme.lightHeroSoftTint,
         animationSpec = if (reducedMotion) snap() else tween(durationMillis = 260),
         label = "AvatarFill",
     )
@@ -784,6 +784,7 @@ private fun PersonalizationNameField(
     onDone: () -> Unit,
     focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
+    val accent = LocalDashboardTheme.current.secondaryAccent
     val label = "What should we call you?"
     OutlinedTextField(
         value = value,
@@ -826,7 +827,7 @@ private fun PersonalizationNameField(
             disabledContainerColor = Color.White.copy(alpha = 0.7f),
             focusedBorderColor = Color.Black,
             unfocusedBorderColor = FieldUnfocusedBorder,
-            cursorColor = OnboardingOrange,
+            cursorColor = accent,
             focusedLabelColor = Color.Black,
             unfocusedLabelColor = Muted,
         ),
@@ -878,15 +879,17 @@ private fun ContinueButton(
     reducedMotion: Boolean,
     onClick: () -> Unit,
 ) {
+    val accent = LocalDashboardTheme.current.secondaryAccent
+    val onAccent = if (accent.luminance() > 0.52f) LightInk else Color.White
     val interactionSource = remember { MutableInteractionSource() }
     val pressScale = if (enabled) rememberPressScale(interactionSource, pressedScale = 0.975f) else 1f
     val containerColor by animateColorAsState(
-        targetValue = if (enabled) OnboardingOrange else DisabledContainer,
+        targetValue = if (enabled) accent else DisabledContainer,
         animationSpec = if (reducedMotion) snap() else tween(durationMillis = 220),
         label = "ContinueContainerColor",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (enabled) Color.White else DisabledContent,
+        targetValue = if (enabled) onAccent else DisabledContent,
         animationSpec = if (reducedMotion) snap() else tween(durationMillis = 220),
         label = "ContinueContentColor",
     )

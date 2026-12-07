@@ -49,7 +49,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
@@ -88,8 +88,8 @@ internal fun CustomCurrencyScreen(
         cursorColor = DashboardInk,
         focusedLabelColor = DashboardInk,
         unfocusedLabelColor = DashboardMuted,
-        errorBorderColor = DashboardOrange,
-        errorLabelColor = DashboardOrange,
+        errorBorderColor = DashboardDanger,
+        errorLabelColor = DashboardDanger,
         errorCursorColor = DashboardInk
     )
 

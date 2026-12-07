@@ -92,6 +92,7 @@ import com.buildsbyaman.spendsense.ui.components.rememberLedgerReport
 import com.buildsbyaman.spendsense.ui.components.rememberReducedMotion
 import com.buildsbyaman.spendsense.ui.currency.CurrencyScreen
 import com.buildsbyaman.spendsense.ui.profile.ProfileScreen
+import com.buildsbyaman.spendsense.ui.profile.ThemeColorsScreen
 import com.buildsbyaman.spendsense.ui.reminders.NotificationSettingsScreen
 import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
@@ -111,6 +112,7 @@ import kotlinx.coroutines.launch
 
 private enum class ProfileRoute(val stage: HomeRootStage) {
     Currency(HomeRootStage.Currency),
+    ThemeColors(HomeRootStage.ThemeColors),
     Notifications(HomeRootStage.Notifications),
     Backup(HomeRootStage.Backup),
     Restore(HomeRootStage.Restore),
@@ -478,6 +480,28 @@ internal fun SpendSenseHome(
                                 }
                             }
                         }
+                        HomeRootStage.ThemeColors -> {
+                            Box(Modifier.fillMaxSize().background(DashboardCanvas)) {
+                                ThemeColorsScreen(
+                                    settings = profileSettings,
+                                    modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets),
+                                    onBack = { profileRoute = null },
+                                    onApply = { primaryArgb, secondaryArgb ->
+                                        if (
+                                            onProfileSettingsChange(
+                                                profileSettings.copy(
+                                                    primaryColorArgb = primaryArgb,
+                                                    secondaryColorArgb = secondaryArgb,
+                                                ),
+                                            )
+                                        ) {
+                                            profileRoute = null
+                                            showSuccessToast("Theme colors updated")
+                                        }
+                                    },
+                                )
+                            }
+                        }
                         HomeRootStage.Notifications -> {
                             Box(Modifier.fillMaxSize().background(DashboardCanvas)) {
                                 NotificationSettingsScreen(
@@ -741,6 +765,7 @@ internal fun SpendSenseHome(
                                             modifier = content,
                                             saving = saving,
                                             error = editorError,
+                                            expandWalletsOnScroll = profileSettings.expandWalletsOnScroll,
                                             onAddWallet = { edit(Editor.Wallet) },
                                             onEditWallet = { wallet -> edit(Editor.Wallet, wallet.id) },
                                             onDeleteWallet = { wallet -> update { store.deleteWallet(wallet.id) } },
@@ -760,6 +785,7 @@ internal fun SpendSenseHome(
                                             onSettingsChange = onProfileSettingsChange,
                                             onAuthenticateAppLock = onAuthenticateAppLock,
                                             onOpenCurrency = { profileRoute = ProfileRoute.Currency },
+                                            onOpenThemeColors = { profileRoute = ProfileRoute.ThemeColors },
                                             onOpenNotifications = { profileRoute = ProfileRoute.Notifications },
                                             onOpenBackup = { profileRoute = ProfileRoute.Backup },
                                             onOpenRestore = { profileRoute = ProfileRoute.Restore },

@@ -14,6 +14,7 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -32,11 +33,14 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +50,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -80,7 +85,12 @@ import kotlinx.coroutines.launch
 @Immutable
 private sealed interface AppRootStage {
     data object Locked : AppRootStage
-    data class Home(val fallbackName: String) : AppRootStage
+    data class Home(
+        val fallbackName: String,
+        val sessionId: Int,
+        val welcomeRestore: Boolean,
+    ) : AppRootStage
+
     data object Onboarding : AppRootStage
 }
 
@@ -141,7 +151,7 @@ class MainActivity : ComponentActivity() {
                             verticalArrangement = Arrangement.Center,
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Text("SpendSense couldn’t finish applying the restored settings.")
+                            Text("SpendSense Pro couldn’t finish applying the restored settings.")
                             TextButton(onClick = { recoverThenShowApp(savedInstanceState) }) { Text("Try again") }
                         }
                     }
@@ -227,139 +237,77 @@ class MainActivity : ComponentActivity() {
                     settings = next
                 }
 
-                SpendsenseTheme(darkTheme = dark, dynamicColor = false) {
-                    val name = profileName
-                    val homeState = rememberSaveableStateHolder()
-                    var rootToast by remember { mutableStateOf<TopToastMessage?>(null) }
-                    var nextRootToastId by remember { mutableLongStateOf(1L) }
-                    fun showRootSuccessToast(messageRes: Int) {
-                        rootToast = TopToastMessage(nextRootToastId++, getString(messageRes))
-                    }
-                    val reducedMotion = rememberReducedMotion()
-                    val rootStage = when {
-                        locked -> AppRootStage.Locked
-                        name != null -> AppRootStage.Home(name)
-                        welcomeRestore -> AppRootStage.Home("SpendSense")
-                        else -> AppRootStage.Onboarding
-                    }
+                SpendsenseTheme(
+                    darkTheme = dark,
+                    dynamicColor = false,
+                    primaryColorArgb = settings.primaryColorArgb,
+                    secondaryColorArgb = settings.secondaryColorArgb,
+                ) {
                     CompositionLocalProvider(
                         LocalDashboardDark provides dark,
                         LocalDisplayRefreshRateMode provides settings.refreshRate,
                     ) {
-                        Box(Modifier.fillMaxSize()) {
-                            AnimatedContent(
-                                targetState = rootStage,
-                                modifier = Modifier.matchAppRefreshRate(),
-                                contentKey = { stage ->
-                                    when (stage) {
-                                        AppRootStage.Locked -> "locked"
-                                        is AppRootStage.Home -> "home"
-                                        AppRootStage.Onboarding -> "onboarding"
-                                    }
-                                },
-                                transitionSpec = {
-                                    if (reducedMotion) {
-                                        (EnterTransition.None togetherWith ExitTransition.None)
-                                            .using(SizeTransform(clip = false))
-                                    } else {
-                                        val enter = fadeIn(spring(dampingRatio = 1f, stiffness = 420f)) +
-                                            scaleIn(
-                                                initialScale = 0.975f,
-                                                animationSpec = spring(dampingRatio = 0.92f, stiffness = 380f),
-                                            )
-                                        val exit = fadeOut(spring(dampingRatio = 1f, stiffness = 540f))
-                                        (enter togetherWith exit).using(SizeTransform(clip = false))
-                                    }
-                                },
-                                label = "AppRootStageTransition",
-                            ) { stage ->
-                                when (stage) {
-                                    AppRootStage.Locked -> AppLockScreen(
-                                        busy = authenticating,
-                                        errorMessage = lockError,
-                                        onUnlock = ::requestUnlock,
-                                    )
-                                    is AppRootStage.Home -> homeState.SaveableStateProvider("home") {
-                                        SpendSenseHome(
-                                            store = ledgerStore,
-                                            profileName = profileName ?: stage.fallbackName,
-                                            profileSettings = settings,
-                                            onRename = {
-                                                rename(it)
-                                                welcomeRestore = false
-                                            },
-                                            onCancelWelcomeRestore = if (welcomeRestore) ({
-                                                welcomeRestore = false
-                                                homeState.removeState("home")
-                                            }) else null,
-                                            onProfileSettingsChange = { next ->
-                                                if (next.appLock && !settings.appLock && !isDeviceLockConfigured(this@MainActivity)) {
-                                                    false
-                                                } else {
-                                                    saveProfileSettings(next)
-                                                    true
-                                                }
-                                            },
-                                            onRestoredProfileSettingsChange = { restored -> settings = restored },
-                                            onAuthenticateAppLock = authenticate@{ enable, onResult ->
-                                                if (!enable && !isDeviceLockConfigured(this@MainActivity)) {
-                                                    onResult(true, null)
-                                                    return@authenticate
-                                                }
-                                                authenticateAction(
-                                                    title = if (enable) "Turn on App lock" else "Turn off App lock",
-                                                    subtitle = if (enable) {
-                                                        "Verify your identity to protect SpendSense"
-                                                    } else {
-                                                        "Verify your identity to turn off App lock"
-                                                    },
-                                                    onResult = onResult,
-                                                )
-                                            },
-                                            pendingEntry = pendingEntry.takeUnless { locked || welcomeRestore },
-                                            onEntryHandled = { handled -> if (pendingEntry == handled) pendingEntry = null },
-                                            onAllDataDeleted = {
-                                                ProfilePreferences.clear(this@MainActivity)
-                                                settings = ProfileSettings()
-                                                profileName = null
-                                                showProfileSetup = false
-                                                locked = false
-                                                lockError = null
-                                                autoPromptPending = false
-                                                homeState.removeState("home")
-                                                showRootSuccessToast(R.string.delete_all_data_success)
-                                            },
-                                        )
-                                    }
-                                    AppRootStage.Onboarding -> {
-                                        OnboardingFlow(
-                                            showPersonalization = showProfileSetup,
-                                            onGetStarted = { showProfileSetup = true },
-                                            onBackFromPersonalization = { showProfileSetup = false },
-                                            onCompletePersonalization = { newName, avatarFile ->
-                                                val next = settings.copy(avatarFile = avatarFile ?: settings.avatarFile)
-                                                ProfilePreferences.saveNewProfile(this@MainActivity, newName, next)
-                                                settings = next
-                                                profileName = newName
-                                                showRootSuccessToast(R.string.onboarding_success)
-                                            },
-                                            onRestore = { welcomeRestore = true },
-                                        )
-                                    }
+                        SpendSenseRootHost(
+                            ledgerStore = ledgerStore,
+                            profileName = profileName,
+                            profileSettings = settings,
+                            welcomeRestore = welcomeRestore,
+                            showProfileSetup = showProfileSetup,
+                            locked = locked,
+                            lockBusy = authenticating,
+                            lockError = lockError,
+                            pendingEntry = pendingEntry,
+                            onUnlock = ::requestUnlock,
+                            onRename = {
+                                rename(it)
+                                welcomeRestore = false
+                            },
+                            onStartWelcomeRestore = { welcomeRestore = true },
+                            onCancelWelcomeRestore = { welcomeRestore = false },
+                            onProfileSettingsChange = { next ->
+                                if (next.appLock && !settings.appLock && !isDeviceLockConfigured(this@MainActivity)) {
+                                    false
+                                } else {
+                                    saveProfileSettings(next)
+                                    true
                                 }
-                            }
-                            TopSuccessToastHost(
-                                toast = rootToast,
-                                onDismiss = { rootToast = null },
-                                modifier = Modifier.align(Alignment.TopCenter)
-                                    .windowInsetsPadding(
-                                        WindowInsets.safeDrawing.only(
-                                            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
-                                        ),
-                                    )
-                                    .padding(horizontal = 20.dp, vertical = 8.dp),
-                            )
-                        }
+                            },
+                            onRestoredProfileSettingsChange = { restored -> settings = restored },
+                            onAuthenticateAppLock = authenticate@{ enable, onResult ->
+                                if (!enable && !isDeviceLockConfigured(this@MainActivity)) {
+                                    onResult(true, null)
+                                    return@authenticate
+                                }
+                                authenticateAction(
+                                    title = if (enable) "Turn on App lock" else "Turn off App lock",
+                                    subtitle = if (enable) {
+                                        "Verify your identity to protect SpendSense Pro"
+                                    } else {
+                                        "Verify your identity to turn off App lock"
+                                    },
+                                    onResult = onResult,
+                                )
+                            },
+                            onEntryHandled = { handled -> if (pendingEntry == handled) pendingEntry = null },
+                            onAllDataDeleted = {
+                                ProfilePreferences.clear(this@MainActivity)
+                                settings = ProfileSettings()
+                                profileName = null
+                                welcomeRestore = false
+                                showProfileSetup = false
+                                locked = false
+                                lockError = null
+                                autoPromptPending = false
+                            },
+                            onGetStarted = { showProfileSetup = true },
+                            onBackFromPersonalization = { showProfileSetup = false },
+                            onCompletePersonalization = { newName, avatarFile ->
+                                val next = settings.copy(avatarFile = avatarFile ?: settings.avatarFile)
+                                ProfilePreferences.saveNewProfile(this@MainActivity, newName, next)
+                                settings = next
+                                profileName = newName
+                            },
+                        )
                     }
                 }
             }
@@ -456,7 +404,7 @@ class MainActivity : ComponentActivity() {
         }
         lockError = null
         authenticateAction(
-            title = "Unlock SpendSense",
+            title = "Unlock SpendSense Pro",
             subtitle = "Confirm your identity to continue",
         ) { success, message ->
             if (success) {
@@ -468,3 +416,148 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+@Composable
+internal fun SpendSenseRootHost(
+    ledgerStore: LedgerStore,
+    profileName: String?,
+    profileSettings: ProfileSettings,
+    welcomeRestore: Boolean,
+    showProfileSetup: Boolean,
+    locked: Boolean,
+    lockBusy: Boolean,
+    lockError: String?,
+    pendingEntry: AppEntry?,
+    onUnlock: () -> Unit,
+    onRename: (String) -> Unit,
+    onStartWelcomeRestore: () -> Unit,
+    onCancelWelcomeRestore: () -> Unit,
+    onProfileSettingsChange: (ProfileSettings) -> Boolean,
+    onRestoredProfileSettingsChange: (ProfileSettings) -> Unit,
+    onAuthenticateAppLock: (Boolean, (Boolean, String?) -> Unit) -> Unit,
+    onEntryHandled: (AppEntry) -> Unit,
+    onAllDataDeleted: () -> Unit,
+    onGetStarted: () -> Unit,
+    onBackFromPersonalization: () -> Unit,
+    onCompletePersonalization: (String, String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val homeState = rememberSaveableStateHolder()
+    var homeSessionId by rememberSaveable { mutableIntStateOf(0) }
+    var cleanedHomeSessionId by rememberSaveable { mutableIntStateOf(0) }
+    var rootToast by remember { mutableStateOf<TopToastMessage?>(null) }
+    var nextRootToastId by remember { mutableLongStateOf(1L) }
+    fun showRootSuccessToast(message: String) {
+        rootToast = TopToastMessage(nextRootToastId++, message)
+    }
+    val deleteAllDataSuccessText = stringResource(R.string.delete_all_data_success)
+    val onboardingSuccessText = stringResource(R.string.onboarding_success)
+    val reducedMotion = rememberReducedMotion()
+    val rootStage = when {
+        locked -> AppRootStage.Locked
+        profileName != null -> AppRootStage.Home(
+            fallbackName = profileName,
+            sessionId = homeSessionId,
+            welcomeRestore = false,
+        )
+        welcomeRestore -> AppRootStage.Home(
+            fallbackName = "SpendSense Pro",
+            sessionId = homeSessionId,
+            welcomeRestore = true,
+        )
+        else -> AppRootStage.Onboarding
+    }
+    val rootTransition = updateTransition(targetState = rootStage, label = "AppRootStageTransition")
+
+    LaunchedEffect(rootTransition.isRunning, homeSessionId) {
+        if (!rootTransition.isRunning && cleanedHomeSessionId < homeSessionId) {
+            for (oldId in cleanedHomeSessionId until homeSessionId) {
+                homeState.removeState("home-$oldId")
+            }
+            cleanedHomeSessionId = homeSessionId
+        }
+    }
+
+    Box(modifier.fillMaxSize()) {
+        rootTransition.AnimatedContent(
+            modifier = Modifier.matchAppRefreshRate(),
+            contentKey = { stage ->
+                when (stage) {
+                    AppRootStage.Locked -> "locked"
+                    is AppRootStage.Home -> "home-${stage.sessionId}"
+                    AppRootStage.Onboarding -> "onboarding"
+                }
+            },
+            transitionSpec = {
+                if (reducedMotion) {
+                    (EnterTransition.None togetherWith ExitTransition.None)
+                        .using(SizeTransform(clip = false))
+                } else {
+                    val enter = fadeIn(spring(dampingRatio = 1f, stiffness = 420f)) +
+                        scaleIn(
+                            initialScale = 0.975f,
+                            animationSpec = spring(dampingRatio = 0.92f, stiffness = 380f),
+                        )
+                    val exit = fadeOut(spring(dampingRatio = 1f, stiffness = 540f))
+                    (enter togetherWith exit).using(SizeTransform(clip = false))
+                }
+            },
+        ) { stage ->
+            when (stage) {
+                AppRootStage.Locked -> AppLockScreen(
+                    busy = lockBusy,
+                    errorMessage = lockError,
+                    onUnlock = onUnlock,
+                )
+                is AppRootStage.Home -> homeState.SaveableStateProvider("home-${stage.sessionId}") {
+                    SpendSenseHome(
+                        store = ledgerStore,
+                        profileName = profileName ?: stage.fallbackName,
+                        profileSettings = profileSettings,
+                        onRename = onRename,
+                        onCancelWelcomeRestore = if (stage.welcomeRestore) ({
+                            if (welcomeRestore) {
+                                homeSessionId++
+                                onCancelWelcomeRestore()
+                            }
+                        }) else null,
+                        onProfileSettingsChange = onProfileSettingsChange,
+                        onRestoredProfileSettingsChange = onRestoredProfileSettingsChange,
+                        onAuthenticateAppLock = onAuthenticateAppLock,
+                        pendingEntry = pendingEntry.takeUnless { locked || stage.welcomeRestore },
+                        onEntryHandled = onEntryHandled,
+                        onAllDataDeleted = {
+                            homeSessionId++
+                            onAllDataDeleted()
+                            showRootSuccessToast(deleteAllDataSuccessText)
+                        },
+                    )
+                }
+                AppRootStage.Onboarding -> {
+                    OnboardingFlow(
+                        showPersonalization = showProfileSetup,
+                        onGetStarted = onGetStarted,
+                        onBackFromPersonalization = onBackFromPersonalization,
+                        onCompletePersonalization = { newName, avatarFile ->
+                            onCompletePersonalization(newName, avatarFile)
+                            showRootSuccessToast(onboardingSuccessText)
+                        },
+                        onRestore = onStartWelcomeRestore,
+                    )
+                }
+            }
+        }
+        TopSuccessToastHost(
+            toast = rootToast,
+            onDismiss = { rootToast = null },
+            modifier = Modifier.align(Alignment.TopCenter)
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(
+                        WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+                    ),
+                )
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+        )
+    }
+}
+

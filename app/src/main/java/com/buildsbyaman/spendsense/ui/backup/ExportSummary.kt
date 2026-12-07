@@ -41,7 +41,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardBorder
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
 import java.io.File
@@ -69,7 +69,7 @@ internal fun BackupSummaryCard(
     val statusColor = when {
         exporting -> DashboardMuted
         isReady -> DashboardMuted
-        else -> DashboardOrange
+        else -> DashboardDanger
     }
     val parts = buildList {
         if (request.includeTransactions) {
@@ -117,7 +117,7 @@ internal fun BackupSummaryCard(
         !validColumnsSelected -> "Select at least one field"
         else -> parts.joinToString(" · ")
     }
-    val borderColor = if (isReady || exporting) DashboardInk.copy(alpha = 0.22f) else DashboardOrange.copy(alpha = 0.40f)
+    val borderColor = if (isReady || exporting) DashboardInk.copy(alpha = 0.22f) else DashboardDanger.copy(alpha = 0.40f)
 
     Column(
         Modifier
@@ -178,7 +178,7 @@ internal fun BackupSummaryCard(
             !hasExportableContent && anySectionSelected && validColumnsSelected -> {
                 Text(
                     "No entries match your current date range or filters.",
-                    style = dashboardType(12, color = DashboardOrange),
+                    style = dashboardType(12, color = DashboardDanger),
                 )
             }
         }

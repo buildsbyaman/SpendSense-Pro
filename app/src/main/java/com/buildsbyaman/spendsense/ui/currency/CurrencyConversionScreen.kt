@@ -79,7 +79,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardLavender
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
@@ -372,8 +372,8 @@ internal fun CurrencyConversionScreen(
                                 cursorColor = DashboardInk,
                                 focusedLabelColor = DashboardInk,
                                 unfocusedLabelColor = DashboardMuted,
-                                errorBorderColor = DashboardOrange,
-                                errorLabelColor = DashboardOrange,
+                                errorBorderColor = DashboardDanger,
+                                errorLabelColor = DashboardDanger,
                                 errorCursorColor = DashboardInk
                             )
                         )
@@ -381,7 +381,7 @@ internal fun CurrencyConversionScreen(
                         if (rateInvalid) {
                             Text(
                                 "Enter a positive number with up to 16 decimal places.",
-                                style = dashboardType(12, color = DashboardOrange)
+                                style = dashboardType(12, color = DashboardDanger)
                             )
                         }
 
@@ -425,13 +425,13 @@ internal fun CurrencyConversionScreen(
                         Row(
                             Modifier.fillMaxWidth()
                                 .clip(DashboardCard)
-                                .background(DashboardOrange.copy(alpha = 0.12f))
+                                .background(DashboardDanger.copy(alpha = 0.12f))
                                 .padding(14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
                                 check.message,
-                                style = dashboardType(13, medium = true, color = DashboardOrange)
+                                style = dashboardType(13, medium = true, color = DashboardDanger)
                             )
                         }
                     }
@@ -759,7 +759,7 @@ private fun ConversionImpactCard(
             }
         }
         Text(
-            "Applies to $walletCount ${pluralWord(walletCount, "wallet")} and $transactionCount ${pluralWord(transactionCount, "transaction")} everywhere in SpendSense.",
+            "Applies to $walletCount ${pluralWord(walletCount, "wallet")} and $transactionCount ${pluralWord(transactionCount, "transaction")} everywhere in SpendSense Pro.",
             style = dashboardType(12, color = DashboardInk.copy(alpha = 0.72f))
         )
     }

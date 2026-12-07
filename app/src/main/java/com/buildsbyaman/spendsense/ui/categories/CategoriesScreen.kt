@@ -113,6 +113,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardLavender
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
@@ -232,7 +233,7 @@ internal fun LazyListScope.categoriesSectionItems(
             Text(
                 error,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                style = dashboardType(13, medium = true, color = DashboardOrange),
+                style = dashboardType(13, medium = true, color = DashboardDanger),
             )
         }
     }
@@ -1129,15 +1130,15 @@ private fun CategoryEditorDialogContent(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = DashboardInk,
                         unfocusedBorderColor = DashboardBorder,
-                        errorBorderColor = DashboardOrange,
+                        errorBorderColor = DashboardDanger,
                         cursorColor = DashboardInk,
                         focusedLabelColor = DashboardInk,
                         unfocusedLabelColor = DashboardMuted,
-                        errorLabelColor = DashboardOrange,
+                        errorLabelColor = DashboardDanger,
                     ),
                 )
                 if (validationMessage != null) {
-                    Text(validationMessage, style = dashboardType(12, color = DashboardOrange))
+                    Text(validationMessage, style = dashboardType(12, color = DashboardDanger))
                 }
             }
 
@@ -1298,10 +1299,10 @@ private fun DeleteCategoryDialogContent(
                 Box(
                     Modifier
                         .size(46.dp)
-                        .background(DashboardOrange.copy(alpha = 0.14f), CircleShape),
+                        .background(DashboardDanger.copy(alpha = 0.14f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    HomeIcon(HomeGlyph.Delete, DashboardOrange, Modifier.size(21.dp))
+                    HomeIcon(HomeGlyph.Delete, DashboardDanger, Modifier.size(21.dp))
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
@@ -1361,7 +1362,7 @@ private fun DeleteCategoryDialogContent(
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = DashboardOrange,
+                        containerColor = DashboardDanger,
                         contentColor = Color.White,
                     ),
                 ) {

@@ -12,7 +12,6 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -24,6 +23,7 @@ import com.buildsbyaman.spendsense.platform.matchAppRefreshRate
 import com.buildsbyaman.spendsense.ui.components.HomeGlyph
 import com.buildsbyaman.spendsense.ui.components.HomeIcon
 import com.buildsbyaman.spendsense.ui.components.rememberPressScale
+import com.buildsbyaman.spendsense.ui.theme.DashboardOnAccent
 import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
 
 internal val LocalFloatingNavClearance = compositionLocalOf { 0.dp }
@@ -59,6 +59,7 @@ internal sealed interface HomeRootStage {
     ) : HomeRootStage
     data class WalletEditor(val editId: Long?) : HomeRootStage
     data object Currency : HomeRootStage
+    data object ThemeColors : HomeRootStage
     data object Notifications : HomeRootStage
     data object Backup : HomeRootStage
     data object Restore : HomeRootStage
@@ -87,7 +88,7 @@ internal fun AddTransactionButton(enabled: Boolean, onClick: () -> Unit) {
             },
         shape = CircleShape,
         color = DashboardOrange,
-        contentColor = Color.White,
+        contentColor = DashboardOnAccent,
         shadowElevation = 6.dp,
     ) {
         Box(contentAlignment = Alignment.Center) {

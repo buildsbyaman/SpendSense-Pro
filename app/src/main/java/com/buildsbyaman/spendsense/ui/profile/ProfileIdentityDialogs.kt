@@ -34,7 +34,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
@@ -156,8 +156,8 @@ private fun EditProfileDialogContent(
                                 shape = CircleShape,
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = DashboardOrange.copy(alpha = 0.12f),
-                                    contentColor = DashboardOrange,
+                                    containerColor = DashboardDanger.copy(alpha = 0.12f),
+                                    contentColor = DashboardDanger,
                                 ),
                             ) {
                                 Text("Remove", style = dashboardType(13, medium = true))
@@ -209,7 +209,7 @@ private fun EditProfileDialogContent(
                         text = if (trimmed.isEmpty()) "Name can’t be empty" else "Up to 80 characters",
                         style = dashboardType(
                             11,
-                            color = if (trimmed.isEmpty()) DashboardOrange else DashboardMuted
+                            color = if (trimmed.isEmpty()) DashboardDanger else DashboardMuted
                         )
                     )
                     Text(
@@ -350,7 +350,7 @@ private fun ProfilePhotoDialogContent(
             }
 
             if (error != null) {
-                Text(error, style = dashboardType(12, medium = true, color = DashboardOrange))
+                Text(error, style = dashboardType(12, medium = true, color = DashboardDanger))
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -391,13 +391,13 @@ private fun ProfilePhotoDialogContent(
                             .fillMaxWidth()
                             .heightIn(min = 46.dp)
                             .clip(CircleShape)
-                            .background(DashboardOrange.copy(alpha = 0.10f))
+                            .background(DashboardDanger.copy(alpha = 0.10f))
                             .clickable(enabled = !busy, role = Role.Button, onClick = onRemovePhoto),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             "Remove photo",
-                            style = dashboardType(14, medium = true, color = DashboardOrange)
+                            style = dashboardType(14, medium = true, color = DashboardDanger)
                         )
                     }
                 }

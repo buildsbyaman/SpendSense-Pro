@@ -452,6 +452,7 @@ private fun FloatingNavTab(
     val interactionSource = remember { MutableInteractionSource() }
     val ink = DashboardInk
     val mutedInk = ink.copy(alpha = 0.68f)
+    val accent = DashboardOrange
     val textStyle = dashboardType(11, medium = selected, color = ink)
         .copy(fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal)
 
@@ -470,7 +471,7 @@ private fun FloatingNavTab(
     ) {
         HomeIcon(
             glyph = destination.glyph,
-            colorProvider = { lerp(mutedInk, DashboardOrange, emphasisProvider()) },
+            colorProvider = { lerp(mutedInk, accent, emphasisProvider()) },
             modifier = Modifier
                 .size(20.dp)
                 .graphicsLayer {

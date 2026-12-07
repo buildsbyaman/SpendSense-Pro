@@ -125,6 +125,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardLavender
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
+import com.buildsbyaman.spendsense.ui.theme.DashboardOnAccent
 import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
@@ -315,7 +316,7 @@ internal fun HistoryScreen(
                                     Modifier.size(40.dp).background(DashboardOrange, CircleShape),
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    HomeIcon(HomeGlyph.Add, DashboardInk, Modifier.size(20.dp))
+                                    HomeIcon(HomeGlyph.Add, DashboardOnAccent, Modifier.size(20.dp))
                                 }
                             }
                         }

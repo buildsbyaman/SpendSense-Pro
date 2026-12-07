@@ -103,6 +103,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
@@ -246,7 +247,7 @@ internal fun LazyListScope.subscriptionsSectionItems(
             Text(
                 error,
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
-                style = dashboardType(13, medium = true, color = DashboardOrange),
+                style = dashboardType(13, medium = true, color = DashboardDanger),
             )
         }
     }

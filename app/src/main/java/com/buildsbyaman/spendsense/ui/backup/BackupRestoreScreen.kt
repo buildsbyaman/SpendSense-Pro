@@ -82,7 +82,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardLavender
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
@@ -96,7 +96,7 @@ import org.json.JSONObject
 
 import com.buildsbyaman.spendsense.finance.BackupEnvelope
 
-private data class PendingRestorePreview(
+internal data class PendingRestorePreview(
     val fileName: String,
     val result: RestoredBackupResult,
 )
@@ -133,12 +133,16 @@ internal fun RestoreScreen(
                         val result = withContext(Dispatchers.IO) { FullBackup.readLegacy(envelope.json) }
                         pendingRestore = PendingRestorePreview(file.first, result)
                     }
+                    is BackupEnvelope.JsonExport -> {
+                        val result = withContext(Dispatchers.IO) { FullBackup.readExport(envelope.json) }
+                        pendingRestore = PendingRestorePreview(file.first, result)
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 errorMessage = (error as? IllegalArgumentException)?.message
-                    ?: "SpendSense couldn’t read this backup file."
+                    ?: "SpendSense Pro couldn’t read this backup file."
             } finally {
                 busy = false
             }
@@ -172,14 +176,20 @@ internal fun RestoreScreen(
         scope.launch {
             try {
                 onRestore(pending.result)
-                onRestoreSuccess(if (pending.result.isLegacy) "Legacy backup restored" else "Full backup restored")
+                onRestoreSuccess(
+                    when {
+                        pending.result.isLegacy -> "Legacy backup restored"
+                        pending.result.missingDetails.isNotEmpty() -> "Exported JSON restored"
+                        else -> "Full backup restored"
+                    }
+                )
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 errorMessage = when {
                     error is RestorePreferencesPendingException || error is UnsupportedBackupSettingException -> error.message
                     error.message == "The backup contains an invalid profile photo." -> error.message
-                    else -> "SpendSense couldn’t apply this backup."
+                    else -> "SpendSense Pro couldn’t apply this backup."
                 }
             } finally {
                 busy = false
@@ -274,7 +284,7 @@ internal fun RestoreScreen(
                             style = dashboardType(16, medium = true),
                         )
                         Text(
-                            "Choose a SpendSense backup to review its contents. Encrypted backups require their original password.",
+                            "Choose a SpendSense Pro backup or exported JSON file to review its contents. Encrypted backups require their original password.",
                             style = dashboardType(12, color = DashboardMuted),
                         )
                     }
@@ -354,7 +364,7 @@ private fun RestoreConfirmDialog(
 }
 
 @Composable
-private fun RestoreConfirmDialogContent(
+internal fun RestoreConfirmDialogContent(
     preview: PendingRestorePreview,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
@@ -407,9 +417,34 @@ private fun RestoreConfirmDialogContent(
                 BackupDetailRow("Balance", totalBalance)
             }
 
+            if (preview.result.missingDetails.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(DashboardSurface)
+                        .border(1.dp, DashboardBorder, RoundedCornerShape(16.dp))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text(
+                        "What will be missing",
+                        style = dashboardType(12, medium = true, color = DashboardDanger),
+                    )
+                    preview.result.missingDetails.forEach { detail ->
+                        Text(
+                            "• $detail",
+                            style = dashboardType(12, color = DashboardMuted),
+                        )
+                    }
+                }
+            }
+
             val demoActive = DemoDataSupport.isDemoDataEnabled(LocalContext.current)
             Text(
                 when {
+                    preview.result.missingDetails.isNotEmpty() ->
+                        "This replaces your current ledger with the contents of this exported JSON file."
                     preview.result.isLegacy -> "This replaces your current ledger. Legacy backups preserve wallet endings where present. You’ll need to re-enter any full wallet numbers."
                     demoActive -> "This replaces your personal ledger and exits Demo Mode."
                     else -> "This replaces your current ledger and saved wallet numbers with the contents of the file."
@@ -566,7 +601,7 @@ internal fun BackupPasswordDialog(
                         mismatch = mismatch,
                     )
                 }
-                if (error != null) Text(error, style = dashboardType(13, color = DashboardOrange))
+                if (error != null) Text(error, style = dashboardType(13, color = DashboardDanger))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,

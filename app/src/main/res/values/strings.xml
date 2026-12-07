@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">SpendSense</string>
+    <string name="app_name">SpendSense Pro</string>
     <string name="onboarding_offline_explanation">Track your finances without an internet connection.</string>
-    <string name="onboarding_name_explanation">Used to personalize SpendSense.</string>
+    <string name="onboarding_name_explanation">Used to personalize SpendSense Pro.</string>
     <string name="onboarding_success">Your profile is ready!</string>
     <string name="delete_all_data_success">All data deleted.</string>
     <string name="shortcut_expense">Add Expense</string>

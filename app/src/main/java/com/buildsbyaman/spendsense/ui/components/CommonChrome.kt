@@ -57,8 +57,10 @@ import androidx.compose.ui.unit.dp
 import com.buildsbyaman.spendsense.ui.theme.DashboardBorder
 import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
+import com.buildsbyaman.spendsense.ui.theme.DashboardOnAccent
 import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
@@ -110,7 +112,7 @@ internal fun TransactionIconButton(
         ) {
             HomeIcon(
                 glyph,
-                if (containerColor == DashboardOrange) Color.White else if (enabled) DashboardInk else DashboardMuted,
+                if (containerColor == DashboardOrange) DashboardOnAccent else if (enabled) DashboardInk else DashboardMuted,
                 Modifier.size(22.dp),
             )
         }
@@ -475,9 +477,9 @@ internal fun ExpandableInlineActions(
             ExpandableActionPill(
                 label = "Delete",
                 glyph = HomeGlyph.Delete,
-                containerColor = DashboardOrange.copy(alpha = 0.12f),
-                borderColor = DashboardOrange.copy(alpha = 0.28f),
-                contentColor = DashboardOrange,
+                containerColor = DashboardDanger.copy(alpha = 0.12f),
+                borderColor = DashboardDanger.copy(alpha = 0.28f),
+                contentColor = DashboardDanger,
                 onClick = onDelete,
                 modifier = Modifier.weight(1f),
             )
@@ -642,10 +644,10 @@ internal fun StatusMessageDialog(
                             Box(
                                 Modifier
                                     .size(44.dp)
-                                    .background(DashboardOrange.copy(alpha = 0.16f), CircleShape),
+                                    .background(DashboardDanger.copy(alpha = 0.16f), CircleShape),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                HomeIcon(glyph, DashboardOrange, Modifier.size(21.dp))
+                                HomeIcon(glyph, DashboardDanger, Modifier.size(21.dp))
                             }
                         }
                         Text(

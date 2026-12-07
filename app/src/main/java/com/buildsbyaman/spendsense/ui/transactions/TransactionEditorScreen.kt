@@ -88,7 +88,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
 import java.text.DecimalFormatSymbols
 import java.time.Instant
@@ -414,10 +414,10 @@ internal fun TransactionEditorScreen(
                     Box(
                         Modifier
                             .size(44.dp)
-                            .background(DashboardOrange.copy(alpha = 0.14f), CircleShape),
+                            .background(DashboardDanger.copy(alpha = 0.14f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        HomeIcon(HomeGlyph.Delete, DashboardOrange, Modifier.size(20.dp))
+                        HomeIcon(HomeGlyph.Delete, DashboardDanger, Modifier.size(20.dp))
                     }
                     Text(
                         "Delete transaction?",
@@ -452,7 +452,7 @@ internal fun TransactionEditorScreen(
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = DashboardOrange,
+                            containerColor = DashboardDanger,
                             contentColor = Color.White,
                         ),
                     ) {

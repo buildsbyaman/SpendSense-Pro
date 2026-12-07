@@ -22,7 +22,7 @@ internal enum class ReminderType(
         label = "Expense check-in",
         subtitle = "Quick reminder to log today’s spending",
         notificationTitle = "Log today’s expenses",
-        notificationBody = "Take a quick moment to record your spending in SpendSense.",
+        notificationBody = "Take a quick moment to record your spending in SpendSense Pro.",
     ),
     DailyWrapUp(
         label = "Daily wrap-up",

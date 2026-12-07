@@ -34,7 +34,7 @@ import org.json.JSONObject
 private val restoreCommitLock = Mutex()
 
 internal class RestorePreferencesPendingException(cause: Exception) : IllegalStateException(
-    "Ledger restored, but settings still need to be applied. Restart SpendSense to retry.",
+    "Ledger restored, but settings still need to be applied. Restart SpendSense Pro to retry.",
     cause,
 )
 
@@ -57,6 +57,9 @@ private data class RestorePreferences(
         put("refreshRate", profile.refreshRate.name)
         put("monthStartDay", profile.monthStartDay)
         put("appLock", profile.appLock)
+        put("expandWalletsOnScroll", profile.expandWalletsOnScroll)
+        profile.primaryColorArgb?.let { put("primaryColorArgb", it) }
+        profile.secondaryColorArgb?.let { put("secondaryColorArgb", it) }
         put("avatar", profile.avatarFile)
         put("previousAvatar", previousAvatar)
         reminder?.let { settings ->
@@ -87,6 +90,13 @@ private data class RestorePreferences(
                     refreshRate = DisplayRefreshRateMode.valueOf(data.getString("refreshRate")),
                     monthStartDay = data.getInt("monthStartDay"),
                     appLock = data.getBoolean("appLock"),
+                    expandWalletsOnScroll = data.optBoolean("expandWalletsOnScroll", false),
+                    primaryColorArgb = if (data.has("primaryColorArgb") && !data.isNull("primaryColorArgb")) {
+                        data.getLong("primaryColorArgb")
+                    } else null,
+                    secondaryColorArgb = if (data.has("secondaryColorArgb") && !data.isNull("secondaryColorArgb")) {
+                        data.getLong("secondaryColorArgb")
+                    } else null,
                     avatarFile = data.optString("avatar").takeIf { data.has("avatar") },
                 ),
                 previousAvatar = data.optString("previousAvatar").takeIf { data.has("previousAvatar") },
@@ -116,7 +126,7 @@ internal suspend fun withStableLedgerSnapshot(
     store: LedgerStore,
     snapshot: suspend () -> LedgerSnapshot,
 ): LedgerSnapshot = restoreCommitLock.withLock {
-    check(store.pendingRestorePreferences() == null) { "Restart SpendSense to finish recovering data before backing up." }
+    check(store.pendingRestorePreferences() == null) { "Restart SpendSense Pro to finish recovering data before backing up." }
     snapshot()
 }
 
@@ -182,7 +192,7 @@ internal suspend fun applyRestoredBackup(
 ) {
     withContext(NonCancellable) {
         restoreCommitLock.withLock {
-            check(store.pendingRestorePreferences() == null) { "A previous restore is still being recovered. Restart SpendSense to retry." }
+            check(store.pendingRestorePreferences() == null) { "A previous restore is still being recovered. Restart SpendSense Pro to retry." }
             val restoredPrefs = restoredResult.preferences ?: BackupAppPreferences()
             val appearance = restoredPrefs.appearance?.let { restoreSetting<ProfileAppearance>(it, "appearance") }
                 ?: profileSettings.appearance
@@ -221,6 +231,17 @@ internal suspend fun applyRestoredBackup(
                 refreshRate = refreshRate,
                 monthStartDay = restoredPrefs.monthStartDay ?: profileSettings.monthStartDay,
                 appLock = restoredPrefs.appLock ?: profileSettings.appLock,
+                expandWalletsOnScroll = restoredPrefs.expandWalletsOnScroll ?: profileSettings.expandWalletsOnScroll,
+                primaryColorArgb = if (restoredPrefs.includesThemeColors) {
+                    restoredPrefs.primaryColorArgb
+                } else {
+                    profileSettings.primaryColorArgb
+                },
+                secondaryColorArgb = if (restoredPrefs.includesThemeColors) {
+                    restoredPrefs.secondaryColorArgb
+                } else {
+                    profileSettings.secondaryColorArgb
+                },
             )
             val nextName = restoredPrefs.profileName ?: profileName.takeIf { isWelcomeRestore }
             val pending = RestorePreferences(nextName, nextProfile, profileSettings.avatarFile, nextReminder)

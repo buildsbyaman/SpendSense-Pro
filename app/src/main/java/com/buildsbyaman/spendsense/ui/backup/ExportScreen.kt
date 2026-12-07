@@ -83,7 +83,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
 import java.io.File
@@ -299,7 +299,7 @@ internal fun ExportScreen(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                state.errorMessage = "SpendSense couldn’t save the export. Check storage access and try again."
+                state.errorMessage = "SpendSense Pro couldn’t save the export. Check storage access and try again."
             } finally {
                 state.exporting = false
             }
@@ -339,7 +339,7 @@ internal fun ExportScreen(
                 throw cancelled
             } catch (error: Exception) {
                 state.errorMessage = error.message.takeIf { it == "The prepared backup expired. Create a new full backup." }
-                    ?: "SpendSense couldn’t save the backup. Check storage access and try again."
+                    ?: "SpendSense Pro couldn’t save the backup. Check storage access and try again."
             } finally {
                 state.exporting = false
             }
@@ -378,13 +378,13 @@ internal fun ExportScreen(
                         state.errorMessage = when (error.message) {
                             "The saved profile photo could not be read.",
                             "The saved personal ledger is missing.",
-                            "Restart SpendSense to finish recovering data before backing up.",
+                            "Restart SpendSense Pro to finish recovering data before backing up.",
                             "Backup file exceeds the 16 MB size limit." -> error.message
                             "Wallet number key unavailable" ->
-                                "This device can’t open the saved wallet numbers. Restore an encrypted SpendSense backup or re-enter the numbers before creating a new backup."
+                                "This device can’t open the saved wallet numbers. Restore an encrypted SpendSense Pro backup or re-enter the numbers before creating a new backup."
                             "A wallet number does not match its saved ending." ->
                                 "A saved wallet number doesn’t match its displayed ending. Review your wallet numbers before backing up."
-                            else -> "SpendSense couldn’t prepare the full backup."
+                            else -> "SpendSense Pro couldn’t prepare the full backup."
                         }
                     } finally {
                         withContext(NonCancellable + Dispatchers.IO) { file?.delete() }
@@ -518,7 +518,7 @@ internal fun ExportScreen(
                     label = "Included data",
                     value = includedSummary,
                     enabled = !state.exporting,
-                    valueColor = if (!anySectionSelected) DashboardOrange else DashboardMuted,
+                    valueColor = if (!anySectionSelected) DashboardDanger else DashboardMuted,
                     onClick = { state.activePicker = BackupPicker.Contents },
                 )
                 AnimatedVisibility(
@@ -540,7 +540,7 @@ internal fun ExportScreen(
                         label = "Transaction fields",
                         value = fieldsSummary,
                         enabled = !state.exporting,
-                        valueColor = if (!validColumnsSelected) DashboardOrange else DashboardMuted,
+                        valueColor = if (!validColumnsSelected) DashboardDanger else DashboardMuted,
                         onClick = { state.activePicker = BackupPicker.Columns },
                     )
                 }

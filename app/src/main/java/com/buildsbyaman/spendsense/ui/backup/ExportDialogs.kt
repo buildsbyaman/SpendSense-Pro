@@ -85,6 +85,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
@@ -277,7 +278,7 @@ internal fun BackupContentsDialog(
                     HorizontalDivider(color = DashboardBorder)
                     BackupSwitchRow(
                         title = "Settings & profile",
-                        subtitle = "Month start, currency rates, profile, appearance & reminders",
+                        subtitle = "Month start, currency rates, theme colors, wallet scroll & reminders",
                         checked = draftPreferences,
                         onToggle = { draftPreferences = !draftPreferences },
                     )
@@ -293,7 +294,7 @@ internal fun BackupContentsDialog(
                 if (!draftTransactions && !draftWallets && !draftCategoriesAndPlans && !draftPreferences && !draftSummary) {
                     Text(
                         "Select at least one section to export.",
-                        style = dashboardType(12, color = DashboardOrange),
+                        style = dashboardType(12, color = DashboardDanger),
                     )
                 }
 
@@ -366,7 +367,7 @@ internal fun BackupColumnsDialog(
                         )
                         Text(
                             "${draftColumns.size} of ${ExportColumn.entries.size} selected",
-                            style = dashboardType(13, color = if (draftColumns.isEmpty()) DashboardOrange else DashboardMuted),
+                            style = dashboardType(13, color = if (draftColumns.isEmpty()) DashboardDanger else DashboardMuted),
                         )
                     }
                     if (draftColumns.size < ExportColumn.entries.size) {
@@ -406,7 +407,7 @@ internal fun BackupColumnsDialog(
                 if (draftColumns.isEmpty()) {
                     Text(
                         "Pick at least one field to export.",
-                        style = dashboardType(12, color = DashboardOrange),
+                        style = dashboardType(12, color = DashboardDanger),
                     )
                 }
 

@@ -53,7 +53,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
 import java.time.LocalDate
@@ -177,7 +177,7 @@ internal fun TransactionReminderEditor(
             )
             if (existing != null) {
                 TextButton(onClick = onRemove, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("Remove", style = dashboardType(14, medium = true, color = DashboardOrange))
+                    Text("Remove", style = dashboardType(14, medium = true, color = DashboardDanger))
                 }
             }
         }

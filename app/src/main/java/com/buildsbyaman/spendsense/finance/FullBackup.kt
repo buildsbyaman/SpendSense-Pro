@@ -22,6 +22,7 @@ internal const val MinimumBackupPasswordLength = 12
 internal sealed interface BackupEnvelope {
     data class Encrypted(val json: JSONObject) : BackupEnvelope
     data class LegacyUnencrypted(val json: JSONObject) : BackupEnvelope
+    data class JsonExport(val json: JSONObject) : BackupEnvelope
 }
 
 internal object FullBackup {
@@ -38,9 +39,9 @@ internal object FullBackup {
         val envelope = try {
             readBackupObject(text.removePrefix("\uFEFF"))
         } catch (error: IOException) {
-            throw IllegalArgumentException("Choose an encrypted SpendSense backup or a supported legacy ledger backup.", error)
+            throw IllegalArgumentException("Choose an encrypted SpendSense Pro backup or a supported legacy ledger backup.", error)
         } catch (error: JSONException) {
-            throw IllegalArgumentException("Choose an encrypted SpendSense backup or a supported legacy ledger backup.", error)
+            throw IllegalArgumentException("Choose an encrypted SpendSense Pro backup or a supported legacy ledger backup.", error)
         }
         val format = envelope.opt("format")
         if (format == 1) {
@@ -49,13 +50,16 @@ internal object FullBackup {
             }
             return BackupEnvelope.LegacyUnencrypted(envelope)
         }
-        require(format != "spendsense-export") {
-            "This JSON file is a report export and may omit data. Choose a SpendSense full backup to restore."
+        if (format == "spendsense-export") {
+            require(envelope.opt("version") == 2) {
+                "This SpendSense Pro export version isn’t supported."
+            }
+            return BackupEnvelope.JsonExport(envelope)
         }
         require(format == Format) {
             "This backup format is unsupported. Keep the original file for migration."
         }
-        require(envelope.opt("version") == Version) { "This SpendSense backup version isn’t supported." }
+        require(envelope.opt("version") == Version) { "This SpendSense Pro backup version isn’t supported." }
         return BackupEnvelope.Encrypted(envelope)
     }
 
@@ -97,7 +101,7 @@ internal object FullBackup {
 
     fun read(envelope: JSONObject, password: String): RestoredBackupResult {
         require(envelope.opt("format") == Format && envelope.opt("version") == Version) {
-            "This SpendSense backup version isn’t supported."
+            "This SpendSense Pro backup version isn’t supported."
         }
         val decoder = Base64.getDecoder()
         val (salt, nonce, encrypted) = try {
@@ -164,6 +168,8 @@ internal object FullBackup {
             isLegacy = true,
         )
     }
+
+    fun readExport(body: JSONObject): RestoredBackupResult = readExportLedgerBackup(body)
 
     private fun cipher(mode: Int, password: String, salt: ByteArray, nonce: ByteArray): Cipher {
         val passwordChars = password.toCharArray()

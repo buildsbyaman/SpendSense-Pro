@@ -36,7 +36,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardBorder
 import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
@@ -134,7 +134,7 @@ private fun AppLockDialogContent(
                         style = dashboardType(22, medium = true)
                     )
                     Text(
-                        "Protect SpendSense when you leave",
+                        "Protect SpendSense Pro when you leave",
                         style = dashboardType(13, color = DashboardMuted)
                     )
                 }
@@ -163,7 +163,7 @@ private fun AppLockDialogContent(
                     }
                 }
                 Text(
-                    "Uses your Android fingerprint, face unlock, or device PIN when opening SpendSense or returning from the background.",
+                    "Uses your Android fingerprint, face unlock, or device PIN when opening SpendSense Pro or returning from the background.",
                     style = dashboardType(13, color = DashboardInk)
                 )
             }
@@ -171,12 +171,12 @@ private fun AppLockDialogContent(
             if (!deviceSecure) {
                 Text(
                     "Set up a screen lock (PIN, pattern, password, or biometric) in Android Settings before turning on App lock.",
-                    style = dashboardType(12, medium = true, color = DashboardOrange)
+                    style = dashboardType(12, medium = true, color = DashboardDanger)
                 )
             } else if (errorMessage != null) {
                 Text(
                     errorMessage,
-                    style = dashboardType(12, medium = true, color = DashboardOrange)
+                    style = dashboardType(12, medium = true, color = DashboardDanger)
                 )
             }
 

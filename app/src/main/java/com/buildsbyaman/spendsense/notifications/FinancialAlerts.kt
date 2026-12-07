@@ -69,7 +69,7 @@ internal fun deliverTransactionReminders(
         deliverOnce(context, tag, date.toString()) {
             postFinancialAlert(
                 context, settings, FinancialAlert.Recurring, entry = entry, tag = tag,
-                title = reminder.label, body = "Open SpendSense to record this ${reminder.type.name.lowercase(java.util.Locale.ROOT)}.",
+                title = reminder.label, body = "Open SpendSense Pro to record this ${reminder.type.name.lowercase(java.util.Locale.ROOT)}.",
             )
         }
     }

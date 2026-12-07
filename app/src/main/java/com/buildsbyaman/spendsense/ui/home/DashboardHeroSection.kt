@@ -57,6 +57,11 @@ import com.buildsbyaman.spendsense.platform.matchAppRefreshRate
 import com.buildsbyaman.spendsense.ui.components.ProfileAvatar
 import com.buildsbyaman.spendsense.ui.components.rememberProfileAvatar
 import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
+import com.buildsbyaman.spendsense.ui.theme.DashboardHeroBottomTint
+import com.buildsbyaman.spendsense.ui.theme.DashboardHeroLowerDepth
+import com.buildsbyaman.spendsense.ui.theme.DashboardHeroPointerSheen
+import com.buildsbyaman.spendsense.ui.theme.DashboardHeroSoftTint
+import com.buildsbyaman.spendsense.ui.theme.DashboardHeroUpperBloom
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardLavender
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
@@ -114,12 +119,12 @@ internal fun DashboardHeroSection(
     )
 
     val heroTopColor = if (isDark) DashboardCanvas else Color.White
-    val softLavender = if (isDark) Color(0xFF3B2E52) else Color(0xFFF2EBFC)
+    val softLavender = DashboardHeroSoftTint
     val midTint = DashboardLavender
-    val bottomTint = if (isDark) Color(0xFF392D4D) else Color(0xFFCFC0E9)
-    val upperBloom = if (isDark) Color(0xFF6C5790).copy(alpha = 0.40f) else Color(0xFFF9F6FE).copy(alpha = 0.62f)
-    val lowerDepth = if (isDark) Color(0xFF261C36).copy(alpha = 0.54f) else Color(0xFFC1ADE2).copy(alpha = 0.44f)
-    val pointerSheen = if (isDark) Color(0xFFEDE4FA).copy(alpha = 0.16f) else Color(0xFFFFFFFF).copy(alpha = 0.30f)
+    val bottomTint = DashboardHeroBottomTint
+    val upperBloom = DashboardHeroUpperBloom
+    val lowerDepth = DashboardHeroLowerDepth
+    val pointerSheen = DashboardHeroPointerSheen
 
     Box(
         modifier = modifier

@@ -15,6 +15,7 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,16 +43,19 @@ import com.buildsbyaman.spendsense.ui.components.HomeGlyph
 import com.buildsbyaman.spendsense.ui.components.HomeIcon
 import com.buildsbyaman.spendsense.ui.components.ProfileAvatar
 import com.buildsbyaman.spendsense.ui.components.SpendSenseDialogHost
+import com.buildsbyaman.spendsense.ui.components.SpendSenseSwitch
 import com.buildsbyaman.spendsense.ui.components.StatusMessageDialog
 import com.buildsbyaman.spendsense.ui.components.TransactionIconButton
 import com.buildsbyaman.spendsense.ui.components.ordinalDay
 import com.buildsbyaman.spendsense.ui.components.rememberProfileAvatar
 import com.buildsbyaman.spendsense.ui.home.LocalFloatingNavClearance
+import com.buildsbyaman.spendsense.ui.theme.DashboardBorder
 import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
+import com.buildsbyaman.spendsense.ui.theme.LocalDashboardTheme
 import com.buildsbyaman.spendsense.ui.theme.ProfileLightCanvas
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
 import kotlinx.coroutines.CancellationException
@@ -64,6 +68,7 @@ private enum class ProfileAction(val title: String, val glyph: HomeGlyph) {
     Edit("Edit profile", HomeGlyph.Edit),
     Currency("Currency", HomeGlyph.Money),
     Appearance("Appearance", HomeGlyph.Appearance),
+    ThemeColors("Theme colors", HomeGlyph.Palette),
     RefreshRate("Refresh rate", HomeGlyph.RefreshRate),
     Month("Start of month", HomeGlyph.Calendar),
     Notifications("Notifications", HomeGlyph.Bell),
@@ -83,6 +88,7 @@ internal fun ProfileScreen(
     onSettingsChange: (ProfileSettings) -> Boolean,
     onAuthenticateAppLock: (Boolean, (Boolean, String?) -> Unit) -> Unit = { _, done -> done(true, null) },
     onOpenCurrency: () -> Unit,
+    onOpenThemeColors: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenBackup: () -> Unit,
     onOpenRestore: () -> Unit,
@@ -159,6 +165,7 @@ internal fun ProfileScreen(
     fun open(row: ProfileAction) {
         when (row) {
             ProfileAction.Currency -> onOpenCurrency()
+            ProfileAction.ThemeColors -> onOpenThemeColors()
             ProfileAction.Notifications -> onOpenNotifications()
             ProfileAction.Backup -> onOpenBackup()
             ProfileAction.Restore -> onOpenRestore()
@@ -245,6 +252,14 @@ internal fun ProfileScreen(
                 ProfileSection("Preferences", muted, border) {
                     ProfileRow(ProfileAction.Currency, ink, muted, ledger.unit.label, true, ::open)
                     ProfileRow(ProfileAction.Appearance, ink, muted, settings.appearance.name, true, ::open)
+                    ProfileThemeColorsRow(
+                        ink = ink,
+                        muted = muted,
+                        primarySwatch = LocalDashboardTheme.current.primarySwatch,
+                        secondarySwatch = LocalDashboardTheme.current.secondarySwatch,
+                        value = themePaletteSummary(settings.primaryColorArgb, settings.secondaryColorArgb),
+                        onClick = { open(ProfileAction.ThemeColors) },
+                    )
                     ProfileRow(
                         action = ProfileAction.RefreshRate,
                         ink = ink,
@@ -255,6 +270,23 @@ internal fun ProfileScreen(
                     )
                     ProfileRow(ProfileAction.Month, ink, muted, ordinalDay(settings.monthStartDay), true, ::open)
                     ProfileRow(ProfileAction.Notifications, ink, muted, reminderSummary, true, ::open)
+                    ProfileToggleRow(
+                        glyph = HomeGlyph.Wallet,
+                        title = "Expand wallets on scroll",
+                        subtitle = "Unfold stacked cards as you scroll",
+                        ink = ink,
+                        muted = muted,
+                        checked = settings.expandWalletsOnScroll,
+                        onToggle = {
+                            val next = !settings.expandWalletsOnScroll
+                            if (onSettingsChange(settings.copy(expandWalletsOnScroll = next))) {
+                                onSavedToast(
+                                    if (next) "Expand wallets on scroll enabled"
+                                    else "Expand wallets on scroll turned off",
+                                )
+                            }
+                        },
+                    )
                 }
             }
             item {
@@ -298,7 +330,7 @@ internal fun ProfileScreen(
                 ) {
                     HorizontalDivider(color = border)
                     Spacer(Modifier.height(28.dp))
-                    Text("SpendSense.", style = dashboardType(18, true, ink))
+                    Text("SpendSense Pro.", style = dashboardType(18, true, ink))
                     if (version.isNotBlank()) {
                         Spacer(Modifier.height(6.dp))
                         Text(
@@ -563,19 +595,19 @@ private fun DeleteAllDataRow(
         Box(
             modifier = Modifier
                 .size(36.dp)
-                .background(DashboardOrange.copy(alpha = 0.12f), CircleShape),
+                .background(DashboardDanger.copy(alpha = 0.12f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            HomeIcon(HomeGlyph.Delete, DashboardOrange, Modifier.size(18.dp))
+            HomeIcon(HomeGlyph.Delete, DashboardDanger, Modifier.size(18.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Delete all data", style = dashboardType(18, medium = true, color = DashboardOrange))
+            Text("Delete all data", style = dashboardType(18, medium = true, color = DashboardDanger))
             Text(
                 "Permanently erase wallets, activity, and settings",
                 style = dashboardType(12, color = muted),
             )
         }
-        HomeIcon(HomeGlyph.Chevron, DashboardOrange, Modifier.size(16.dp))
+        HomeIcon(HomeGlyph.Chevron, DashboardDanger, Modifier.size(16.dp))
     }
 }
 
@@ -622,6 +654,88 @@ private fun ProfileRow(
                     textAlign = androidx.compose.ui.text.style.TextAlign.End,
                 )
             }
+        }
+        HomeIcon(HomeGlyph.Chevron, ink, Modifier.size(16.dp))
+    }
+}
+
+@Composable
+private fun ProfileToggleRow(
+    glyph: HomeGlyph,
+    title: String,
+    subtitle: String,
+    ink: Color,
+    muted: Color,
+    checked: Boolean,
+    onToggle: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 60.dp)
+            .clip(DashboardCard)
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = { onToggle() },
+            )
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        HomeIcon(glyph, ink, Modifier.size(20.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = dashboardType(18, color = ink))
+            Text(subtitle, style = dashboardType(12, color = muted))
+        }
+        SpendSenseSwitch(checked = checked, labelPrefix = "WalletScrollExpand")
+    }
+}
+
+@Composable
+private fun ProfileThemeColorsRow(
+    ink: Color,
+    muted: Color,
+    primarySwatch: Color,
+    secondarySwatch: Color,
+    value: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 60.dp)
+            .clip(DashboardCard)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        HomeIcon(HomeGlyph.Palette, ink, Modifier.size(20.dp))
+        Text("Theme colors", Modifier.weight(1f), style = dashboardType(18, color = ink))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(Modifier.width(30.dp).height(18.dp)) {
+                Box(
+                    Modifier
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(primarySwatch)
+                        .border(1.dp, DashboardBorder, CircleShape),
+                )
+                Box(
+                    Modifier
+                        .offset(x = 12.dp)
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(secondarySwatch)
+                        .border(1.5.dp, DashboardCanvas, CircleShape),
+                )
+            }
+            Text(
+                value,
+                style = dashboardType(15, color = muted),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         HomeIcon(HomeGlyph.Chevron, ink, Modifier.size(16.dp))
     }

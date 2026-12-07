@@ -322,6 +322,13 @@ private fun Ledger.writeExportCsv(
         preferences?.appLock?.let {
             appendRow(listOf("App Lock", it.toString()))
         }
+        preferences?.expandWalletsOnScroll?.let {
+            appendRow(listOf("Expand Wallets On Scroll", it.toString()))
+        }
+        if (preferences?.includesThemeColors == true) {
+            appendRow(listOf("Primary Color", preferences.primaryColorArgb?.let(::formatColorHex) ?: "Default"))
+            appendRow(listOf("Secondary Color", preferences.secondaryColorArgb?.let(::formatColorHex) ?: "Default"))
+        }
         preferences?.reminder?.let { reminder ->
             appendRow(listOf("Reminder Enabled", reminder.enabled.toString()))
             appendRow(listOf("Reminder Hour", reminder.hour.toString()))
@@ -506,6 +513,14 @@ internal fun writeBackupPreferencesJson(
     if (!preferences.appearance.isNullOrBlank()) put("appearance", preferences.appearance)
     if (!preferences.refreshRate.isNullOrBlank()) put("refreshRate", preferences.refreshRate)
     if (preferences.appLock != null) put("appLock", preferences.appLock)
+    if (preferences.expandWalletsOnScroll != null) put("expandWalletsOnScroll", preferences.expandWalletsOnScroll)
+    if (preferences.includesThemeColors) {
+        put("primaryColorArgb", preferences.primaryColorArgb ?: JSONObject.NULL)
+        put("secondaryColorArgb", preferences.secondaryColorArgb ?: JSONObject.NULL)
+    } else {
+        if (preferences.primaryColorArgb != null) put("primaryColorArgb", preferences.primaryColorArgb)
+        if (preferences.secondaryColorArgb != null) put("secondaryColorArgb", preferences.secondaryColorArgb)
+    }
     put("includesAvatar", preferences.includesAvatar)
     if (preferences.includesAvatar) {
         if (preferences.avatarBase64 != null) {

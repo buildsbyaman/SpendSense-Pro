@@ -3,13 +3,14 @@ package com.buildsbyaman.spendsense.ui.wallets
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.buildsbyaman.spendsense.ui.components.AppBackHandler as BackHandler
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -121,6 +122,7 @@ import com.buildsbyaman.spendsense.ui.home.LocalFloatingNavClearance
 import com.buildsbyaman.spendsense.ui.theme.DashboardBorder
 import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardLavender
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
@@ -149,6 +151,7 @@ internal fun WalletsScreen(
     modifier: Modifier = Modifier,
     saving: Boolean = false,
     error: String? = null,
+    expandWalletsOnScroll: Boolean = false,
     onAddWallet: () -> Unit,
     onEditWallet: (Wallet) -> Unit,
     onDeleteWallet: (Wallet) -> Unit,
@@ -166,6 +169,7 @@ internal fun WalletsScreen(
     var expandedWalletId by rememberSaveable { mutableStateOf<Long?>(null) }
     var pendingDelete by remember { mutableStateOf<Wallet?>(null) }
     var reordering by rememberSaveable { mutableStateOf(value = false) }
+    var exitingWithDraftOrder by rememberSaveable { mutableStateOf(false) }
     var savedDraftOrder by rememberSaveable(walletIds) { mutableStateOf(walletIds) }
     val draftOrder = remember(savedDraftOrder, walletIds) {
         // The Wallets tab can restore a draft saved before the ledger was replaced.
@@ -181,10 +185,10 @@ internal fun WalletsScreen(
     val unfoldDistancePx = with(density) { WalletUnfoldScrollDistance.toPx() }
 
     val walletCount = wallets.size
-    val deckScrollConnection = remember(reordering, walletCount, unfoldDistancePx) {
+    val deckScrollConnection = remember(reordering, walletCount, unfoldDistancePx, expandWalletsOnScroll) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (reordering || walletCount <= 1) return Offset.Zero
+                if (reordering || !expandWalletsOnScroll || walletCount <= 1) return Offset.Zero
                 val dy = available.y
                 if (dy < 0f && unfoldProgress < 1f) {
                     val progressDelta = -dy / unfoldDistancePx
@@ -203,12 +207,24 @@ internal fun WalletsScreen(
         }
     }
 
+    LaunchedEffect(expandWalletsOnScroll) {
+        if (!expandWalletsOnScroll) {
+            unfoldProgress = 0f
+            savedUnfoldProgress = 0f
+        }
+    }
+
     LaunchedEffect(wallets.size) {
         if (wallets.size < 2 && reordering) {
+            exitingWithDraftOrder = false
             reordering = false
             draggingWalletId = null
             draggingOffsetY = 0f
         }
+    }
+
+    LaunchedEffect(walletIds) {
+        exitingWithDraftOrder = false
     }
 
     fun enterReorderMode() {
@@ -219,13 +235,15 @@ internal fun WalletsScreen(
             .filterValues { it.isAttached }
             .mapValues { (_, coordinates) -> coordinates.positionInRoot().y }
         expandedWalletId = null
+        exitingWithDraftOrder = false
         savedDraftOrder = walletIds
         draggingWalletId = null
         draggingOffsetY = 0f
         reordering = true
     }
 
-    fun cancelReorder() {
+    fun exitReorder(keepDraftOrder: Boolean) {
+        exitingWithDraftOrder = keepDraftOrder
         reordering = false
         draggingWalletId = null
         draggingOffsetY = 0f
@@ -236,6 +254,8 @@ internal fun WalletsScreen(
             } catch (_: Exception) {}
         }
     }
+
+    fun cancelReorder() = exitReorder(keepDraftOrder = false)
 
     fun moveDraftWallet(fromIndex: Int, toIndex: Int, order: List<Long> = draftOrder) {
         if (fromIndex == toIndex || fromIndex !in order.indices || toIndex !in order.indices) return
@@ -355,8 +375,9 @@ internal fun WalletsScreen(
                                     saving = saving || !reordering,
                                     onCancel = ::cancelReorder,
                                     onSave = {
-                                        cancelReorder()
-                                        onSaveOrder(draftOrder)
+                                        val orderToSave = draftOrder
+                                        exitReorder(keepDraftOrder = true)
+                                        onSaveOrder(orderToSave)
                                     },
                                 )
                             } else {
@@ -389,7 +410,7 @@ internal fun WalletsScreen(
                             Text(
                                 error,
                                 modifier = Modifier.padding(vertical = 4.dp),
-                                style = dashboardType(13, medium = true, color = DashboardOrange),
+                                style = dashboardType(13, medium = true, color = DashboardDanger),
                             )
                         }
                     }
@@ -406,14 +427,17 @@ internal fun WalletsScreen(
                         }
                     } else {
                         item(key = "wallets-deck", contentType = "wallet-deck") {
+                            val deckTargetOrder = if (reordering || exitingWithDraftOrder) draftOrder else walletIds
                             WalletDeckSection(
-                                walletOrder = if (reordering || reorderProgress.value > 0f) draftOrder else walletIds,
+                                deckOrder = deckTargetOrder,
+                                reorderOrder = draftOrder,
                                 walletsById = walletsById,
                                 ledger = ledger,
                                 expandedWalletId = expandedWalletId,
                                 saving = saving,
                                 reordering = reordering,
                                 reorderProgress = reorderProgress.value,
+                                expandOnScroll = expandWalletsOnScroll,
                                 unfoldProgress = unfoldProgress,
                                 savedUnfoldProgress = savedUnfoldProgress,
                                 draggingWalletId = draggingWalletId,
@@ -436,8 +460,15 @@ internal fun WalletsScreen(
                                     val order = savedDraftOrder
                                     val currentIndex = order.indexOf(activeId)
                                     if (currentIndex == -1) return@WalletDeckSection
-                                    draggingOffsetY += deltaY
-                                    val direction = if (draggingOffsetY > 0f) 1 else -1
+                                    val nextOffsetY = draggingOffsetY + deltaY
+                                    val clampedOffsetY = when {
+                                        currentIndex == 0 && nextOffsetY < 0f -> 0f
+                                        currentIndex == order.lastIndex && nextOffsetY > 0f -> 0f
+                                        else -> nextOffsetY
+                                    }
+                                    draggingOffsetY = clampedOffsetY
+                                    if (clampedOffsetY == 0f) return@WalletDeckSection
+                                    val direction = if (clampedOffsetY > 0f) 1 else -1
                                     val nextIndex = currentIndex + direction
                                     if (nextIndex !in order.indices) return@WalletDeckSection
 
@@ -446,7 +477,7 @@ internal fun WalletsScreen(
                                     val step = with(density) {
                                         (height?.toFloat() ?: WalletCardBaseHeight.toPx()) + WalletCardUnfoldedGap.toPx()
                                     }
-                                    if (kotlin.math.abs(draggingOffsetY) > step / 2f) {
+                                    if (kotlin.math.abs(clampedOffsetY) > step / 2f) {
                                         moveDraftWallet(currentIndex, nextIndex, order)
                                         draggingOffsetY -= direction * step
                                     }
@@ -507,10 +538,10 @@ internal fun WalletsScreen(
                     Box(
                         Modifier
                             .size(44.dp)
-                            .background(DashboardOrange.copy(alpha = 0.14f), CircleShape),
+                            .background(DashboardDanger.copy(alpha = 0.14f), CircleShape),
                         contentAlignment = Alignment.Center,
                     ) {
-                        HomeIcon(HomeGlyph.Delete, DashboardOrange, Modifier.size(20.dp))
+                        HomeIcon(HomeGlyph.Delete, DashboardDanger, Modifier.size(20.dp))
                     }
                     Text(
                         "Delete ${target.name}?",
@@ -548,7 +579,7 @@ internal fun WalletsScreen(
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = DashboardOrange,
+                            containerColor = DashboardDanger,
                             contentColor = Color.White,
                         ),
                     ) {
@@ -579,15 +610,24 @@ private fun WalletAddFooter(
     }
 }
 
+private class WalletReorderSlideState {
+    var prevReorderIndex: Int? = null
+    var prevReorderY: Float? = null
+    var animOffset by mutableFloatStateOf(0f)
+    var job: Job? = null
+}
+
 @Composable
 private fun WalletDeckSection(
-    walletOrder: List<Long>,
+    deckOrder: List<Long>,
+    reorderOrder: List<Long>,
     walletsById: Map<Long, Wallet>,
     ledger: Ledger,
     expandedWalletId: Long?,
     saving: Boolean,
     reordering: Boolean,
     reorderProgress: Float,
+    expandOnScroll: Boolean,
     unfoldProgress: Float,
     savedUnfoldProgress: Float,
     draggingWalletId: Long?,
@@ -608,24 +648,32 @@ private fun WalletDeckSection(
     val stackedStepPx = with(density) { WalletCardStackedStep.toPx() }
     val gapPx = with(density) { WalletCardUnfoldedGap.toPx() }
     val footerTopGapPx = with(density) { WalletFooterTopGap.toPx() }
-    val spacingPx = with(density) { 12.dp.roundToPx() }
 
-    val orderedWallets = remember(walletOrder, walletsById) {
-        walletOrder.map { walletsById.getValue(it) }
+    val orderedWallets = remember(deckOrder, walletsById) {
+        deckOrder.map { walletsById.getValue(it) }
+    }
+    val reorderIndexById = remember(reorderOrder) {
+        reorderOrder.withIndex().associate { (index, id) -> id to index }
     }
 
-    val expandProgressStates = ArrayList<State<Float>>(orderedWallets.size)
-    orderedWallets.forEach { wallet ->
-        val state = animateFloatAsState(
-            targetValue = if (expandedWalletId == wallet.id) 1f else 0f,
-            animationSpec = if (rememberReducedMotion()) {
-                snap()
-            } else {
-                spring(dampingRatio = 0.88f, stiffness = 360f)
-            },
-            label = "walletExpand-${wallet.id}",
-        )
-        expandProgressStates.add(state)
+    val reducedMotion = rememberReducedMotion()
+    val reorderSlideStates = remember(walletsById.keys) { mutableMapOf<Long, WalletReorderSlideState>() }
+    val reorderAnimScope = rememberCoroutineScope()
+    val expandProgressById = buildMap(orderedWallets.size) {
+        orderedWallets.forEach { wallet ->
+            key(wallet.id) {
+                val state = animateFloatAsState(
+                    targetValue = if (expandedWalletId == wallet.id) 1f else 0f,
+                    animationSpec = if (reducedMotion) {
+                        snap()
+                    } else {
+                        spring(dampingRatio = 0.88f, stiffness = 360f)
+                    },
+                    label = "walletExpand-${wallet.id}",
+                )
+                put(wallet.id, state)
+            }
+        }
     }
 
     var latestUnfoldProgress by remember { mutableFloatStateOf(if (orderedWallets.size <= 1) 1f else 0f) }
@@ -633,12 +681,13 @@ private fun WalletDeckSection(
     Layout(
         modifier = Modifier.fillMaxWidth().matchAppRefreshRate(),
         content = {
-            orderedWallets.forEachIndexed { index, wallet ->
+            orderedWallets.forEach { wallet ->
                 key(wallet.id) {
                     val expanded = expandedWalletId == wallet.id
-                    val expandState = expandProgressStates[index]
+                    val expandState = expandProgressById.getValue(wallet.id)
                     val actionsEnabled = !reordering && (orderedWallets.size <= 1 || latestUnfoldProgress >= 0.99f || expanded)
                     val isDragging = draggingWalletId == wallet.id
+                    val reorderIndex = reorderIndexById.getValue(wallet.id)
                     WalletCard(
                         wallet = wallet,
                         amount = ledger.formatAmount(wallet.balance),
@@ -647,8 +696,8 @@ private fun WalletDeckSection(
                         reorderProgress = reorderProgress,
                         isDragging = isDragging,
                         dragTranslationY = if (isDragging) draggingOffsetY else 0f,
-                        canMoveUp = index > 0,
-                        canMoveDown = index < orderedWallets.lastIndex,
+                        canMoveUp = reorderIndex > 0,
+                        canMoveDown = reorderIndex < orderedWallets.lastIndex,
                         actionsEnabled = actionsEnabled,
                         balanceProgressProvider = {
                             if (orderedWallets.size <= 1) 1f else maxOf(latestUnfoldProgress, expandState.value)
@@ -656,8 +705,8 @@ private fun WalletDeckSection(
                         onClick = { onToggleExpand(wallet) },
                         onEdit = { onEditWallet(wallet) },
                         onDelete = { onDeleteWallet(wallet) },
-                        onMoveUp = { onMoveUp(index) },
-                        onMoveDown = { onMoveDown(index) },
+                        onMoveUp = { onMoveUp(reorderIndex) },
+                        onMoveDown = { onMoveDown(reorderIndex) },
                         onDragStart = { onDragStart(wallet.id) },
                         onDragDelta = onDragDelta,
                         onDragEnd = { onDragEnd(wallet.id) },
@@ -682,6 +731,10 @@ private fun WalletDeckSection(
         val placeables = measurables.map { it.measure(childConstraints) }
         val cardPlaceables = placeables.subList(0, cardCount)
         val footerPlaceable = placeables[cardCount]
+        val placeableById = HashMap<Long, androidx.compose.ui.layout.Placeable>(cardCount)
+        for (i in 0 until cardCount) {
+            placeableById[orderedWallets[i].id] = cardPlaceables[i]
+        }
 
         val unfoldProgressFinal = if (cardCount <= 1) {
             1f
@@ -692,17 +745,20 @@ private fun WalletDeckSection(
         }
         latestUnfoldProgress = unfoldProgressFinal
 
-        val deckCardYs = IntArray(cardCount)
+        val deckYById = HashMap<Long, Float>(cardCount)
         var currentDeckY = 0f
         var extraHeightSum = 0f
-        for (i in 0 until cardCount) {
-            deckCardYs[i] = currentDeckY.roundToInt()
-            val cardHeight = cardPlaceables[i].height.toFloat()
+        for (i in 0 until deckOrder.size) {
+            val id = deckOrder[i]
+            val cardPlaceable = placeableById.getValue(id)
+            deckYById[id] = currentDeckY
+            val cardHeight = cardPlaceable.height.toFloat()
             val extraH = (cardHeight - baseHeightPx).coerceAtLeast(0f)
             extraHeightSum += extraH
-            if (i < cardCount - 1) {
-                val clearance = maxOf(unfoldProgressFinal, expandProgressStates[i].value)
-                val nextHeight = cardPlaceables[i + 1].height.toFloat()
+            if (i < deckOrder.lastIndex) {
+                val nextId = deckOrder[i + 1]
+                val clearance = maxOf(unfoldProgressFinal, expandProgressById.getValue(id).value)
+                val nextHeight = placeableById.getValue(nextId).height.toFloat()
                 val stackedOverflow = (cardHeight - nextHeight - stackedStepPx).coerceAtLeast(0f)
                 val step = lerp(
                     stackedStepPx + stackedOverflow,
@@ -713,19 +769,28 @@ private fun WalletDeckSection(
             }
         }
 
-        val reorderCardYs = IntArray(cardCount)
+        val reorderYById = HashMap<Long, Float>(cardCount)
         var currentReorderY = 0f
-        for (i in 0 until cardCount) {
-            reorderCardYs[i] = currentReorderY.roundToInt()
-            currentReorderY += cardPlaceables[i].height.toFloat() + gapPx
+        for (i in 0 until reorderOrder.size) {
+            val id = reorderOrder[i]
+            val cardPlaceable = placeableById.getValue(id)
+            reorderYById[id] = currentReorderY
+            currentReorderY += cardPlaceable.height.toFloat() + gapPx
         }
 
         val cardYs = IntArray(cardCount)
+        var lastCardBottom = 0
         for (i in 0 until cardCount) {
-            cardYs[i] = lerp(deckCardYs[i].toFloat(), reorderCardYs[i].toFloat(), reorderProgress).roundToInt()
+            val id = orderedWallets[i].id
+            val y = lerp(
+                deckYById.getValue(id),
+                reorderYById.getValue(id),
+                reorderProgress,
+            ).roundToInt()
+            cardYs[i] = y
+            lastCardBottom = maxOf(lastCardBottom, y + cardPlaceables[i].height)
         }
 
-        val lastCardBottom = if (cardCount == 0) 0 else cardYs.last() + cardPlaceables.last().height
         val footerY = lastCardBottom + footerTopGapPx.roundToInt()
         val contentHeight = footerY + footerPlaceable.height
 
@@ -737,11 +802,66 @@ private fun WalletDeckSection(
                 footerPlaceable.height
             ).roundToInt()
 
-        val layoutHeight = maxOf(contentHeight, unfoldedTotalHeight)
+        val clampedReorderProgress = reorderProgress.coerceIn(0f, 1f)
+        for (i in 0 until cardCount) {
+            val id = orderedWallets[i].id
+            val newIndex = reorderIndexById.getValue(id)
+            val newReorderY = reorderYById.getValue(id)
+            val slideState = reorderSlideStates.getOrPut(id) { WalletReorderSlideState() }
+            val prevIndex = slideState.prevReorderIndex
+            val prevY = slideState.prevReorderY
+            slideState.prevReorderIndex = newIndex
+            slideState.prevReorderY = newReorderY
+            if (!reordering || reducedMotion) {
+                if (!reordering && clampedReorderProgress <= 0f) {
+                    slideState.job?.cancel()
+                    slideState.animOffset = 0f
+                    slideState.prevReorderIndex = null
+                    slideState.prevReorderY = null
+                } else if (reducedMotion) {
+                    slideState.job?.cancel()
+                    slideState.animOffset = 0f
+                }
+            } else if (id == draggingWalletId) {
+                slideState.job?.cancel()
+                slideState.animOffset = 0f
+            } else if (prevIndex != null && prevY != null && prevIndex != newIndex) {
+                slideState.job?.cancel()
+                val startOffset = slideState.animOffset + (prevY - newReorderY)
+                slideState.animOffset = startOffset
+                slideState.job = reorderAnimScope.launch {
+                    Animatable(startOffset).animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(dampingRatio = 0.88f, stiffness = 420f),
+                    ) {
+                        slideState.animOffset = value
+                    }
+                }
+            }
+        }
+
+        val layoutHeight = if (expandOnScroll) {
+            val targetUnfoldedHeight = lerp(
+                unfoldedTotalHeight.toFloat(),
+                contentHeight.toFloat(),
+                clampedReorderProgress,
+            ).roundToInt()
+            maxOf(contentHeight, targetUnfoldedHeight)
+        } else {
+            contentHeight
+        }
         layout(constraints.maxWidth, layoutHeight) {
             for (i in 0 until cardCount) {
-                val z = if (draggingWalletId == orderedWallets[i].id) 100f else i.toFloat()
-                cardPlaceables[i].placeRelative(0, cardYs[i], zIndex = z)
+                val id = orderedWallets[i].id
+                val slideState = reorderSlideStates[id]
+                val z = when {
+                    draggingWalletId == id -> 100f
+                    reordering -> reorderIndexById.getValue(id).toFloat()
+                    else -> i.toFloat()
+                }
+                cardPlaceables[i].placeRelativeWithLayer(0, cardYs[i], zIndex = z) {
+                    translationY = (slideState?.animOffset ?: 0f) * clampedReorderProgress
+                }
             }
             footerPlaceable.placeRelative(0, footerY, zIndex = cardCount.toFloat())
         }
@@ -1142,13 +1262,22 @@ private fun WalletCard(
         animationSpec = if (reducedMotion) snap() else spring(dampingRatio = 0.88f, stiffness = 460f),
         label = "reorderWalletDragScale",
     )
+    val dragReleaseTranslationY by animateFloatAsState(
+        targetValue = if (isDragging) dragTranslationY else 0f,
+        animationSpec = if (isDragging || reducedMotion) {
+            snap()
+        } else {
+            spring(dampingRatio = 0.88f, stiffness = 420f)
+        },
+        label = "reorderWalletDragSettle",
+    )
 
     val cardModifier = if (reorderProgress > 0.01f) {
         modifier
             .fillMaxWidth()
             .matchAppRefreshRate()
             .graphicsLayer {
-                translationY = dragTranslationY
+                translationY = if (isDragging) dragTranslationY else dragReleaseTranslationY
                 val dragScale = dragScaleState.value
                 scaleX = dragScale
                 scaleY = dragScale

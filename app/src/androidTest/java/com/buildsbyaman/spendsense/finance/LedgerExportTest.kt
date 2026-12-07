@@ -77,6 +77,9 @@ class LedgerExportTest {
             refreshRate = "Hz120",
             monthStartDay = 5,
             appLock = true,
+            expandWalletsOnScroll = true,
+            primaryColorArgb = 0xFFC7E4FAL,
+            secondaryColorArgb = 0xFF2563EBL,
             avatarBase64 = "AQIDBA==",
             includesAvatar = true,
             reminder = BackupReminderPreferences(
@@ -109,10 +112,33 @@ class LedgerExportTest {
         assertEquals(0xFFE65A8EL, json.getJSONArray("customCategories").getJSONObject(0).getLong("colorArgb"))
         assertEquals("Pets", json.getJSONObject("categoryOrders").getJSONArray("Expense").getString(0))
         assertEquals("AQIDBA==", json.getJSONObject("preferences").getString("avatarBase64"))
+        assertEquals(true, json.getJSONObject("preferences").getBoolean("expandWalletsOnScroll"))
+        assertEquals(0xFFC7E4FAL, json.getJSONObject("preferences").getLong("primaryColorArgb"))
+        assertEquals(0xFF2563EBL, json.getJSONObject("preferences").getLong("secondaryColorArgb"))
 
         val csv = buildString { original.writeExport(this, request.copy(format = ExportFormat.Csv), zone, preferences = prefs) }
         assertTrue(csv.contains("\"Transaction ID\",\"Wallet ID\",\"Destination Wallet ID\""))
         assertTrue(csv.lineSequence().any { it.endsWith(",\"12\",\"1\",\"2\"") })
         assertTrue(csv.contains("\"#FFE65A8E\""))
+        assertTrue(csv.contains("\"Expand Wallets On Scroll\",\"true\""))
+        assertTrue(csv.contains("\"Primary Color\",\"#FFC7E4FA\""))
+        assertTrue(csv.contains("\"Secondary Color\",\"#FF2563EB\""))
+
+        val defaultPrefs = BackupAppPreferences(
+            expandWalletsOnScroll = false,
+            primaryColorArgb = null,
+            secondaryColorArgb = null,
+            includesThemeColors = true,
+        )
+        val defaultJson = JSONObject(buildString { original.writeExport(this, request, zone, preferences = defaultPrefs) })
+        val defaultPrefsJson = defaultJson.getJSONObject("preferences")
+        assertEquals(false, defaultPrefsJson.getBoolean("expandWalletsOnScroll"))
+        assertTrue(defaultPrefsJson.has("primaryColorArgb") && defaultPrefsJson.isNull("primaryColorArgb"))
+        assertTrue(defaultPrefsJson.has("secondaryColorArgb") && defaultPrefsJson.isNull("secondaryColorArgb"))
+
+        val defaultCsv = buildString { original.writeExport(this, request.copy(format = ExportFormat.Csv), zone, preferences = defaultPrefs) }
+        assertTrue(defaultCsv.contains("\"Expand Wallets On Scroll\",\"false\""))
+        assertTrue(defaultCsv.contains("\"Primary Color\",\"Default\""))
+        assertTrue(defaultCsv.contains("\"Secondary Color\",\"Default\""))
     }
 }

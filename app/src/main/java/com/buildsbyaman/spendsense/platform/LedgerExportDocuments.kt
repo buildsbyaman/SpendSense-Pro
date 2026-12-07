@@ -34,6 +34,10 @@ internal suspend fun exportBackupPreferences(
         refreshRate = settings.refreshRate.name,
         monthStartDay = settings.monthStartDay,
         appLock = settings.appLock,
+        expandWalletsOnScroll = settings.expandWalletsOnScroll,
+        primaryColorArgb = settings.primaryColorArgb,
+        secondaryColorArgb = settings.secondaryColorArgb,
+        includesThemeColors = true,
         avatarBase64 = avatar,
         includesAvatar = includeAvatar && (avatar != null || settings.avatarFile == null),
         reminder = BackupReminderPreferences(

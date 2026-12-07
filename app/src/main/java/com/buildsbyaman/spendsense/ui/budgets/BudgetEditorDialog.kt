@@ -70,7 +70,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
@@ -302,17 +302,17 @@ internal fun BudgetEditorDialogContent(
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = DashboardInk,
                         unfocusedBorderColor = DashboardBorder,
-                        errorBorderColor = DashboardOrange,
+                        errorBorderColor = DashboardDanger,
                         cursorColor = DashboardInk,
                         focusedLabelColor = DashboardInk,
                         unfocusedLabelColor = DashboardMuted,
-                        errorLabelColor = DashboardOrange,
+                        errorLabelColor = DashboardDanger,
                     ),
                 )
                 if (invalidAmount) {
                     Text(
                         "Enter a valid amount greater than zero.",
-                        style = dashboardType(12, color = DashboardOrange),
+                        style = dashboardType(12, color = DashboardDanger),
                     )
                 }
             }
@@ -375,7 +375,7 @@ internal fun BudgetEditorDialogContent(
                 if (invalidDates) {
                     Text(
                         "End date can’t be earlier than the start date.",
-                        style = dashboardType(12, color = DashboardOrange),
+                        style = dashboardType(12, color = DashboardDanger),
                     )
                 }
             }
@@ -515,10 +515,10 @@ internal fun DeleteBudgetDialogContent(
                 Box(
                     Modifier
                         .size(46.dp)
-                        .background(DashboardOrange.copy(alpha = 0.14f), CircleShape),
+                        .background(DashboardDanger.copy(alpha = 0.14f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    HomeIcon(HomeGlyph.Delete, DashboardOrange, Modifier.size(21.dp))
+                    HomeIcon(HomeGlyph.Delete, DashboardDanger, Modifier.size(21.dp))
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
@@ -583,7 +583,7 @@ internal fun DeleteBudgetDialogContent(
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = DashboardOrange,
+                        containerColor = DashboardDanger,
                         contentColor = Color.White,
                     ),
                 ) {

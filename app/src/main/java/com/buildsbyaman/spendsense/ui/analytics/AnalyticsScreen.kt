@@ -1386,6 +1386,7 @@ private fun AnalyticsFlexibleTrendChart(
         val dotRadiusPx = with(density) { 3.5.dp.toPx() }
         val activeDotOuterPx = with(density) { 5.5.dp.toPx() }
         val activeDotInnerPx = with(density) { 2.5.dp.toPx() }
+        val expenseAccent = DashboardOrange
         val columnDp = 54.dp
 
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
@@ -1426,8 +1427,8 @@ private fun AnalyticsFlexibleTrendChart(
                             val fillPath = Path()
                             val expenseFillBrush = Brush.verticalGradient(
                                 colors = listOf(
-                                    DashboardOrange.copy(alpha = 0.12f),
-                                    DashboardOrange.copy(alpha = 0.0f),
+                                    expenseAccent.copy(alpha = 0.12f),
+                                    expenseAccent.copy(alpha = 0.0f),
                                 ),
                                 startY = topPadPx,
                                 endY = size.height,
@@ -1500,8 +1501,8 @@ private fun AnalyticsFlexibleTrendChart(
                                             }
                                             val expenseColor = when {
                                                 point.expense == 0L -> border
-                                                isFocused -> DashboardOrange
-                                                else -> DashboardOrange.copy(alpha = 0.45f)
+                                                isFocused -> expenseAccent
+                                                else -> expenseAccent.copy(alpha = 0.45f)
                                             }
 
                                             val totalPairWidth = barWidthPx * 2f + pairGapPx
@@ -1581,7 +1582,7 @@ private fun AnalyticsFlexibleTrendChart(
 
                                             drawSmoothSeries(
                                                 seriesOffsets { it.expense },
-                                                DashboardOrange,
+                                                expenseAccent,
                                                 expenseFillBrush,
                                             )
                                             drawSmoothSeries(

@@ -13,6 +13,9 @@ internal data class ProfileSettings(
     val monthStartDay: Int = 1,
     val appLock: Boolean = false,
     val avatarFile: String? = null,
+    val expandWalletsOnScroll: Boolean = false,
+    val primaryColorArgb: Long? = null,
+    val secondaryColorArgb: Long? = null,
 )
 
 internal object ProfilePreferences {
@@ -23,6 +26,9 @@ internal object ProfilePreferences {
     private const val KEY_MONTH_START = "month_start"
     private const val KEY_APP_LOCK = "app_lock"
     private const val KEY_AVATAR = "avatar_file"
+    private const val KEY_EXPAND_WALLETS_ON_SCROLL = "expand_wallets_on_scroll"
+    private const val KEY_PRIMARY_COLOR = "primary_color"
+    private const val KEY_SECONDARY_COLOR = "secondary_color"
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -49,6 +55,9 @@ internal object ProfilePreferences {
             monthStartDay = store.getInt(KEY_MONTH_START, 1).coerceIn(1, 31),
             appLock = store.getBoolean(KEY_APP_LOCK, false),
             avatarFile = store.getString(KEY_AVATAR, null),
+            expandWalletsOnScroll = store.getBoolean(KEY_EXPAND_WALLETS_ON_SCROLL, false),
+            primaryColorArgb = store.loadOptionalColorArgb(KEY_PRIMARY_COLOR),
+            secondaryColorArgb = store.loadOptionalColorArgb(KEY_SECONDARY_COLOR),
         )
     }
 
@@ -70,15 +79,29 @@ internal object ProfilePreferences {
         check(editor.commit()) { "Couldn’t save restored profile settings." }
     }
 
+    private fun SharedPreferences.loadOptionalColorArgb(key: String): Long? =
+        if (contains(key)) (getLong(key, 0L) or 0xFF000000L) and 0xFFFFFFFFL else null
+
     private fun SharedPreferences.Editor.putSettings(settings: ProfileSettings) {
         putString(KEY_APPEARANCE, settings.appearance.name)
         putString(KEY_REFRESH_RATE, settings.refreshRate.name)
         putInt(KEY_MONTH_START, settings.monthStartDay)
         putBoolean(KEY_APP_LOCK, settings.appLock)
+        putBoolean(KEY_EXPAND_WALLETS_ON_SCROLL, settings.expandWalletsOnScroll)
         if (settings.avatarFile != null) {
             putString(KEY_AVATAR, settings.avatarFile)
         } else {
             remove(KEY_AVATAR)
+        }
+        if (settings.primaryColorArgb != null) {
+            putLong(KEY_PRIMARY_COLOR, (settings.primaryColorArgb or 0xFF000000L) and 0xFFFFFFFFL)
+        } else {
+            remove(KEY_PRIMARY_COLOR)
+        }
+        if (settings.secondaryColorArgb != null) {
+            putLong(KEY_SECONDARY_COLOR, (settings.secondaryColorArgb or 0xFF000000L) and 0xFFFFFFFFL)
+        } else {
+            remove(KEY_SECONDARY_COLOR)
         }
     }
 

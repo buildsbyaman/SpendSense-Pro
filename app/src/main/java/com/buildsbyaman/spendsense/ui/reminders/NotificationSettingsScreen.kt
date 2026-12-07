@@ -109,7 +109,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
@@ -232,7 +232,7 @@ internal fun NotificationSettingsScreen(
         if (showReminderNotification(context, target, isTest = true)) {
             onTestSent()
         } else {
-            statusMessage = "Allow notifications in Android Settings so SpendSense can show reminders."
+            statusMessage = "Allow notifications in Android Settings so SpendSense Pro can show reminders."
         }
     }
 
@@ -597,8 +597,8 @@ private fun NotificationPermissionBanner(
         modifier = Modifier
             .fillMaxWidth()
             .clip(DashboardCard)
-            .background(DashboardOrange.copy(alpha = 0.10f))
-            .border(1.dp, DashboardOrange.copy(alpha = 0.30f), DashboardCard)
+            .background(DashboardDanger.copy(alpha = 0.10f))
+            .border(1.dp, DashboardDanger.copy(alpha = 0.30f), DashboardCard)
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -606,7 +606,7 @@ private fun NotificationPermissionBanner(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 "Notifications blocked",
-                style = dashboardType(14, medium = true, color = DashboardOrange),
+                style = dashboardType(14, medium = true, color = DashboardDanger),
             )
             Text(
                 "Allow notifications to receive scheduled reminders.",

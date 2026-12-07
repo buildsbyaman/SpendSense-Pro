@@ -35,19 +35,21 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.*
 import com.buildsbyaman.spendsense.R
 import com.buildsbyaman.spendsense.ui.components.rememberReducedMotion
+import com.buildsbyaman.spendsense.ui.theme.LightInk
+import com.buildsbyaman.spendsense.ui.theme.LocalDashboardTheme
 import com.buildsbyaman.spendsense.ui.theme.OnboardingFont
 import com.buildsbyaman.spendsense.ui.theme.OnboardingHeadline
-import com.buildsbyaman.spendsense.ui.theme.OnboardingLavender
 import com.buildsbyaman.spendsense.ui.theme.OnboardingMuted
 import com.buildsbyaman.spendsense.ui.theme.OnboardingPaper
+import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
 import kotlin.math.roundToInt
 
 private val Paper = OnboardingPaper
 private val Muted = OnboardingMuted
-private val Lavender = OnboardingLavender
 private val CardShape = RoundedCornerShape(13.dp)
 private val SliderHandleSize = 52.dp
 
@@ -58,6 +60,7 @@ fun OnboardingScreen(
     modifier: Modifier = Modifier,
     animateEntrance: Boolean = true,
 ) {
+    val theme = LocalDashboardTheme.current
     val reduced = rememberReducedMotion()
     val skipEntrance = reduced || !animateEntrance
     val motion = if (reduced) remember { mutableFloatStateOf(0f) } else
@@ -70,7 +73,7 @@ fun OnboardingScreen(
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = viewport),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp))
-                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFF7F1FB), Lavender))),
+                .background(Brush.verticalGradient(listOf(Color.White, theme.lightHeroSoftTint, theme.lightPrimarySurface))),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Entrance(0, skipEntrance) {
                     Column(Modifier.widthIn(max = 460.dp).fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 56.dp)) {
@@ -116,10 +119,11 @@ fun OnboardingScreen(
 
 @Composable
 private fun WelcomeCard(front: Boolean, motion: State<Float>) {
+    val theme = LocalDashboardTheme.current
     val finish = if (front) {
-        listOf(Color(0xFF46434D), Color(0xFF222126))
+        listOf(Color(0xFF3E424A), Color(0xFF1F2126))
     } else {
-        listOf(Color(0xFF6D607E), Color(0xFF3E344A))
+        listOf(theme.onboardingCardTop, theme.onboardingCardBottom)
     }
     Box(
         Modifier
@@ -162,8 +166,8 @@ private fun WelcomeCard(front: Boolean, motion: State<Float>) {
                         drawLine(contact, Offset(size.width * .68f, y), Offset(size.width, y), stroke)
                     }
                 }
-                Copy(if (front) "•••• 9286" else "•••• 4821", 15, Color(0xFFF5EFF7), FontWeight.Medium)
-                Copy(if (front) "08/32" else "12/29", 10, Color(0xFFCBC3D2), FontWeight.Medium)
+                Copy(if (front) "•••• 9286" else "•••• 4821", 15, Color.White.copy(alpha = 0.94f), FontWeight.Medium)
+                Copy(if (front) "08/32" else "12/29", 10, Color.White.copy(alpha = 0.78f), FontWeight.Medium)
             }
         }
     }
@@ -227,6 +231,8 @@ private fun Advantage(title: String, body: String, offline: Boolean) {
 
 @Composable
 private fun StartSlider(onStart: () -> Unit) {
+    val accent = LocalDashboardTheme.current.secondaryAccent
+    val onAccent = if (accent.luminance() > 0.52f) LightInk else Color.White
     val haptic = LocalHapticFeedback.current
     val start by rememberUpdatedState(onStart)
     var position by remember { mutableFloatStateOf(0f) }
@@ -257,7 +263,15 @@ private fun StartSlider(onStart: () -> Unit) {
             Copy("Let's get started", 16, Color.Black, FontWeight.Bold)
         }
         Box(Modifier.align(AbsoluteAlignment.CenterLeft).absoluteOffset { IntOffset((progress * travel).roundToInt(), 0) }
-            .size(SliderHandleSize).background(Color(0xFFF66D32), CircleShape)
+            .size(SliderHandleSize)
+            .background(accent, CircleShape)
+            .then(
+                if (accent.luminance() > 0.85f) {
+                    Modifier.border(Dp.Hairline, Color.Black.copy(alpha = 0.14f), CircleShape)
+                } else {
+                    Modifier
+                },
+            )
             .pointerInput(travel) {
                 detectHorizontalDragGestures(
                     onDragStart = { position = progress; dragging = true },
@@ -275,9 +289,21 @@ private fun StartSlider(onStart: () -> Unit) {
             Canvas(Modifier.size(22.dp)) {
                 val tip = Offset(size.width * .84f, center.y)
                 val wing = size.width * .28f
-                drawLine(Color.Black, Offset(size.width * .16f, center.y), tip, 2.dp.toPx(), StrokeCap.Round)
-                for (direction in listOf(-1, 1)) drawLine(Color.Black, tip, tip + Offset(-wing, wing * direction), 2.dp.toPx(), StrokeCap.Round)
+                drawLine(onAccent, Offset(size.width * .16f, center.y), tip, 2.dp.toPx(), StrokeCap.Round)
+                for (direction in listOf(-1, 1)) drawLine(onAccent, tip, tip + Offset(-wing, wing * direction), 2.dp.toPx(), StrokeCap.Round)
             }
         }
+    }
+}
+
+@Preview(name = "Onboarding default", showBackground = true, backgroundColor = 0xFFFAF8F5)
+@Composable
+private fun OnboardingScreenPreview() {
+    SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+        OnboardingScreen(
+            onGetStarted = {},
+            onRestore = {},
+            animateEntrance = false,
+        )
     }
 }

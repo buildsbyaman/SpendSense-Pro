@@ -51,6 +51,10 @@ internal data class BackupAppPreferences(
     val refreshRate: String? = null,
     val monthStartDay: Int? = null,
     val appLock: Boolean? = null,
+    val expandWalletsOnScroll: Boolean? = null,
+    val primaryColorArgb: Long? = null,
+    val secondaryColorArgb: Long? = null,
+    val includesThemeColors: Boolean = (primaryColorArgb != null || secondaryColorArgb != null),
     val avatarBase64: String? = null,
     val includesAvatar: Boolean = false,
     val reminder: BackupReminderPreferences? = null,
@@ -88,4 +92,5 @@ internal data class RestoredBackupResult(
     val preferences: BackupAppPreferences? = null,
     val walletNumbers: Map<Long, String> = emptyMap(),
     val isLegacy: Boolean = false,
+    val missingDetails: List<String> = emptyList(),
 )

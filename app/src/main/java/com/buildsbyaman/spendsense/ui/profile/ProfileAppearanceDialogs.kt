@@ -98,7 +98,7 @@ private fun AppearanceDialogContent(
                         style = dashboardType(22, medium = true)
                     )
                     Text(
-                        "Choose how SpendSense looks",
+                        "Choose how SpendSense Pro looks",
                         style = dashboardType(13, color = DashboardMuted)
                     )
                 }
@@ -357,7 +357,7 @@ private fun RefreshRateDialogContent(
                     !capability.supports90Hz ->
                         "This display currently reports ${capability.maxSupportedHz} Hz. High refresh targets activate on 90/120 Hz panels."
                     draft == DisplayRefreshRateMode.Hz90 && !capability.supportedRatesHz.contains(90) && capability.supports120Hz ->
-                        "Panel switches between 60 & 120 Hz; SpendSense prioritizes smooth high-refresh animations."
+                        "Panel switches between 60 & 120 Hz; SpendSense Pro prioritizes smooth high-refresh animations."
                     else ->
                         "Targets ${draft.shortBadge} for transitions, lists, charts, and navigation gestures."
                 }

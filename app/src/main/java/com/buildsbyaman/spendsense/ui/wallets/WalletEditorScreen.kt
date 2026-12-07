@@ -108,7 +108,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
 import kotlinx.coroutines.CancellationException
@@ -655,7 +655,7 @@ private fun WalletField(
             focusedLabelColor = DashboardInk,
             unfocusedLabelColor = DashboardMuted,
             errorLabelColor = DashboardInk,
-            errorBorderColor = DashboardOrange,
+            errorBorderColor = DashboardDanger,
             errorCursorColor = DashboardInk
         )
     )

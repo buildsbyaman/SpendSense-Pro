@@ -34,9 +34,9 @@ import com.buildsbyaman.spendsense.ui.components.HomeIcon
 import com.buildsbyaman.spendsense.ui.theme.DashboardBorder
 import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
@@ -76,7 +76,7 @@ internal fun AppLockScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "SpendSense is locked",
+                    "SpendSense Pro is locked",
                     modifier = Modifier.semantics { heading() },
                     style = dashboardType(24, medium = true),
                     textAlign = TextAlign.Center,
@@ -93,13 +93,13 @@ internal fun AppLockScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(DashboardCard)
-                        .background(DashboardOrange.copy(alpha = 0.12f))
+                        .background(DashboardDanger.copy(alpha = 0.12f))
                         .padding(horizontal = 16.dp, vertical = 12.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         errorMessage,
-                        style = dashboardType(13, medium = true, color = DashboardOrange),
+                        style = dashboardType(13, medium = true, color = DashboardDanger),
                         textAlign = TextAlign.Center,
                     )
                 }

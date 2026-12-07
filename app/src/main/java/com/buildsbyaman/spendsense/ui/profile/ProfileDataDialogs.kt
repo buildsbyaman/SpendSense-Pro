@@ -30,9 +30,9 @@ import com.buildsbyaman.spendsense.ui.components.HomeIcon
 import com.buildsbyaman.spendsense.ui.components.SpendSenseDialog
 import com.buildsbyaman.spendsense.ui.theme.DashboardBorder
 import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
+import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
-import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
@@ -82,10 +82,10 @@ private fun DeleteAllDataDialogContent(
                 Box(
                     Modifier
                         .size(46.dp)
-                        .background(DashboardOrange.copy(alpha = 0.14f), CircleShape),
+                        .background(DashboardDanger.copy(alpha = 0.14f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    HomeIcon(HomeGlyph.Delete, DashboardOrange, Modifier.size(21.dp))
+                    HomeIcon(HomeGlyph.Delete, DashboardDanger, Modifier.size(21.dp))
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
@@ -135,9 +135,9 @@ private fun DeleteAllDataDialogContent(
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = DashboardOrange,
+                        containerColor = DashboardDanger,
                         contentColor = Color.White,
-                        disabledContainerColor = DashboardOrange.copy(alpha = 0.5f),
+                        disabledContainerColor = DashboardDanger.copy(alpha = 0.5f),
                         disabledContentColor = Color.White,
                     ),
                 ) {

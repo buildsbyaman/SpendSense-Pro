@@ -6,7 +6,7 @@
     android:viewportHeight="780">
     <group android:translateX="-362" android:translateY="-176">
         <path
-            android:fillColor="#8844F3"
+            android:fillColor="#2563EB"
             android:pathData="M741,402 L671,383 Q659,379 651,387 Q643,394 645,406 L659,458 L710,472 Z
                 M762,402 L831,383 Q843,380 852,387 L907,442 L794,472 Z
                 M862,476 L912,462 Q925,459 933,468 Q941,477 938,488 L918,558 L848,526 Z

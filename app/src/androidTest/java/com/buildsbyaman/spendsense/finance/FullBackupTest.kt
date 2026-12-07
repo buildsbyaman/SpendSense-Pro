@@ -76,6 +76,9 @@ class FullBackupTest {
         refreshRate = "Hz120",
         monthStartDay = 17,
         appLock = true,
+        expandWalletsOnScroll = true,
+        primaryColorArgb = 0xFFBEDCF5L,
+        secondaryColorArgb = 0xFFE67E22L,
         avatarBase64 = Base64.getEncoder().encodeToString(createAvatar()),
         includesAvatar = true,
         reminder = BackupReminderPreferences(
@@ -257,6 +260,7 @@ class FullBackupTest {
                 put("refreshRate", "Hz120")
                 put("monthStartDay", 17)
                 put("appLock", true)
+                put("expandWalletsOnScroll", true)
                 put("reminder", org.json.JSONObject().apply {
                     put("enabled", true)
                     put("hour", 7)
@@ -281,6 +285,7 @@ class FullBackupTest {
                 val settings = com.buildsbyaman.spendsense.preferences.ProfilePreferences.loadSettings(isolatedPreferences)
                 assertEquals(17, settings.monthStartDay)
                 assertEquals(true, settings.appLock)
+                assertEquals(true, settings.expandWalletsOnScroll)
                 assertEquals("Dark", settings.appearance.name)
                 assertEquals("Hz120", settings.refreshRate.name)
                 val reminder = com.buildsbyaman.spendsense.notifications.ReminderPreferences.load(isolatedPreferences)
@@ -404,6 +409,9 @@ class FullBackupTest {
                 assertEquals(preferences.refreshRate, appliedProfile.refreshRate.name)
                 assertEquals(preferences.monthStartDay, appliedProfile.monthStartDay)
                 assertEquals(preferences.appLock, appliedProfile.appLock)
+                assertEquals(preferences.expandWalletsOnScroll, appliedProfile.expandWalletsOnScroll)
+                assertEquals(preferences.primaryColorArgb, appliedProfile.primaryColorArgb)
+                assertEquals(preferences.secondaryColorArgb, appliedProfile.secondaryColorArgb)
                 assertArrayEquals(
                     Base64.getDecoder().decode(checkNotNull(preferences.avatarBase64)),
                     File(context.filesDir, appliedAvatar).readBytes(),
@@ -468,6 +476,14 @@ class FullBackupTest {
             getJSONObject("preferences").put("appLock", "invalid")
         }
         assertThrows(IllegalArgumentException::class.java) { readLedgerBackupInternal(invalidLock) }
+        val invalidExpand = ledger.backupJson(preferences).apply {
+            getJSONObject("preferences").put("expandWalletsOnScroll", "invalid")
+        }
+        assertThrows(IllegalArgumentException::class.java) { readLedgerBackupInternal(invalidExpand) }
+        val invalidPrimaryColor = ledger.backupJson(preferences).apply {
+            getJSONObject("preferences").put("primaryColorArgb", "not-a-color")
+        }
+        assertThrows(IllegalArgumentException::class.java) { readLedgerBackupInternal(invalidPrimaryColor) }
         val invalidStart = ledger.backupJson(preferences).apply {
             getJSONObject("preferences").put("monthStartDay", 32)
         }
@@ -509,7 +525,7 @@ class FullBackupTest {
     private fun encryptedEnvelope(file: String) = (FullBackup.envelope(file) as BackupEnvelope.Encrypted).json
 
     @Test
-    fun legacyLedgerBackupPreservesRelationshipsAndRejectsReportExports() {
+    fun legacyLedgerBackupPreservesRelationshipsAndRejectsCsvExports() {
         val envelope = FullBackup.envelope(ledger.toBackup()) as BackupEnvelope.LegacyUnencrypted
         val restored = FullBackup.readLegacy(envelope.json)
         assertEquals(true, restored.isLegacy)
@@ -520,13 +536,191 @@ class FullBackupTest {
 
         val request = ExportRequest(includeTransactions = true, includeWallets = true)
         val csv = buildString { ledger.writeExport(this, request) }
-        val jsonExport = buildString { ledger.writeExport(this, request.copy(format = ExportFormat.Json)) }
+        assertThrows(IllegalArgumentException::class.java) { FullBackup.envelope(csv) }
+        assertFalse(csv.contains(cardNumber))
+        assertFalse(csv.contains(bankNumber))
+    }
 
-        for (file in listOf(csv, jsonExport)) {
-            assertThrows(IllegalArgumentException::class.java) { FullBackup.envelope(file) }
-            assertFalse(file.contains(cardNumber))
-            assertFalse(file.contains(bankNumber))
+    @Test
+    fun exportedJsonRestoresAllIncludedDataAndReportsMissingWalletNumbers() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val id = UUID.randomUUID()
+        val dbName = "export-restore-full-$id.db"
+        val isolated = object : android.content.ContextWrapper(context) {
+            override fun getApplicationContext(): android.content.Context = this
+            override fun getSharedPreferences(name: String, mode: Int): android.content.SharedPreferences =
+                super.getSharedPreferences("$name-$id", mode)
+            override fun getSystemService(name: String): Any? =
+                if (name == android.content.Context.ALARM_SERVICE) null else super.getSystemService(name)
         }
+        var avatarFile: String? = null
+        try {
+            val request = ExportRequest(
+                format = ExportFormat.Json,
+                includeTransactions = true,
+                includeWallets = true,
+                includeCategoriesAndPlans = true,
+                includePreferences = true,
+                includeSummary = true,
+            )
+            val jsonText = buildString { ledger.writeExport(this, request, preferences = preferences) }
+            assertFalse(jsonText.contains(cardNumber))
+            assertFalse(jsonText.contains(bankNumber))
+
+            val envelope = FullBackup.envelope(jsonText) as BackupEnvelope.JsonExport
+            val restored = FullBackup.readExport(envelope.json)
+            val expectedWallets = calculateBalances(ledger.wallets, ledger.transactions)
+            assertEquals("exported JSON", restored.sourceLabel)
+            assertEquals(expectedWallets.map(Wallet::id), restored.ledger.wallets.map(Wallet::id))
+            assertEquals(expectedWallets.map(Wallet::balance), restored.ledger.wallets.map(Wallet::balance))
+            assertEquals(ledger.transactions.toSet(), restored.ledger.transactions.toSet())
+            assertEquals(ledger.customCategories, restored.ledger.customCategories)
+            assertEquals(ledger.hiddenCategories, restored.ledger.hiddenCategories)
+            assertEquals(ledger.categoryOrders, restored.ledger.categoryOrders)
+            assertEquals(ledger.budgets, restored.ledger.budgets)
+            assertEquals(ledger.subscriptions, restored.ledger.subscriptions)
+            assertEquals(preferences, restored.preferences)
+            assertEquals(
+                listOf("Full bank account and card numbers (only last 4 digits are preserved)"),
+                restored.missingDetails,
+            )
+
+            LedgerStore(context, dbName).use { store ->
+                applyRestoredBackup(
+                    context = isolated,
+                    store = store,
+                    restoredResult = restored,
+                    profileName = "SpendSense",
+                    profileSettings = ProfilePreferences.loadSettings(isolated),
+                    isWelcomeRestore = true,
+                    onLedgerUpdated = {},
+                    onRename = {},
+                    onRestoredProfileSettingsChange = {},
+                    onReminderSettingsUpdated = {},
+                )
+                val appliedSettings = ProfilePreferences.loadSettings(isolated)
+                avatarFile = appliedSettings.avatarFile
+                assertEquals(preferences.profileName, ProfilePreferences.loadName(isolated))
+                assertEquals(true, appliedSettings.expandWalletsOnScroll)
+                assertEquals(0xFFBEDCF5L, appliedSettings.primaryColorArgb)
+                assertEquals(0xFFE67E22L, appliedSettings.secondaryColorArgb)
+                assertEquals(expectedWallets, store.load().wallets)
+
+                // Restoring a Default-theme + scroll-off backup (both full and JSON export) resets theme & scroll.
+                val defaultPrefs = BackupAppPreferences(
+                    profileName = "Default User",
+                    appearance = "Light",
+                    refreshRate = "Hz90",
+                    monthStartDay = 1,
+                    appLock = false,
+                    expandWalletsOnScroll = false,
+                    primaryColorArgb = null,
+                    secondaryColorArgb = null,
+                    includesThemeColors = true,
+                    includesAvatar = true,
+                    reminder = preferences.reminder,
+                )
+                val defaultJsonText = buildString { ledger.writeExport(this, request, preferences = defaultPrefs) }
+                val defaultJsonObj = org.json.JSONObject(defaultJsonText).getJSONObject("preferences")
+                assertEquals(true, defaultJsonObj.has("primaryColorArgb"))
+                assertEquals(true, defaultJsonObj.has("secondaryColorArgb"))
+                assertEquals(false, defaultJsonObj.getBoolean("expandWalletsOnScroll"))
+
+                val defaultJsonRestored = FullBackup.readExport(
+                    (FullBackup.envelope(defaultJsonText) as BackupEnvelope.JsonExport).json,
+                )
+                assertEquals(true, defaultJsonRestored.preferences?.includesThemeColors)
+                assertEquals(null, defaultJsonRestored.preferences?.primaryColorArgb)
+                assertEquals(null, defaultJsonRestored.preferences?.secondaryColorArgb)
+                assertEquals(false, defaultJsonRestored.preferences?.expandWalletsOnScroll)
+                assertEquals(
+                    listOf("Full bank account and card numbers (only last 4 digits are preserved)"),
+                    defaultJsonRestored.missingDetails,
+                )
+
+                val defaultFullEncrypted = FullBackup.write(ledger, defaultPrefs, numbers, password)
+                val defaultFullRestored = FullBackup.read(encryptedEnvelope(defaultFullEncrypted), password)
+                applyRestoredBackup(
+                    context = isolated,
+                    store = store,
+                    restoredResult = defaultFullRestored,
+                    profileName = "SpendSense",
+                    profileSettings = ProfilePreferences.loadSettings(isolated),
+                    isWelcomeRestore = false,
+                    onLedgerUpdated = {},
+                    onRename = {},
+                    onRestoredProfileSettingsChange = {},
+                    onReminderSettingsUpdated = {},
+                )
+                val resetSettings = ProfilePreferences.loadSettings(isolated)
+                assertEquals(false, resetSettings.expandWalletsOnScroll)
+                assertEquals(null, resetSettings.primaryColorArgb)
+                assertEquals(null, resetSettings.secondaryColorArgb)
+            }
+        } finally {
+            deleteProfileAvatar(context, avatarFile)
+            context.deleteDatabase(dbName)
+            context.deleteSharedPreferences("profile-$id")
+            context.deleteSharedPreferences("reminders-$id")
+            context.deleteSharedPreferences("debug_demo_data-$id")
+        }
+    }
+
+    @Test
+    fun partialAndBlankExportedJsonOmitsBlankFieldsAndReportsWhatIsMissing() {
+        val partialRequest = ExportRequest(
+            format = ExportFormat.Json,
+            includeTransactions = true,
+            includeWallets = false,
+            includeCategoriesAndPlans = false,
+            includePreferences = true,
+            columns = setOf(ExportColumn.Amount, ExportColumn.Wallet, ExportColumn.Destination),
+            startDate = LocalDate.parse("2026-08-01"),
+        )
+        val raw = org.json.JSONObject(
+            buildString {
+                ledger.writeExport(
+                    this,
+                    partialRequest,
+                    preferences = BackupAppPreferences(
+                        profileName = "",
+                        appearance = "",
+                        refreshRate = null,
+                        monthStartDay = 5,
+                        expandWalletsOnScroll = true,
+                        includesAvatar = false,
+                    ),
+                )
+            },
+        )
+        val txs = raw.getJSONArray("transactions")
+        txs.getJSONObject(0).put("title", "")
+        txs.getJSONObject(0).put("category", "")
+        txs.getJSONObject(0).put("type", "")
+        txs.getJSONObject(1).remove("amount")
+        txs.getJSONObject(1).remove("amountMinor")
+        raw.getJSONObject("preferences").put("profileName", "")
+        raw.getJSONObject("preferences").put("appearance", "")
+
+        val envelope = FullBackup.envelope(raw.toString()) as BackupEnvelope.JsonExport
+        val restored = FullBackup.readExport(envelope.json)
+
+        assertEquals(1, restored.ledger.transactions.size)
+        assertEquals(TransactionType.Transfer, restored.ledger.transactions.single().type)
+        assertEquals(2, restored.ledger.wallets.size)
+        assertEquals(true, restored.preferences?.expandWalletsOnScroll)
+        assertEquals(null, restored.preferences?.profileName)
+        assertEquals(null, restored.preferences?.appearance)
+        assertEquals(true, restored.missingDetails.any { it.contains("Full bank account and card numbers") })
+        assertEquals(true, restored.missingDetails.any { it.contains("Wallets (not included; placeholder wallets created") })
+        assertEquals(true, restored.missingDetails.any { it.contains("Transaction titles (defaulted where blank)") })
+        assertEquals(true, restored.missingDetails.any { it.contains("Transaction types (defaulted where blank)") })
+        assertEquals(true, restored.missingDetails.any { it.contains("Transaction categories (defaulted where blank)") })
+        assertEquals(true, restored.missingDetails.any { it.contains("Transaction dates (defaulted to export time where blank)") })
+        assertEquals(true, restored.missingDetails.any { it.contains("1 transaction skipped (missing or zero amount)") })
+        assertEquals(true, restored.missingDetails.any { it.contains("Custom categories, category order, budgets, and subscriptions") })
+        assertEquals(true, restored.missingDetails.any { it.contains("Omitted preferences: profile name, appearance, refresh rate, app lock setting, profile photo, reminder settings, theme colors") })
+        assertEquals(true, restored.missingDetails.any { it.contains("export filters") })
     }
 
     @Test

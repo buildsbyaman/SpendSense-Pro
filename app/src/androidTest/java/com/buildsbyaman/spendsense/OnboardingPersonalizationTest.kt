@@ -1,5 +1,6 @@
 package com.buildsbyaman.spendsense
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -8,15 +9,24 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.buildsbyaman.spendsense.finance.LedgerStore
+import com.buildsbyaman.spendsense.platform.LocalDisplayRefreshRateMode
+import com.buildsbyaman.spendsense.preferences.ProfileSettings
+import com.buildsbyaman.spendsense.ui.components.AppPredictiveBackHost
 import com.buildsbyaman.spendsense.ui.onboarding.OnboardingFlow
+import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
+import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -54,7 +64,7 @@ class OnboardingPersonalizationTest {
         compose.onNodeWithText("Let's make it yours.").assertIsDisplayed()
         compose.onNodeWithText("Give your private finance space a personal touch.").assertIsDisplayed()
         compose.onNodeWithText("What should we call you?").assertIsDisplayed()
-        compose.onNodeWithText("Used to personalize SpendSense.").assertIsDisplayed()
+        compose.onNodeWithText("Used to personalize SpendSense Pro.").assertIsDisplayed()
         compose.onNodeWithContentDescription("Step 2 of 2").assertIsDisplayed()
         compose.onNodeWithText("Your home screen").assertDoesNotExist()
         compose.onNodeWithText("Hello, there").assertDoesNotExist()
@@ -81,4 +91,253 @@ class OnboardingPersonalizationTest {
         compose.onNodeWithText("Continue").assertIsEnabled().performClick()
         assertEquals("Aman", savedName)
     }
+
+    @Test
+    fun cancellingWelcomeRestoreThenCompletingOnboardingOpensHomeInsteadOfRestore() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "onboarding-restore-test-${UUID.randomUUID()}.db"
+        val store = LedgerStore(context, databaseName)
+        try {
+            compose.setContent {
+                var profileName by remember { mutableStateOf<String?>(null) }
+                var welcomeRestore by remember { mutableStateOf(false) }
+                var showProfileSetup by remember { mutableStateOf(false) }
+                var settings by remember { mutableStateOf(ProfileSettings()) }
+
+                AppPredictiveBackHost {
+                    SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                        CompositionLocalProvider(
+                            LocalDashboardDark provides false,
+                            LocalDisplayRefreshRateMode provides settings.refreshRate,
+                        ) {
+                            SpendSenseRootHost(
+                                ledgerStore = store,
+                                profileName = profileName,
+                                profileSettings = settings,
+                                welcomeRestore = welcomeRestore,
+                                showProfileSetup = showProfileSetup,
+                                locked = false,
+                                lockBusy = false,
+                                lockError = null,
+                                pendingEntry = null,
+                                onUnlock = {},
+                                onRename = {
+                                    profileName = it
+                                    welcomeRestore = false
+                                },
+                                onStartWelcomeRestore = { welcomeRestore = true },
+                                onCancelWelcomeRestore = { welcomeRestore = false },
+                                onProfileSettingsChange = { next ->
+                                    settings = next
+                                    true
+                                },
+                                onRestoredProfileSettingsChange = { restored -> settings = restored },
+                                onAuthenticateAppLock = { _, done -> done(true, null) },
+                                onEntryHandled = {},
+                                onAllDataDeleted = {
+                                    profileName = null
+                                    welcomeRestore = false
+                                    showProfileSetup = false
+                                    settings = ProfileSettings()
+                                },
+                                onGetStarted = { showProfileSetup = true },
+                                onBackFromPersonalization = { showProfileSetup = false },
+                                onCompletePersonalization = { newName, avatarFile ->
+                                    settings = settings.copy(avatarFile = avatarFile ?: settings.avatarFile)
+                                    profileName = newName
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            compose.onNodeWithText("Let's get started").assertIsDisplayed()
+            compose.onNodeWithText("Already have a backup?", substring = true).performClick()
+
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Restore from backup").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Restore from backup").assertIsDisplayed()
+
+            compose.onNodeWithContentDescription("Back").performClick()
+            compose.waitForIdle()
+            compose.onNodeWithText("Let's get started").assertIsDisplayed()
+
+            compose.onNodeWithText("Let's get started").performClick()
+            compose.waitForIdle()
+            compose.onNode(hasSetTextAction()).performTextInput("Aman")
+            compose.onNodeWithText("Continue").assertIsEnabled().performClick()
+
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Hello, Aman").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Hello, Aman").assertIsDisplayed()
+            compose.onNodeWithText("Total balance").assertIsDisplayed()
+            compose.onNodeWithText("Restore from backup").assertDoesNotExist()
+            compose.onNodeWithText("Choose backup").assertDoesNotExist()
+        } finally {
+            compose.waitForIdle()
+            store.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
+    fun cancellingWelcomeRestoreViaSystemBackAndUnlockingPreservesHome() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "onboarding-restore-back-test-${UUID.randomUUID()}.db"
+        val store = LedgerStore(context, databaseName)
+        var setLocked: (Boolean) -> Unit = {}
+        try {
+            compose.setContent {
+                var profileName by remember { mutableStateOf<String?>(null) }
+                var welcomeRestore by remember { mutableStateOf(false) }
+                var showProfileSetup by remember { mutableStateOf(false) }
+                var locked by remember { mutableStateOf(false) }
+                var settings by remember { mutableStateOf(ProfileSettings()) }
+                setLocked = { locked = it }
+
+                AppPredictiveBackHost {
+                    SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                        CompositionLocalProvider(
+                            LocalDashboardDark provides false,
+                            LocalDisplayRefreshRateMode provides settings.refreshRate,
+                        ) {
+                            SpendSenseRootHost(
+                                ledgerStore = store,
+                                profileName = profileName,
+                                profileSettings = settings,
+                                welcomeRestore = welcomeRestore,
+                                showProfileSetup = showProfileSetup,
+                                locked = locked,
+                                lockBusy = false,
+                                lockError = null,
+                                pendingEntry = null,
+                                onUnlock = { locked = false },
+                                onRename = {
+                                    profileName = it
+                                    welcomeRestore = false
+                                },
+                                onStartWelcomeRestore = { welcomeRestore = true },
+                                onCancelWelcomeRestore = { welcomeRestore = false },
+                                onProfileSettingsChange = { next ->
+                                    settings = next
+                                    true
+                                },
+                                onRestoredProfileSettingsChange = { restored -> settings = restored },
+                                onAuthenticateAppLock = { _, done -> done(true, null) },
+                                onEntryHandled = {},
+                                onAllDataDeleted = {
+                                    profileName = null
+                                    welcomeRestore = false
+                                    showProfileSetup = false
+                                    locked = false
+                                    settings = ProfileSettings()
+                                },
+                                onGetStarted = { showProfileSetup = true },
+                                onBackFromPersonalization = { showProfileSetup = false },
+                                onCompletePersonalization = { newName, avatarFile ->
+                                    settings = settings.copy(avatarFile = avatarFile ?: settings.avatarFile)
+                                    profileName = newName
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+
+            compose.onNodeWithText("Already have a backup?", substring = true).performClick()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Restore from backup").fetchSemanticsNodes().isNotEmpty()
+            }
+
+            androidx.test.espresso.Espresso.pressBack()
+            compose.waitForIdle()
+            compose.onNodeWithText("Let's get started").assertIsDisplayed().performClick()
+            compose.waitForIdle()
+            compose.onNode(hasSetTextAction()).performTextInput("Aman")
+            compose.onNodeWithText("Continue").assertIsEnabled().performClick()
+
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Hello, Aman").fetchSemanticsNodes().isNotEmpty()
+            }
+
+            compose.runOnUiThread { setLocked(true) }
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Unlock").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Unlock").performClick()
+
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Hello, Aman").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Total balance").assertIsDisplayed()
+            compose.onNodeWithText("Restore from backup").assertDoesNotExist()
+        } finally {
+            compose.waitForIdle()
+            store.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test
+    fun onboardingAndPersonalizationRespectThemeColors() {
+        val sagePrimary = 0xFFC8E3D0L
+        val emeraldSecondary = 0xFF059669L
+
+        compose.setContent {
+            var showPersonalization by remember { mutableStateOf(false) }
+            SpendsenseTheme(
+                darkTheme = false,
+                dynamicColor = false,
+                primaryColorArgb = sagePrimary,
+                secondaryColorArgb = emeraldSecondary,
+            ) {
+                OnboardingFlow(
+                    showPersonalization = showPersonalization,
+                    onGetStarted = { showPersonalization = true },
+                    onBackFromPersonalization = { showPersonalization = false },
+                    onCompletePersonalization = { _, _ -> },
+                    onRestore = {},
+                )
+            }
+        }
+
+        compose.waitForIdle()
+        val sliderImage = compose.onNodeWithText("Let's get started").captureToImage()
+        val sliderPixels = IntArray(sliderImage.width * sliderImage.height)
+        sliderImage.readPixels(sliderPixels)
+        val hasEmeraldSliderHandle = sliderPixels.any { argb ->
+            val r = (argb ushr 16) and 0xFF
+            val g = (argb ushr 8) and 0xFF
+            val b = argb and 0xFF
+            r < 30 && g in 130..170 && b in 85..125
+        }
+        val hasLegacyOrange = sliderPixels.any { argb ->
+            val r = (argb ushr 16) and 0xFF
+            val g = (argb ushr 8) and 0xFF
+            val b = argb and 0xFF
+            r > 230 && g in 95..125 && b < 70
+        }
+        org.junit.Assert.assertTrue("Expected custom secondary accent in StartSlider handle", hasEmeraldSliderHandle)
+        assertFalse("Unexpected legacy orange color in StartSlider handle", hasLegacyOrange)
+
+        compose.onNodeWithText("Let's get started").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).performTextInput("Aman")
+        compose.waitForIdle()
+
+        val continueImage = compose.onNodeWithText("Continue").captureToImage()
+        val continuePixels = IntArray(continueImage.width * continueImage.height)
+        continueImage.readPixels(continuePixels)
+        val hasEmeraldContinueButton = continuePixels.any { argb ->
+            val r = (argb ushr 16) and 0xFF
+            val g = (argb ushr 8) and 0xFF
+            val b = argb and 0xFF
+            r < 30 && g in 130..170 && b in 85..125
+        }
+        org.junit.Assert.assertTrue("Expected custom secondary accent in Continue button", hasEmeraldContinueButton)
+    }
 }
+
