@@ -26,8 +26,8 @@ android {
         applicationId = "com.buildsbyaman.spendsense"
         minSdk = 29
         targetSdk = 37
-        versionCode = 10
-        versionName = "2.0.0"
+        versionCode = 11
+        versionName = "2.0.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -45,6 +45,10 @@ android {
 
     buildTypes {
         release {
+            optimization {
+                enable = true
+            }
+            proguardFiles("proguard-rules.pro")
             if (hasCompleteReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
