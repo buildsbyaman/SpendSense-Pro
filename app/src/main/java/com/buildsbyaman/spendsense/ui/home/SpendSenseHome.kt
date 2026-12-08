@@ -146,6 +146,8 @@ internal fun SpendSenseHome(
     var loadError by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     var screen by rememberSaveable { mutableStateOf(HomeDestination.Home) }
+    val homeContentState = rememberSaveableStateHolder()
+    var profileVisitId by rememberSaveable { mutableIntStateOf(0) }
     var homeTab by rememberSaveable { mutableStateOf(HomeSectionTab.Analytics) }
     var editor by rememberSaveable { mutableStateOf<Editor?>(null) }
     var profileRoute by rememberSaveable {
@@ -224,6 +226,10 @@ internal fun SpendSenseHome(
     }
 
     fun open(destination: HomeDestination) {
+        if (destination == HomeDestination.Profile && screen != HomeDestination.Profile) {
+            homeContentState.removeState("dest-${HomeDestination.Profile.name}-$profileVisitId")
+            profileVisitId++
+        }
         historyCategory = null
         historyType = null
         historyMonthYear = null
@@ -285,14 +291,9 @@ internal fun SpendSenseHome(
 
     LaunchedEffect(activeGuideStep) {
         val step = activeGuideStep ?: return@LaunchedEffect
-        historyCategory = null
-        historyType = null
-        historyMonthYear = null
-        historyMonthValue = null
-        historyAllTime = false
         editor = null
         profileRoute = null
-        screen = step.destination
+        open(step.destination)
         step.homeTab?.let { homeTab = it }
     }
 
@@ -357,7 +358,6 @@ internal fun SpendSenseHome(
         }
     }
 
-    val homeContentState = rememberSaveableStateHolder()
     val showFloatingNav = screen in PrimaryDestinations && !filteredHistory
     val backdropLayer = rememberGraphicsLayer()
     val navBarBottomInset = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
@@ -711,6 +711,8 @@ internal fun SpendSenseHome(
                             val saveableKey = when {
                                 targetKey.filteredHistory ->
                                     "filtered-History-${historyType?.name}-$historyCategory"
+                                targetKey.destination == HomeDestination.Profile ->
+                                    "dest-${targetKey.destination.name}-$profileVisitId"
                                 else -> "dest-${targetKey.destination.name}"
                             }
                             CompositionLocalProvider(LocalFloatingNavClearance provides screenClearance) {

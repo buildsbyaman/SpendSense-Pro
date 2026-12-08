@@ -2,6 +2,7 @@ package com.buildsbyaman.spendsense
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -39,8 +41,10 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.buildsbyaman.spendsense.demo.DemoDataSupport
 import com.buildsbyaman.spendsense.finance.Ledger
+import com.buildsbyaman.spendsense.finance.LedgerStore
 import com.buildsbyaman.spendsense.finance.Transaction
 import com.buildsbyaman.spendsense.finance.RestoredBackupResult
 import com.buildsbyaman.spendsense.finance.TransactionType
@@ -48,19 +52,23 @@ import com.buildsbyaman.spendsense.finance.Wallet
 import com.buildsbyaman.spendsense.finance.WalletType
 import com.buildsbyaman.spendsense.notifications.ReminderSettings
 import com.buildsbyaman.spendsense.platform.DisplayRefreshRateMode
+import com.buildsbyaman.spendsense.platform.LocalDisplayRefreshRateMode
 import com.buildsbyaman.spendsense.preferences.ProfileSettings
 import com.buildsbyaman.spendsense.ui.backup.ExportScreen
 import com.buildsbyaman.spendsense.ui.backup.PendingRestorePreview
 import com.buildsbyaman.spendsense.ui.backup.RestoreConfirmDialogContent
+import com.buildsbyaman.spendsense.ui.components.AppPredictiveBackHost
 import com.buildsbyaman.spendsense.ui.components.TopSuccessToastHost
 import com.buildsbyaman.spendsense.ui.components.TopSuccessToastTag
 import com.buildsbyaman.spendsense.ui.components.TopToastMessage
 import com.buildsbyaman.spendsense.ui.home.Dashboard
 import com.buildsbyaman.spendsense.ui.home.HomeSectionTab
+import com.buildsbyaman.spendsense.ui.home.SpendSenseHome
 import androidx.compose.ui.test.performTextReplacement
 import com.buildsbyaman.spendsense.ui.profile.ProfileScreen
 import com.buildsbyaman.spendsense.ui.profile.ThemeColorsScreen
 import com.buildsbyaman.spendsense.ui.reminders.NotificationSettingsScreen
+import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
 import com.buildsbyaman.spendsense.ui.transactions.HistoryScreen
 import com.buildsbyaman.spendsense.ui.wallets.WalletsScreen
@@ -68,6 +76,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -1147,6 +1156,71 @@ class HomeDashboardTest {
         compose.waitForIdle()
         compose.onNodeWithText("Predefined · Default").assertIsDisplayed()
         compose.onNodeWithText("Apply colors").assertIsNotEnabled()
+    }
+
+    @Test
+    fun profileScreenResetsScrollToTopWhenClosedAndReopened() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "profile-scroll-reset-test-${UUID.randomUUID()}.db"
+        val store = LedgerStore(context, databaseName)
+
+        try {
+            compose.setContent {
+                var settings by remember { mutableStateOf(ProfileSettings()) }
+                AppPredictiveBackHost {
+                    SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                        CompositionLocalProvider(
+                            LocalDashboardDark provides false,
+                            LocalDisplayRefreshRateMode provides settings.refreshRate,
+                        ) {
+                            SpendSenseHome(
+                                store = store,
+                                profileName = "Aman",
+                                profileSettings = settings,
+                                onRename = {},
+                                onProfileSettingsChange = {
+                                    settings = it
+                                    true
+                                },
+                                onRestoredProfileSettingsChange = { settings = it },
+                                showNewUserGuide = false,
+                            )
+                        }
+                    }
+                }
+            }
+
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Hello, Aman").fetchSemanticsNodes().isNotEmpty()
+            }
+
+            compose.onNodeWithContentDescription("Open profile").performClick()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Profile.").fetchSemanticsNodes().isNotEmpty() &&
+                    compose.onAllNodesWithText("Your personal space").fetchSemanticsNodes().isNotEmpty()
+            }
+            val initialTopBounds = compose.onNodeWithText("Your personal space").getUnclippedBoundsInRoot()
+
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Delete all data"))
+            compose.onNodeWithText("Delete all data").assertIsDisplayed()
+
+            compose.onNodeWithContentDescription("Back").performClick()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Hello, Aman").fetchSemanticsNodes().isNotEmpty()
+            }
+
+            compose.onNodeWithContentDescription("Open profile").performClick()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Profile.").fetchSemanticsNodes().isNotEmpty() &&
+                    compose.onAllNodesWithText("Your personal space").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Your personal space").assertIsDisplayed()
+            assertEquals(initialTopBounds, compose.onNodeWithText("Your personal space").getUnclippedBoundsInRoot())
+        } finally {
+            compose.waitForIdle()
+            store.close()
+            context.deleteDatabase(databaseName)
+        }
     }
 
     private fun tab(label: String) = compose.onNode(hasText(label) and hasClickAction())
