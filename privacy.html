@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — SpendSense Pro</title>
+  <meta name="description" content="SpendSense Pro privacy policy. Financial records stay on your device unless you choose to export them." />
+  <link rel="icon" href="./play-store-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Tokens ── */
+    :root {
+      --bg:           #f8f7f5;
+      --bg-card:      #e6f1fa;
+      --bg-card-dark: #c7e4fa;
+      --text-primary: #141414;
+      --text-muted:   #5d626b;
+      --accent:       #2563eb;
+      --white:        #ffffff;
+      --border:       rgba(20, 20, 20, 0.10);
+      --radius-md:    20px;
+      --radius-lg:    28px;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Navbar ── */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(248, 247, 245, 0.94);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-inner {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 32px;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.5px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .nav-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .nav-back:hover { color: var(--text-primary); }
+
+    /* ── Layout ── */
+    .page {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 72px 32px 120px;
+    }
+
+    /* ── Header ── */
+    .page-header {
+      margin-bottom: 60px;
+    }
+
+    .page-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    .page-eyebrow::before {
+      content: '';
+      width: 24px;
+      height: 1.5px;
+      background: var(--text-muted);
+    }
+
+    .page-title {
+      font-size: clamp(38px, 5vw, 54px);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+    }
+
+    .page-subtitle {
+      font-size: 19px;
+      color: var(--text-muted);
+      line-height: 1.65;
+      max-width: 560px;
+    }
+
+    .page-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .meta-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-card);
+      border-radius: 100px;
+      padding: 6px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .meta-chip-dot {
+      width: 6px;
+      height: 6px;
+      background: #3b82f6;
+      border-radius: 50%;
+    }
+
+    /* ── Sections ── */
+    .policy-section {
+      margin-bottom: 48px;
+    }
+
+    .section-num {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .section-heading {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      color: var(--text-primary);
+      margin-bottom: 14px;
+    }
+
+    .section-body {
+      font-size: 17px;
+      line-height: 1.75;
+      color: var(--text-muted);
+    }
+
+    .section-body strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .section-body p + p {
+      margin-top: 12px;
+    }
+
+    /* ── Divider ── */
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 48px 0;
+    }
+
+    /* ── Footer ──────────────────────────────────────────────────────────── */
+    footer {
+      background: var(--text-primary);
+      color: var(--white);
+      padding: 60px 0 32px;
+    }
+
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 32px;
+    }
+
+    .footer-top {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 48px;
+      padding-bottom: 48px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .footer-brand-name {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 12px;
+    }
+
+    .footer-brand-desc {
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.5);
+      line-height: 1.6;
+      max-width: 240px;
+    }
+
+    .footer-col-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.4);
+      margin-bottom: 16px;
+    }
+
+    .footer-links {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .footer-links a {
+      font-size: 16px;
+      color: rgba(255, 255, 255, 0.65);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    .footer-links a:hover {
+      color: var(--white);
+    }
+
+    .footer-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 24px;
+    }
+
+    .footer-copy {
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    .footer-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 100px;
+      padding: 6px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.5);
+      margin-top: 20px;
+    }
+
+    .footer-badge-dot {
+      width: 6px;
+      height: 6px;
+      background: #3b82f6;
+      border-radius: 50%;
+    }
+
+    @media (max-width: 900px) {
+      .footer-top {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .page {
+        padding: 48px 24px 80px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .nav-inner {
+        padding: 0 16px;
+      }
+
+      .page-footer-inner,
+      .footer-bottom {
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        gap: 20px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .nav-back span {
+        display: none;
+      }
+
+      .footer-top {
+        grid-template-columns: 1fr;
+        gap: 36px;
+      }
+    }
+
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav>
+  <div class="nav-inner">
+    <a href="./index.html" class="nav-logo">
+      <img src="./play-store-icon.png" alt="SpendSense Pro logo" style="width:32px;height:32px;border-radius:8px;display:block;" />
+      SpendSense Pro
+    </a>
+    <a href="./index.html" class="nav-back">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="19 12 5 12"/><polyline points="12 19 5 12 12 5"/></svg>
+      <span>Back to home</span>
+    </a>
+  </div>
+</nav>
+
+<!-- ── Page Content ── -->
+<div class="page">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div class="page-eyebrow">Legal</div>
+    <h1 class="page-title">Privacy Policy</h1>
+    <p class="page-subtitle">
+      We wrote this in plain language because that's what you deserve. The short version: your financial data stays on your phone unless you choose to export it. The long version follows below.
+    </p>
+    <div class="page-meta">
+      <span class="meta-chip"><span class="meta-chip-dot"></span>On-device data</span>
+      <span class="meta-chip">Last updated: December 2026</span>
+      <span class="meta-chip">Effective: December 2026</span>
+    </div>
+  </div>
+
+
+
+  <!-- Sections -->
+
+  <div class="policy-section">
+    <div class="section-num">01</div>
+    <div class="section-heading">Who we are</div>
+    <div class="section-body">
+      <p>SpendSense Pro is a personal finance tracker app developed by <strong>buildsbyaman</strong>. The app is designed as a single-user, fully offline tool to help you understand where your money goes.</p>
+      <p>We are not a company with a legal entity, privacy officer, or data processing infrastructure. This policy exists because it's the right thing to publish — not because we're legally required to describe data pipelines we don't have.</p>
+    </div>
+  </div>
+
+  <hr />
+
+  <div class="policy-section">
+    <div class="section-num">02</div>
+    <div class="section-heading">Data we collect</div>
+    <div class="section-body">
+      <p><strong>None.</strong></p>
+      <p>SpendSense Pro does not collect or transmit your personal data to any server we operate. Financial records such as transactions, budgets, wallets and categories are stored in a local SQLite database. Profile settings and reminders are stored in local preferences.</p>
+      <p>We cannot see your data. We have no access to it. Even if we wanted to (we don't), we have no technical mechanism to retrieve it.</p>
+    </div>
+  </div>
+
+  <hr />
+
+  <div class="policy-section">
+    <div class="section-num">03</div>
+    <div class="section-heading">Analytics & tracking</div>
+    <div class="section-body">
+      <p>SpendSense Pro contains <strong>zero analytics SDKs</strong>, crash reporters, heatmap tools, or advertising networks. We do not use Firebase, Mixpanel, Amplitude, Segment, Sentry, or any similar service.</p>
+      <p>We have no idea how many people use the app, how often they open it, or what features they use. That's intentional. We built SpendSense Pro for you, not to understand you as a data point.</p>
+    </div>
+  </div>
+
+  <hr />
+
+  <div class="policy-section">
+    <div class="section-num">04</div>
+    <div class="section-heading">Internet & permissions</div>
+    <div class="section-body">
+      <p>SpendSense Pro works fully offline and makes no network calls of any kind. There is no background sync, no analytics, and no crash reporting of any kind.</p>
+      <p>On supported Android devices, App Lock can use the device authentication prompt when you return to the app.</p>
+      <p>The app uses Android document pickers when you choose to export a CSV or JSON report, save an encrypted full backup, or restore one. You choose where to save or open each file.</p>
+    </div>
+  </div>
+
+  <hr />
+
+  <div class="policy-section">
+    <div class="section-num">05</div>
+    <div class="section-heading">Third-party services</div>
+    <div class="section-body">
+      <p>SpendSense Pro itself integrates with <strong>no third-party services</strong>. Everything it does happens on your device.</p>
+      <p>No third-party services collect your data. There are no payment processors, advertising networks, social platforms, or data brokers.</p>
+      <p>This website (the marketing page you're reading right now) loads fonts from Google Fonts. That request reveals your IP address to Google's font servers, which is a standard CDN trade-off. The website itself sets no cookies and runs no analytics.</p>
+    </div>
+  </div>
+
+  <hr />
+
+  <div class="policy-section">
+    <div class="section-num">06</div>
+    <div class="section-heading">Your data, your control</div>
+    <div class="section-body">
+      <p>Because all data lives on your device, you have absolute control over it at all times:</p>
+      <p><strong>To export it:</strong> Use Backup in your profile to export a CSV or JSON report, or save an encrypted full backup to a location you choose.</p>
+      <p><strong>To delete it:</strong> Uninstall SpendSense Pro from your device to remove the app's local data. Any reports or backups you exported separately remain wherever you saved them.</p>
+      <p>There is no account to delete. You control the local records and any exported copies you create.</p>
+    </div>
+  </div>
+
+  <hr />
+
+  <div class="policy-section">
+    <div class="section-num">07</div>
+    <div class="section-heading">Children's privacy</div>
+    <div class="section-body">
+      <p>Since we collect no data from anyone, we by definition collect no data from children. SpendSense Pro is a general-purpose personal finance tool. We have no age-gate mechanism or online accounts.</p>
+    </div>
+  </div>
+
+  <hr />
+
+  <div class="policy-section">
+    <div class="section-num">08</div>
+    <div class="section-heading">Changes to this policy</div>
+    <div class="section-body">
+      <p>If this policy changes, the updated version will be posted on this page with a revised "Last updated" date. Given that our policy is essentially "we collect nothing," we don't anticipate significant changes.</p>
+      <p>If data practices change, this page will be updated.</p>
+    </div>
+  </div>
+
+  <hr />
+
+  <div class="policy-section">
+    <div class="section-num">09</div>
+    <div class="section-heading">Contact</div>
+    <div class="section-body">
+      <p>Questions about this privacy policy? Reach out to <strong>buildsbyaman</strong> — you can find contact information in the app store listing or on GitHub.</p>
+      <p>We genuinely welcome feedback about privacy. It's something we take seriously, even though (or especially because) our implementation of it is simply "do nothing."</p>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div>
+        <div class="footer-brand-name">SpendSense Pro</div>
+        <span class="footer-badge"><span class="footer-badge-dot"></span>Offline-first · No Data Collected</span>
+      </div>
+      <div>
+        <div class="footer-col-title">Legal</div>
+        <ul class="footer-links">
+          <li><a href="./privacy.html">Privacy Policy</a></li>
+          <li><a href="./terms.html">Terms of Service</a></li>
+        </ul>
+      </div>
+      <div id="download">
+        <div class="footer-col-title">Download</div>
+        <ul class="footer-links">
+          <li style="display:flex;align-items:center;gap:8px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:#3b82f6;flex-shrink:0"><polyline points="20 6 9 17 4 12"/></svg>
+            <a href="https://play.google.com/store/apps/details?id=com.buildsbyaman.spendsense" target="_blank" rel="noopener noreferrer">Google Play (Android)</a>
+          </li>
+          <li style="display:flex;align-items:center;gap:8px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:rgba(255,255,255,.3);flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span style="color:rgba(255,255,255,.35);">Android app</span>
+          </li>
+          <li style="display:flex;align-items:center;gap:8px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:rgba(255,255,255,.3);flex-shrink:0"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span style="color:rgba(255,255,255,.35);">Offline finance tracking</span>
+          </li>
+        </ul>
+        <p style="font-size: 13px;color:rgba(255,255,255,.25);margin-top:16px;line-height:1.5;">Available for Android 10 and newer.</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="footer-copy">© <span id="current-year">2026</span> SpendSense Pro by <strong style="color:rgba(255,255,255,.5)">buildsbyaman</strong>. All rights reserved.</div>
+      <div class="footer-copy">Made with care. No trackers here either.</div>
+    </div>
+  </div>
+</footer>
+
+<script>
+  document.getElementById('current-year').textContent = new Date().getFullYear();
+</script>
+
+</body>
+</html>
