@@ -174,7 +174,7 @@ internal fun ProfileScreen(
             ProfileAction.Restore -> onOpenRestore()
             ProfileAction.Guide -> onOpenGuide()
             ProfileAction.Privacy -> launchExternal(
-                Intent(Intent.ACTION_VIEW, Uri.parse("https://spendsensepro.buildsbyaman.com/privacy-policy"))
+                Intent(Intent.ACTION_VIEW, Uri.parse("https://spendsense.buildsbyaman.in/privacy.html"))
             )
             else -> action = row
         }
