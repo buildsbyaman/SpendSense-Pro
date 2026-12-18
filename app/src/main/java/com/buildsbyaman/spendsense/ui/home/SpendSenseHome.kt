@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,6 +51,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -69,6 +73,7 @@ import com.buildsbyaman.spendsense.finance.Ledger
 import com.buildsbyaman.spendsense.finance.LedgerStore
 import com.buildsbyaman.spendsense.finance.Transaction
 import com.buildsbyaman.spendsense.finance.TransactionType
+import com.buildsbyaman.spendsense.finance.WalletType
 import com.buildsbyaman.spendsense.finance.entryPage
 import com.buildsbyaman.spendsense.notifications.ReminderPreferences
 import com.buildsbyaman.spendsense.notifications.cancelReminder
@@ -183,17 +188,51 @@ internal fun SpendSenseHome(
 
     val activeGuideStep = guideStepIndex?.let { AppGuideStep.entries.getOrNull(it) }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var handledAutoLogVersion by remember { mutableLongStateOf(store.autoLogVersion.value) }
     val requiresFullLedger = screen == HomeDestination.Profile || profileRoute != null
     LaunchedEffect(store, reload) {
         loadError = false
         if (ledger != null) return@LaunchedEffect
         try {
+            store.syncDueSubscriptions()
+            handledAutoLogVersion = store.autoLogVersion.value
             startupOverview = store.loadOverview()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             loadError = true
         }
+    }
+    DisposableEffect(lifecycleOwner, store) {
+        var firstResume = true
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                if (firstResume) {
+                    firstResume = false
+                } else {
+                    scope.launch {
+                        try {
+                            store.syncDueSubscriptions()
+                            val latestAutoLogVersion = store.autoLogVersion.value
+                            if (latestAutoLogVersion != handledAutoLogVersion) {
+                                handledAutoLogVersion = latestAutoLogVersion
+                                startupOverview = store.loadOverview()
+                                if (ledger != null) {
+                                    ledger = store.load()
+                                }
+                                dataVersion++
+                            }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                        }
+                    }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val hasOverview = startupOverview != null
     LaunchedEffect(store, reload, requiresFullLedger, hasOverview) {
@@ -574,6 +613,12 @@ internal fun SpendSenseHome(
                                     },
                                     onBack = { profileRoute = null },
                                     modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets),
+                                    hasCardBillDate = data.wallets.any {
+                                        it.type == WalletType.Card && it.statementDay != null
+                                    },
+                                    hasCardDueDate = data.wallets.any {
+                                        it.type == WalletType.Card && it.paymentDueDay != null
+                                    },
                                     onTestSent = { showSuccessToast("Test notification sent") },
                                 )
                             }

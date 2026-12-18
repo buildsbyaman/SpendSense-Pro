@@ -3,6 +3,7 @@ package com.buildsbyaman.spendsense.finance
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import java.math.BigDecimal
+import java.time.LocalDate
 
 internal fun SQLiteDatabase.updateCurrency(
     source: String,
@@ -78,9 +79,14 @@ internal fun SQLiteDatabase.updateCurrency(
     update("settings", settingsValues, null, null)
 }
 
-internal fun SQLiteDatabase.replaceWithBackup(backup: Ledger, walletNumbers: Map<Long, String> = emptyMap()) {
+internal fun SQLiteDatabase.replaceWithBackup(
+    backup: Ledger,
+    walletNumbers: Map<Long, String> = emptyMap(),
+    today: LocalDate = LocalDate.now(),
+) {
     validateRestoredLedger(backup)
     backup.validateWalletNumbers(walletNumbers)
+    delete("subscription_auto_log", null, null)
     delete("ledger_entry", null, null)
     delete("subscription", null, null)
     delete("wallet", null, null)
@@ -176,12 +182,14 @@ internal fun SQLiteDatabase.replaceWithBackup(backup: Ledger, walletNumbers: Map
             put("end_epoch_day", subscription.endDate?.toEpochDay())
             put("wallet_id", subscription.walletId)
             put("active", if (subscription.active) 1 else 0)
+            put("auto_log_from_epoch_day", maxOf(subscription.startDate, today).toEpochDay())
         })
     }
 }
 
 internal fun SQLiteDatabase.clearAllLedgerData() {
     delete("pending_restore", null, null)
+    delete("subscription_auto_log", null, null)
     delete("ledger_entry", null, null)
     delete("subscription", null, null)
     delete("wallet", null, null)

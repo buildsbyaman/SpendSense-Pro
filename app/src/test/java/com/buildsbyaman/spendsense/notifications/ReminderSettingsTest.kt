@@ -108,4 +108,29 @@ class ReminderSettingsTest {
         assertEquals("8:05 PM · Weekdays", enabled.shortSummary(Locale.US))
         assertEquals("Weekdays", enabled.cadenceSummary(Locale.US))
     }
+
+    @Test
+    fun cardBillingAlertsClampLeadDaysAndScheduleDailyChecks() {
+        val clamped = ReminderSettings(
+            enabled = true,
+            hour = 9,
+            minute = 0,
+            frequency = ReminderFrequency.Weekly,
+            weeklyDay = DayOfWeek.SUNDAY,
+            expenseCheckIn = false,
+            cardBillAlerts = true,
+            cardBillDaysBefore = 40,
+            cardDueDaysBefore = 0,
+            subscriptionDaysBefore = 20,
+        ).normalized()
+
+        assertEquals(14, clamped.cardBillDaysBefore)
+        assertEquals(1, clamped.cardDueDaysBefore)
+        assertEquals(14, clamped.subscriptionDaysBefore)
+        assertTrue(clamped.hasLedgerAlerts())
+
+        // 2026-12-02 is Wednesday; even with Weekly Sunday frequency, card alerts schedule daily.
+        val now = ZonedDateTime.of(2026, 12, 2, 8, 0, 0, 0, zone)
+        assertEquals(ZonedDateTime.of(2026, 12, 2, 9, 0, 0, 0, zone), clamped.nextAlarmAt(now))
+    }
 }

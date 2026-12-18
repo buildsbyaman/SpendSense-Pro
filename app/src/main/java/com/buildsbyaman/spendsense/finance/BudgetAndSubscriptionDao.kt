@@ -2,6 +2,8 @@ package com.buildsbyaman.spendsense.finance
 
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
+import java.time.LocalDate
+import java.time.ZoneId
 
 internal fun SQLiteDatabase.upsertBudget(budget: Budget) {
     val trimmedCategory = budget.category.trim()
@@ -42,7 +44,10 @@ internal fun SQLiteDatabase.removeBudget(id: Long) {
     delete("budget", "id = ?", arrayOf(id.toString()))
 }
 
-internal fun SQLiteDatabase.upsertSubscription(subscription: Subscription) {
+internal fun SQLiteDatabase.upsertSubscription(
+    subscription: Subscription,
+    today: LocalDate = LocalDate.now(),
+) {
     val trimmedName = subscription.name.trim()
     require(trimmedName.isNotEmpty() && trimmedName.length <= 60) {
         "Enter a subscription name up to 60 characters."
@@ -77,10 +82,133 @@ internal fun SQLiteDatabase.upsertSubscription(subscription: Subscription) {
         put("active", if (subscription.active) 1 else 0)
     }
     if (subscription.id == 0L) {
+        values.put("auto_log_from_epoch_day", maxOf(subscription.startDate, today).toEpochDay())
         insertOrThrow("subscription", null, values)
     } else {
+        val (existingActive, existingStartEpoch, existingAutoFrom) = rawQuery(
+            "SELECT active, start_epoch_day, auto_log_from_epoch_day FROM subscription WHERE id = ?",
+            arrayOf(subscription.id.toString()),
+        ).use { cursor ->
+            check(cursor.moveToFirst())
+            Triple(cursor.getInt(0) != 0, cursor.getLong(1), cursor.getLong(2))
+        }
+        val nextAutoFrom = if (
+            (!existingActive && subscription.active) ||
+            subscription.startDate.toEpochDay() != existingStartEpoch
+        ) {
+            maxOf(subscription.startDate, today).toEpochDay()
+        } else {
+            existingAutoFrom
+        }
+        values.put("auto_log_from_epoch_day", nextAutoFrom)
         check(update("subscription", values, "id = ?", arrayOf(subscription.id.toString())) == 1)
     }
+}
+
+internal fun SQLiteDatabase.autoLogDueSubscriptions(
+    today: LocalDate = LocalDate.now(),
+    zone: ZoneId = ZoneId.systemDefault(),
+): Int {
+    val activeSubscriptions = rawQuery(
+        """
+        SELECT id, name, amount, category, cycle, start_epoch_day, end_epoch_day, wallet_id, auto_log_from_epoch_day
+        FROM subscription
+        WHERE active = 1 AND wallet_id IS NOT NULL
+        ORDER BY id ASC
+        """.trimIndent(),
+        null,
+    ).use { cursor ->
+        buildList {
+            while (cursor.moveToNext()) {
+                val subscription = Subscription(
+                    id = cursor.getLong(0),
+                    name = cursor.getString(1),
+                    amount = cursor.getLong(2),
+                    category = cursor.getString(3),
+                    cycle = SubscriptionCycle.valueOf(cursor.getString(4)),
+                    startDate = LocalDate.ofEpochDay(cursor.getLong(5)),
+                    endDate = if (cursor.isNull(6)) null else LocalDate.ofEpochDay(cursor.getLong(6)),
+                    walletId = cursor.getLong(7),
+                    active = true,
+                )
+                add(subscription to cursor.getLong(8))
+            }
+        }
+    }
+    if (activeSubscriptions.isEmpty()) return 0
+
+    val loggedPairs = rawQuery(
+        "SELECT subscription_id, billing_epoch_day FROM subscription_auto_log",
+        null,
+    ).use { cursor ->
+        buildSet {
+            while (cursor.moveToNext()) {
+                add(cursor.getLong(0) to cursor.getLong(1))
+            }
+        }
+    }
+
+    var loggedCount = 0
+    for ((subscription, autoLogFromEpochDay) in activeSubscriptions) {
+        val walletId = subscription.walletId ?: continue
+        val fromDate = maxOf(subscription.startDate, LocalDate.ofEpochDay(autoLogFromEpochDay))
+        if (fromDate.isAfter(today)) continue
+
+        val dueDates = subscription.billingDatesInRange(fromDate, today)
+        for (billingDate in dueDates) {
+            val epochDay = billingDate.toEpochDay()
+            if ((subscription.id to epochDay) in loggedPairs) continue
+
+            val dayStart = billingDate.atStartOfDay(zone).toInstant().toEpochMilli()
+            val dayEnd = billingDate.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val existingTransactionId = rawQuery(
+                """
+                SELECT id FROM ledger_entry
+                WHERE type = 'Expense'
+                  AND wallet_id = ?
+                  AND amount = ?
+                  AND lower(trim(title)) = lower(?)
+                  AND date >= ? AND date < ?
+                LIMIT 1
+                """.trimIndent(),
+                arrayOf(
+                    walletId.toString(),
+                    subscription.amount.toString(),
+                    subscription.name,
+                    dayStart.toString(),
+                    dayEnd.toString(),
+                ),
+            ).use { cursor -> if (cursor.moveToFirst()) cursor.getLong(0) else null }
+
+            val transactionId = existingTransactionId ?: insertOrThrow(
+                "ledger_entry",
+                null,
+                ContentValues().apply {
+                    put("title", subscription.name)
+                    put("amount", subscription.amount)
+                    put("type", TransactionType.Expense.name)
+                    put("category", subscription.category)
+                    put("date", dayStart)
+                    put("wallet_id", walletId)
+                    putNull("destination_id")
+                },
+            ).also {
+                loggedCount++
+            }
+
+            insertWithOnConflict(
+                "subscription_auto_log",
+                null,
+                ContentValues().apply {
+                    put("subscription_id", subscription.id)
+                    put("billing_epoch_day", epochDay)
+                    put("transaction_id", transactionId)
+                },
+                SQLiteDatabase.CONFLICT_IGNORE,
+            )
+        }
+    }
+    return loggedCount
 }
 
 internal fun SQLiteDatabase.removeSubscription(id: Long) {

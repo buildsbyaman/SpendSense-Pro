@@ -39,16 +39,18 @@ internal class ReminderReceiver : BroadcastReceiver() {
                             .takeIf { it <= today && it >= today.minusDays(1) } ?: today
                     } else today
                     try {
+                        val store = LedgerStore.get(appContext)
                         deliverTransactionReminders(appContext, settings, occurrence)
                         if (settings.expenseCheckIn && settings.matchesDay(occurrence.dayOfWeek)) {
                             val alreadyLogged = settings.skipIfLoggedToday &&
-                                LedgerStore.get(appContext).hasTransactionOnDate(occurrence, now.zone)
+                                store.hasTransactionOnDate(occurrence, now.zone)
                             if (!alreadyLogged) {
                                 deliverOnce(appContext, "check-in", occurrence.toString()) {
                                     showReminderNotification(appContext, settings)
                                 }
                             }
                         }
+                        store.syncDueSubscriptions(occurrence, now.zone)
                         deliverFinancialAlerts(appContext, settings, now)
                     } catch (error: Exception) {
                         Log.w("SpendSenseAlerts", "Could not check the ledger for local alerts.", error)

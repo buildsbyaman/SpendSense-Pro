@@ -91,6 +91,32 @@ class LedgerExportTest {
                 weeklyDay = "FRIDAY",
                 alertStyle = "Silent",
                 skipIfLoggedToday = true,
+                expenseCheckIn = false,
+                budgetAlerts = true,
+                subscriptionAlerts = true,
+                cardBillAlerts = true,
+                cardDueAlerts = true,
+                cardBillDaysBefore = 3,
+                cardDueDaysBefore = 5,
+                subscriptionDaysBefore = 2,
+                transactionReminders = listOf(
+                    TransactionReminder(
+                        id = "8efc512e-3c04-4869-96ea-fc18e99f10cf",
+                        label = "Pay rent",
+                        type = TransactionType.Expense,
+                        firstDate = LocalDate.of(2026, 12, 1),
+                        cadence = TransactionReminderCadence.Monthly,
+                        enabled = true,
+                    ),
+                    TransactionReminder(
+                        id = "7162b77d-63c4-4ab1-95ab-f01e1c5cf6a4",
+                        label = "Move savings",
+                        type = TransactionType.Transfer,
+                        firstDate = LocalDate.of(2026, 12, 15),
+                        cadence = TransactionReminderCadence.Weekly,
+                        enabled = false,
+                    ),
+                ),
             ),
         )
 
@@ -102,7 +128,8 @@ class LedgerExportTest {
             includePreferences = true,
             includeSummary = true,
         )
-        val json = JSONObject(buildString { original.writeExport(this, request, zone, preferences = prefs) })
+        val jsonText = buildString { original.writeExport(this, request, zone, preferences = prefs) }
+        val json = JSONObject(jsonText)
         assertEquals("spendsense-export", json.getString("format"))
         assertEquals(3, json.getInt("currencyDigits"))
         val card = json.getJSONArray("wallets").getJSONObject(2)
@@ -115,6 +142,10 @@ class LedgerExportTest {
         assertEquals(true, json.getJSONObject("preferences").getBoolean("expandWalletsOnScroll"))
         assertEquals(0xFFC7E4FAL, json.getJSONObject("preferences").getLong("primaryColorArgb"))
         assertEquals(0xFF2563EBL, json.getJSONObject("preferences").getLong("secondaryColorArgb"))
+        val restoredFromExport = FullBackup.readExport(
+            (FullBackup.envelope(jsonText) as BackupEnvelope.JsonExport).json,
+        )
+        assertEquals(prefs.reminder, restoredFromExport.preferences?.reminder)
 
         val csv = buildString { original.writeExport(this, request.copy(format = ExportFormat.Csv), zone, preferences = prefs) }
         assertTrue(csv.contains("\"Transaction ID\",\"Wallet ID\",\"Destination Wallet ID\""))
@@ -123,6 +154,24 @@ class LedgerExportTest {
         assertTrue(csv.contains("\"Expand Wallets On Scroll\",\"true\""))
         assertTrue(csv.contains("\"Primary Color\",\"#FFC7E4FA\""))
         assertTrue(csv.contains("\"Secondary Color\",\"#FF2563EB\""))
+        assertTrue(csv.contains("\"Transaction Reminders\""))
+        assertTrue(csv.contains("\"8efc512e-3c04-4869-96ea-fc18e99f10cf\",\"Pay rent\",\"Expense\",\"2026-12-01\",\"Monthly\",\"true\""))
+        assertTrue(csv.contains("\"7162b77d-63c4-4ab1-95ab-f01e1c5cf6a4\",\"Move savings\",\"Transfer\",\"2026-12-15\",\"Weekly\",\"false\""))
+        assertTrue(csv.contains("\"Reminder Enabled\",\"true\""))
+        assertTrue(csv.contains("\"Reminder Expense Check-In\",\"false\""))
+        assertTrue(csv.contains("\"Reminder Type\",\"DailyWrapUp\""))
+        assertTrue(csv.contains("\"Reminder Frequency\",\"Weekdays\""))
+        assertTrue(csv.contains("\"Reminder Weekly Day\",\"FRIDAY\""))
+        assertTrue(csv.contains("\"Reminder Skip If Logged\",\"true\""))
+        assertTrue(csv.contains("\"Reminder Alert Style\",\"Silent\""))
+        assertTrue(csv.contains("\"Reminder Budget Alerts\",\"true\""))
+        assertTrue(csv.contains("\"Reminder Subscription Alerts\",\"true\""))
+        assertTrue(csv.contains("\"Reminder Subscription Days Before\",\"2\""))
+        assertTrue(csv.contains("\"Reminder Card Bill Alerts\",\"true\""))
+        assertTrue(csv.contains("\"Reminder Card Bill Days Before\",\"3\""))
+        assertTrue(csv.contains("\"Reminder Card Due Alerts\",\"true\""))
+        assertTrue(csv.contains("\"Reminder Card Due Days Before\",\"5\""))
+        assertTrue(csv.contains("\"Reminder Scheduled Reminders\",\"2\""))
 
         val defaultPrefs = BackupAppPreferences(
             expandWalletsOnScroll = false,

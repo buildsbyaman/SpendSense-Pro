@@ -99,7 +99,12 @@ internal fun cancelReminder(context: Context) {
         cancel(TEST_NOTIFICATION_ID)
         FinancialAlert.entries.forEach { cancel(it.id) }
         appContext.getSystemService(NotificationManager::class.java)?.activeNotifications
-            ?.filter { it.tag?.startsWith(TRANSACTION_REMINDER_TAG) == true }
+            ?.filter { status ->
+                val tag = status.tag ?: return@filter false
+                tag.startsWith(TRANSACTION_REMINDER_TAG) ||
+                    tag.startsWith(CARD_BILL_ALERT_TAG) ||
+                    tag.startsWith(CARD_DUE_ALERT_TAG)
+            }
             ?.forEach { cancel(it.tag, it.id) }
     }
 }

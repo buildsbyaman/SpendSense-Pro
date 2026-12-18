@@ -7,6 +7,10 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 internal data class LedgerSnapshot(
@@ -18,6 +22,9 @@ internal data class LedgerSnapshot(
 
 internal class LedgerStore(context: Context, databaseName: String = "spendsense_pro.db") :
     SQLiteOpenHelper(context.applicationContext, databaseName, null, LedgerSchema.Version) {
+
+    private val _autoLogVersion = MutableStateFlow(0L)
+    val autoLogVersion: StateFlow<Long> = _autoLogVersion.asStateFlow()
 
     override fun onConfigure(db: SQLiteDatabase) {
         db.setForeignKeyConstraintsEnabled(true)
@@ -154,6 +161,25 @@ internal class LedgerStore(context: Context, databaseName: String = "spendsense_
 
     suspend fun saveSubscription(subscription: Subscription) = update { db ->
         db.upsertSubscription(subscription)
+        db.autoLogDueSubscriptions()
+    }
+
+    suspend fun syncDueSubscriptions(
+        today: LocalDate = LocalDate.now(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): Int = withContext(Dispatchers.IO) {
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            val logged = db.autoLogDueSubscriptions(today, zone)
+            db.setTransactionSuccessful()
+            if (logged > 0) {
+                _autoLogVersion.update { it + 1 }
+            }
+            logged
+        } finally {
+            db.endTransaction()
+        }
     }
 
     suspend fun deleteSubscription(id: Long) = update { db ->

@@ -1,9 +1,10 @@
 package com.buildsbyaman.spendsense.finance
 
 import android.database.sqlite.SQLiteDatabase
+import java.time.LocalDate
 
 internal object LedgerSchema {
-    const val Version = 13
+    const val Version = 14
 
     fun create(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE settings (currency TEXT NOT NULL, currency_symbol TEXT, currency_digits INTEGER)")
@@ -50,6 +51,8 @@ internal object LedgerSchema {
         db.execSQL(CreateBudgetIndex)
         db.execSQL(CreateSubscriptions)
         db.execSQL(CreateSubscriptionIndex)
+        db.execSQL(CreateSubscriptionAutoLog)
+        db.execSQL(CreateSubscriptionAutoLogIndex)
         createQueryIndexes(db)
         db.execSQL(CreateRestoreState)
     }
@@ -96,6 +99,12 @@ internal object LedgerSchema {
         }
         if (oldVersion < 12) createQueryIndexes(db)
         if (oldVersion < 13) db.execSQL(CreateRestoreState)
+        if (oldVersion >= 10) {
+            db.execSQL("ALTER TABLE subscription ADD COLUMN auto_log_from_epoch_day INTEGER NOT NULL DEFAULT 0")
+        }
+        db.execSQL("UPDATE subscription SET auto_log_from_epoch_day = ?", arrayOf<Any>(LocalDate.now().toEpochDay()))
+        db.execSQL(CreateSubscriptionAutoLog)
+        db.execSQL(CreateSubscriptionAutoLogIndex)
     }
 
     private const val CreateRestoreState =
@@ -150,8 +159,17 @@ internal object LedgerSchema {
             "end_epoch_day INTEGER, " +
             "wallet_id INTEGER REFERENCES wallet(id) ON DELETE SET NULL, " +
             "active INTEGER NOT NULL DEFAULT 1, " +
+            "auto_log_from_epoch_day INTEGER NOT NULL DEFAULT 0, " +
             "CHECK (end_epoch_day IS NULL OR end_epoch_day >= start_epoch_day))"
     private const val CreateSubscriptionIndex = "CREATE INDEX subscription_start ON subscription (start_epoch_day)"
+    private const val CreateSubscriptionAutoLog =
+        "CREATE TABLE subscription_auto_log (" +
+            "subscription_id INTEGER NOT NULL REFERENCES subscription(id) ON DELETE CASCADE, " +
+            "billing_epoch_day INTEGER NOT NULL, " +
+            "transaction_id INTEGER REFERENCES ledger_entry(id) ON DELETE SET NULL, " +
+            "PRIMARY KEY (subscription_id, billing_epoch_day))"
+    private const val CreateSubscriptionAutoLogIndex =
+        "CREATE INDEX subscription_auto_log_tx ON subscription_auto_log(transaction_id) WHERE transaction_id IS NOT NULL"
     private const val NumberEndingColumn =
         "number_ending TEXT CHECK (number_ending IS NULL OR " +
             "(type IN ('Bank', 'Card') AND number_ending GLOB '[0-9][0-9][0-9][0-9]'))"

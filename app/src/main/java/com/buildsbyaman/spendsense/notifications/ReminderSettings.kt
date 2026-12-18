@@ -77,12 +77,19 @@ internal data class ReminderSettings(
     val expenseCheckIn: Boolean = true,
     val budgetAlerts: Boolean = false,
     val subscriptionAlerts: Boolean = false,
-    val recurringAlerts: Boolean = false,
+    val cardBillAlerts: Boolean = false,
+    val cardDueAlerts: Boolean = false,
+    val cardBillDaysBefore: Int = 1,
+    val cardDueDaysBefore: Int = 1,
+    val subscriptionDaysBefore: Int = 1,
     val transactionReminders: List<TransactionReminder> = emptyList(),
 ) {
     fun normalized(): ReminderSettings = copy(
         hour = hour.coerceIn(0, 23),
         minute = minute.coerceIn(0, 59),
+        cardBillDaysBefore = cardBillDaysBefore.coerceIn(1, 14),
+        cardDueDaysBefore = cardDueDaysBefore.coerceIn(1, 14),
+        subscriptionDaysBefore = subscriptionDaysBefore.coerceIn(1, 14),
     )
 
     fun matchesDay(dayOfWeek: DayOfWeek): Boolean = when (frequency) {
@@ -135,6 +142,11 @@ internal object ReminderPreferences {
     private const val KEY_WEEKLY_DAY = "weekly_day"
     private const val KEY_ALERT_STYLE = "alert_style"
     private const val KEY_SKIP_IF_LOGGED = "skip_if_logged"
+    private const val KEY_CARD_BILL_ALERTS = "cardBillAlerts"
+    private const val KEY_CARD_DUE_ALERTS = "cardDueAlerts"
+    private const val KEY_CARD_BILL_DAYS_BEFORE = "cardBillDaysBefore"
+    private const val KEY_CARD_DUE_DAYS_BEFORE = "cardDueDaysBefore"
+    private const val KEY_SUBSCRIPTION_DAYS_BEFORE = "subscriptionDaysBefore"
 
     fun load(context: Context): ReminderSettings {
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -146,6 +158,7 @@ internal object ReminderPreferences {
             ?: DayOfWeek.SUNDAY
         val alertStyle = ReminderAlertStyle.entries.firstOrNull { it.name == prefs.getString(KEY_ALERT_STYLE, null) }
             ?: ReminderAlertStyle.Standard
+        val legacyCardDays = prefs.getInt("cardReminderDaysBefore", 1).coerceIn(1, 14)
 
         return ReminderSettings(
             enabled = prefs.getBoolean(KEY_ENABLED, false),
@@ -159,7 +172,11 @@ internal object ReminderPreferences {
             expenseCheckIn = prefs.getBoolean("expenseCheckIn", true),
             budgetAlerts = prefs.getBoolean("budgetAlerts", false),
             subscriptionAlerts = prefs.getBoolean("subscriptionAlerts", false),
-            recurringAlerts = prefs.getBoolean("recurringAlerts", false),
+            cardBillAlerts = prefs.getBoolean(KEY_CARD_BILL_ALERTS, false),
+            cardDueAlerts = prefs.getBoolean(KEY_CARD_DUE_ALERTS, false),
+            cardBillDaysBefore = prefs.getInt(KEY_CARD_BILL_DAYS_BEFORE, legacyCardDays).coerceIn(1, 14),
+            cardDueDaysBefore = prefs.getInt(KEY_CARD_DUE_DAYS_BEFORE, legacyCardDays).coerceIn(1, 14),
+            subscriptionDaysBefore = prefs.getInt(KEY_SUBSCRIPTION_DAYS_BEFORE, 1).coerceIn(1, 14),
             transactionReminders = prefs.getString("transactionReminders", null)?.let {
                 readTransactionReminders(JSONArray(it))
             }.orEmpty(),
@@ -181,7 +198,11 @@ internal object ReminderPreferences {
             putBoolean("expenseCheckIn", safe.expenseCheckIn)
             putBoolean("budgetAlerts", safe.budgetAlerts)
             putBoolean("subscriptionAlerts", safe.subscriptionAlerts)
-            putBoolean("recurringAlerts", safe.recurringAlerts)
+            putBoolean(KEY_CARD_BILL_ALERTS, safe.cardBillAlerts)
+            putBoolean(KEY_CARD_DUE_ALERTS, safe.cardDueAlerts)
+            putInt(KEY_CARD_BILL_DAYS_BEFORE, safe.cardBillDaysBefore)
+            putInt(KEY_CARD_DUE_DAYS_BEFORE, safe.cardDueDaysBefore)
+            putInt(KEY_SUBSCRIPTION_DAYS_BEFORE, safe.subscriptionDaysBefore)
             putString("transactionReminders", safe.transactionReminders.toReminderJson().toString())
         }
         if (durable) {

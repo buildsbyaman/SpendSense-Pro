@@ -41,7 +41,11 @@ internal data class BackupReminderPreferences(
     val expenseCheckIn: Boolean = true,
     val budgetAlerts: Boolean = false,
     val subscriptionAlerts: Boolean = false,
-    val recurringAlerts: Boolean = false,
+    val cardBillAlerts: Boolean = false,
+    val cardDueAlerts: Boolean = false,
+    val cardBillDaysBefore: Int = 1,
+    val cardDueDaysBefore: Int = 1,
+    val subscriptionDaysBefore: Int = 1,
     val transactionReminders: List<TransactionReminder> = emptyList(),
 )
 

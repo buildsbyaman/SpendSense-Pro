@@ -197,6 +197,62 @@ class LedgerTest {
         assertTrue(completeText.contains("\"Transactions\""))
         assertTrue(completeText.contains("\"Bank\",\"Bank\",\"87.50\",\"100.00\""))
         assertFalse(completeText.contains("\"Category\""))
+
+        val csvWithReminders = StringBuilder()
+        ledger.writeExport(
+            output = csvWithReminders,
+            request = ExportRequest(
+                format = ExportFormat.Csv,
+                includeTransactions = false,
+                includeWallets = false,
+                includePreferences = true,
+                includeSummary = false,
+            ),
+            zone = zone,
+            preferences = BackupAppPreferences(
+                monthStartDay = 5,
+                reminder = BackupReminderPreferences(
+                    enabled = true,
+                    hour = 21,
+                    minute = 15,
+                    type = "BillsAndSpending",
+                    frequency = "Weekends",
+                    weeklyDay = "SATURDAY",
+                    alertStyle = "Silent",
+                    skipIfLoggedToday = true,
+                    expenseCheckIn = false,
+                    budgetAlerts = true,
+                    subscriptionAlerts = true,
+                    cardBillAlerts = true,
+                    cardDueAlerts = true,
+                    cardBillDaysBefore = 3,
+                    cardDueDaysBefore = 5,
+                    subscriptionDaysBefore = 2,
+                    transactionReminders = listOf(
+                        TransactionReminder(
+                            id = "8efc512e-3c04-4869-96ea-fc18e99f10cf",
+                            label = "Pay rent",
+                            type = TransactionType.Expense,
+                            firstDate = LocalDate.of(2026, 12, 1),
+                            cadence = TransactionReminderCadence.Monthly,
+                            enabled = true,
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val reminderCsv = csvWithReminders.toString()
+        assertTrue(reminderCsv.contains("\"Transaction Reminders\""))
+        assertTrue(reminderCsv.contains("\"8efc512e-3c04-4869-96ea-fc18e99f10cf\",\"Pay rent\",\"Expense\",\"2026-12-01\",\"Monthly\",\"true\""))
+        assertTrue(reminderCsv.contains("\"Reminder Expense Check-In\",\"false\""))
+        assertTrue(reminderCsv.contains("\"Reminder Budget Alerts\",\"true\""))
+        assertTrue(reminderCsv.contains("\"Reminder Subscription Alerts\",\"true\""))
+        assertTrue(reminderCsv.contains("\"Reminder Subscription Days Before\",\"2\""))
+        assertTrue(reminderCsv.contains("\"Reminder Card Bill Alerts\",\"true\""))
+        assertTrue(reminderCsv.contains("\"Reminder Card Bill Days Before\",\"3\""))
+        assertTrue(reminderCsv.contains("\"Reminder Card Due Alerts\",\"true\""))
+        assertTrue(reminderCsv.contains("\"Reminder Card Due Days Before\",\"5\""))
+        assertTrue(reminderCsv.contains("\"Reminder Scheduled Reminders\",\"1\""))
     }
 
     @Test

@@ -270,8 +270,46 @@ class HomeDashboardTest {
         }
 
         compose.onNodeWithText("Save").assertIsNotEnabled()
-        compose.onNodeWithText("Daily reminders").performClick()
-        compose.onNodeWithText("Save")
+        compose.onNodeWithText("Recurring payments").assertDoesNotExist()
+        compose.onNodeWithText("Enable notifications").performClick()
+        compose.onNodeWithText("Save").assertIsEnabled()
+
+        compose.onNodeWithText("Repeat").assertIsDisplayed()
+        compose.onNodeWithText("Message").assertIsDisplayed()
+        compose.onNodeWithText("Skip if logged today").assertIsDisplayed()
+        compose.onNodeWithText("Expense check-in").performClick()
+        compose.onNodeWithText("Repeat").assertDoesNotExist()
+        compose.onNodeWithText("Message").assertDoesNotExist()
+        compose.onNodeWithText("Skip if logged today").assertDoesNotExist()
+        compose.onNodeWithText("Expense check-in").performClick()
+
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Upcoming subscriptions"))
+        compose.onNodeWithText("Upcoming subscriptions").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Subscription timing"))
+        compose.onNodeWithText("Subscription timing").performClick()
+        compose.onNodeWithText("2 days").performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("2 days before").assertIsDisplayed()
+
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Bill date reminder"))
+        compose.onNodeWithText("Bill date reminder").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Bill reminder"))
+        compose.onNodeWithText("Bill reminder").performClick()
+        compose.onNodeWithText("3 days").performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("3 days before").assertIsDisplayed()
+
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Due date reminder"))
+        compose.onNodeWithText("Due date reminder").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Due reminder"))
+        compose.onNodeWithText("Due reminder").performClick()
+        compose.onNodeWithText("5 days").performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithText("5 days before").assertIsDisplayed()
+
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Delivery"))
+        compose.onNodeWithText("Notification time").assertIsDisplayed()
+        compose.onNodeWithText("Alert style").assertIsDisplayed()
     }
 
     @Test

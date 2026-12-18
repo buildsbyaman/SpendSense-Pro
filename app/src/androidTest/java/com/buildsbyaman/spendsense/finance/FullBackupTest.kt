@@ -83,7 +83,9 @@ class FullBackupTest {
         includesAvatar = true,
         reminder = BackupReminderPreferences(
             true, 7, 35, "ExpenseCheckIn", "Weekly", "FRIDAY", "Silent", true,
-            expenseCheckIn = false, budgetAlerts = true, subscriptionAlerts = true, recurringAlerts = true,
+            expenseCheckIn = false, budgetAlerts = true, subscriptionAlerts = true,
+            cardBillAlerts = true, cardDueAlerts = true, cardBillDaysBefore = 2, cardDueDaysBefore = 5,
+            subscriptionDaysBefore = 3,
             transactionReminders = listOf(TransactionReminder(
                 id = "8efc512e-3c04-4869-96ea-fc18e99f10cf",
                 label = "Move to savings",
@@ -304,6 +306,35 @@ class FullBackupTest {
                 assertEquals(original, store.load())
                 assertEquals(numbers, store.snapshot().walletNumbers())
                 com.buildsbyaman.spendsense.ui.backup.finishPendingBackupRestore(isolatedPreferences, store)
+
+                val fullReminderPayload = org.json.JSONObject(payload).apply {
+                    getJSONObject("reminder").apply {
+                        put("expenseCheckIn", false)
+                        put("budgetAlerts", true)
+                        put("subscriptionAlerts", true)
+                        put("cardBillAlerts", true)
+                        put("cardDueAlerts", true)
+                        put("cardBillDaysBefore", 2)
+                        put("cardDueDaysBefore", 5)
+                        put("subscriptionDaysBefore", 3)
+                        put(
+                            "transactionReminders",
+                            checkNotNull(preferences.reminder).transactionReminders.toReminderJson(),
+                        )
+                    }
+                }.toString()
+                store.restoreBackup(ledger, numbers, pendingPreferences = fullReminderPayload)
+                com.buildsbyaman.spendsense.ui.backup.finishPendingBackupRestore(isolatedPreferences, store)
+                val recoveredReminder = com.buildsbyaman.spendsense.notifications.ReminderPreferences.load(isolatedPreferences)
+                assertEquals(false, recoveredReminder.expenseCheckIn)
+                assertEquals(true, recoveredReminder.budgetAlerts)
+                assertEquals(true, recoveredReminder.subscriptionAlerts)
+                assertEquals(true, recoveredReminder.cardBillAlerts)
+                assertEquals(true, recoveredReminder.cardDueAlerts)
+                assertEquals(2, recoveredReminder.cardBillDaysBefore)
+                assertEquals(5, recoveredReminder.cardDueDaysBefore)
+                assertEquals(3, recoveredReminder.subscriptionDaysBefore)
+                assertEquals(checkNotNull(preferences.reminder).transactionReminders, recoveredReminder.transactionReminders)
             }
         } finally {
             context.deleteDatabase(dbName)
@@ -417,10 +448,24 @@ class FullBackupTest {
                     File(context.filesDir, appliedAvatar).readBytes(),
                 )
                 val appliedReminder = ReminderPreferences.load(isolated)
-                assertEquals(preferences.reminder?.transactionReminders, appliedReminder.transactionReminders)
-                assertEquals(preferences.reminder?.hour, appliedReminder.hour)
-                assertEquals(preferences.reminder?.alertStyle, appliedReminder.alertStyle.name)
-                assertEquals(preferences.reminder?.budgetAlerts, appliedReminder.budgetAlerts)
+                val expectedReminder = checkNotNull(preferences.reminder)
+                assertEquals(expectedReminder.enabled, appliedReminder.enabled)
+                assertEquals(expectedReminder.hour, appliedReminder.hour)
+                assertEquals(expectedReminder.minute, appliedReminder.minute)
+                assertEquals(expectedReminder.type, appliedReminder.type.name)
+                assertEquals(expectedReminder.frequency, appliedReminder.frequency.name)
+                assertEquals(expectedReminder.weeklyDay, appliedReminder.weeklyDay.name)
+                assertEquals(expectedReminder.alertStyle, appliedReminder.alertStyle.name)
+                assertEquals(expectedReminder.skipIfLoggedToday, appliedReminder.skipIfLoggedToday)
+                assertEquals(expectedReminder.expenseCheckIn, appliedReminder.expenseCheckIn)
+                assertEquals(expectedReminder.budgetAlerts, appliedReminder.budgetAlerts)
+                assertEquals(expectedReminder.subscriptionAlerts, appliedReminder.subscriptionAlerts)
+                assertEquals(expectedReminder.cardBillAlerts, appliedReminder.cardBillAlerts)
+                assertEquals(expectedReminder.cardDueAlerts, appliedReminder.cardDueAlerts)
+                assertEquals(expectedReminder.cardBillDaysBefore, appliedReminder.cardBillDaysBefore)
+                assertEquals(expectedReminder.cardDueDaysBefore, appliedReminder.cardDueDaysBefore)
+                assertEquals(expectedReminder.subscriptionDaysBefore, appliedReminder.subscriptionDaysBefore)
+                assertEquals(expectedReminder.transactionReminders, appliedReminder.transactionReminders)
                 assertEquals(publishedLedger, store.load())
                 assertEquals(numbers, store.snapshot().walletNumbers())
 
@@ -526,13 +571,28 @@ class FullBackupTest {
 
     @Test
     fun legacyLedgerBackupPreservesRelationshipsAndRejectsCsvExports() {
-        val envelope = FullBackup.envelope(ledger.toBackup()) as BackupEnvelope.LegacyUnencrypted
+        val envelope = FullBackup.envelope(ledger.toBackup(preferences)) as BackupEnvelope.LegacyUnencrypted
         val restored = FullBackup.readLegacy(envelope.json)
         assertEquals(true, restored.isLegacy)
         assertEquals(ledger.wallets.map(Wallet::id), restored.ledger.wallets.map(Wallet::id))
         assertEquals(ledger.transactions, restored.ledger.transactions)
         assertEquals(ledger.categoryOrders, restored.ledger.categoryOrders)
+        assertEquals(preferences.reminder, restored.preferences?.reminder)
         assertEquals(emptyMap<Long, String>(), restored.walletNumbers)
+
+        val legacyReminderEnvelope = FullBackup.envelope(
+            ledger.backupJson(preferences).apply {
+                getJSONObject("preferences").getJSONObject("reminder").apply {
+                    remove("cardBillDaysBefore")
+                    remove("cardDueDaysBefore")
+                    put("cardReminderDaysBefore", 4)
+                    put("recurringAlerts", true)
+                }
+            }.toString(),
+        ) as BackupEnvelope.LegacyUnencrypted
+        val legacyRestored = FullBackup.readLegacy(legacyReminderEnvelope.json)
+        assertEquals(4, legacyRestored.preferences?.reminder?.cardBillDaysBefore)
+        assertEquals(4, legacyRestored.preferences?.reminder?.cardDueDaysBefore)
 
         val request = ExportRequest(includeTransactions = true, includeWallets = true)
         val csv = buildString { ledger.writeExport(this, request) }

@@ -52,7 +52,11 @@ internal suspend fun exportBackupPreferences(
             expenseCheckIn = reminder.expenseCheckIn,
             budgetAlerts = reminder.budgetAlerts,
             subscriptionAlerts = reminder.subscriptionAlerts,
-            recurringAlerts = reminder.recurringAlerts,
+            cardBillAlerts = reminder.cardBillAlerts,
+            cardDueAlerts = reminder.cardDueAlerts,
+            cardBillDaysBefore = reminder.cardBillDaysBefore,
+            cardDueDaysBefore = reminder.cardDueDaysBefore,
+            subscriptionDaysBefore = reminder.subscriptionDaysBefore,
             transactionReminders = reminder.transactionReminders,
         ),
     )

@@ -907,7 +907,11 @@ private fun WalletBalanceSummary(ledger: Ledger, modifier: Modifier = Modifier) 
             Text("Total across wallets", style = dashboardType(14, color = DashboardMuted))
             Text(
                 text = ledger.formatAmount(totalBalance),
-                style = dashboardType(42, medium = true, color = walletBalanceColor(totalBalance, DashboardInk)),
+                style = dashboardType(
+                    42,
+                    medium = true,
+                    color = walletBalanceColor(totalBalance, DashboardInk, darkSurface = isDark),
+                ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -960,7 +964,7 @@ private fun WalletBalanceSummary(ledger: Ledger, modifier: Modifier = Modifier) 
                 orderedTypes.forEach { type ->
                     val style = typeStyles.getValue(type)
                     val signedAmount = signedAmounts.getValue(type)
-                    val amountColor = walletBalanceColor(signedAmount, DashboardMuted)
+                    val amountColor = walletBalanceColor(signedAmount, DashboardMuted, darkSurface = isDark)
                     val label = buildAnnotatedString {
                         append(type.name)
                         if (signedAmount != 0L) {
@@ -984,13 +988,22 @@ private fun WalletBalanceSummary(ledger: Ledger, modifier: Modifier = Modifier) 
     }
 }
 
-private fun walletBalanceColor(balance: Long, defaultColor: Color): Color {
-    return negativeBalanceColor(balance, defaultColor)
+private val WalletDarkNegative = Color(0xFFFF7369)
+
+private fun walletBalanceColor(
+    balance: Long,
+    defaultColor: Color,
+    darkSurface: Boolean,
+): Color = when {
+    balance >= 0L -> defaultColor
+    darkSurface -> WalletDarkNegative
+    else -> negativeBalanceColor(balance, defaultColor)
 }
 
 private data class WalletCardStyle(
     val container: Color,
     val ink: Color,
+    val darkSurface: Boolean,
     val muted: Color,
     val badgeBg: Color,
     val rim: Color,
@@ -1015,17 +1028,17 @@ private fun walletCardStyle(type: WalletType, isDark: Boolean): WalletCardStyle 
             true,
         )
         WalletType.Card -> if (isDark) {
-            Triple(Color(0xFF4F4068), Color(0xFFF5F2FA), true)
+            Triple(Color(0xFF24344B), Color(0xFFF3F6FA), true)
         } else {
-            Triple(Color(0xFFE1D6F3), Color(0xFF1A1721), false)
+            Triple(Color(0xFFDCE6F4), Color(0xFF141C28), false)
         }
         WalletType.Digital -> if (isDark) {
-            Triple(Color(0xFF394C40), Color(0xFFF1F6F2), true)
+            Triple(Color(0xFF23392D), Color(0xFFF1F6F2), true)
         } else {
             Triple(Color(0xFFCFE0D5), Color(0xFF17221B), false)
         }
         WalletType.Cash -> if (isDark) {
-            Triple(Color(0xFF4B4235), Color(0xFFF7F4EE), true)
+            Triple(Color(0xFF382F24), Color(0xFFF7F4EE), true)
         } else {
             Triple(Color(0xFFE9DFCE), Color(0xFF221D15), false)
         }
@@ -1034,6 +1047,7 @@ private fun walletCardStyle(type: WalletType, isDark: Boolean): WalletCardStyle 
         WalletCardStyle(
             container = container,
             ink = ink,
+            darkSurface = true,
             muted = ink.copy(alpha = 0.72f),
             badgeBg = Color.White.copy(alpha = 0.12f),
             rim = Color.White.copy(alpha = 0.14f),
@@ -1047,6 +1061,7 @@ private fun walletCardStyle(type: WalletType, isDark: Boolean): WalletCardStyle 
         WalletCardStyle(
             container = container,
             ink = ink,
+            darkSurface = false,
             muted = ink.copy(alpha = 0.68f),
             badgeBg = ink.copy(alpha = 0.08f),
             rim = ink.copy(alpha = 0.11f),
@@ -1333,7 +1348,7 @@ private fun WalletCard(
         WalletCardFace(
             wallet = wallet,
             amount = amount,
-            amountColor = walletBalanceColor(wallet.balance, style.ink),
+            amountColor = walletBalanceColor(wallet.balance, style.ink, darkSurface = style.darkSurface),
             glyph = glyph,
             style = style,
             reordering = reordering,

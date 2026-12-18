@@ -11,7 +11,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -27,17 +26,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -124,7 +126,15 @@ import java.util.Locale
 
 private enum class PendingPermissionPurpose { Save, Test }
 
-private enum class ReminderPicker { Time, Repeat, Message, AlertStyle }
+private enum class ReminderPicker {
+    Time,
+    Repeat,
+    SubscriptionLeadTime,
+    CardBillLeadTime,
+    CardDueLeadTime,
+    Message,
+    AlertStyle,
+}
 
 @Composable
 internal fun NotificationSettingsScreen(
@@ -132,6 +142,8 @@ internal fun NotificationSettingsScreen(
     onSettingsSaved: (ReminderSettings) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    hasCardBillDate: Boolean = true,
+    hasCardDueDate: Boolean = true,
     onTestSent: () -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -150,7 +162,17 @@ internal fun NotificationSettingsScreen(
     var expenseCheckIn by rememberSaveable { mutableStateOf(initialSettings.expenseCheckIn) }
     var budgetAlerts by rememberSaveable { mutableStateOf(initialSettings.budgetAlerts) }
     var subscriptionAlerts by rememberSaveable { mutableStateOf(initialSettings.subscriptionAlerts) }
-    var recurringAlerts by rememberSaveable { mutableStateOf(initialSettings.recurringAlerts) }
+    var cardBillAlerts by rememberSaveable { mutableStateOf(initialSettings.cardBillAlerts) }
+    var cardDueAlerts by rememberSaveable { mutableStateOf(initialSettings.cardDueAlerts) }
+    var cardBillDaysBefore by rememberSaveable {
+        mutableIntStateOf(initialSettings.cardBillDaysBefore.coerceIn(1, 14))
+    }
+    var cardDueDaysBefore by rememberSaveable {
+        mutableIntStateOf(initialSettings.cardDueDaysBefore.coerceIn(1, 14))
+    }
+    var subscriptionDaysBefore by rememberSaveable {
+        mutableIntStateOf(initialSettings.subscriptionDaysBefore.coerceIn(1, 14))
+    }
     var remindersJson by rememberSaveable { mutableStateOf(initialSettings.transactionReminders.toReminderJson().toString()) }
     var editingReminder by rememberSaveable { mutableStateOf<String?>(null) }
     val transactionReminders = remember(remindersJson) { readTransactionReminders(JSONArray(remindersJson)) }
@@ -174,7 +196,11 @@ internal fun NotificationSettingsScreen(
         expenseCheckIn,
         budgetAlerts,
         subscriptionAlerts,
-        recurringAlerts,
+        cardBillAlerts,
+        cardDueAlerts,
+        cardBillDaysBefore,
+        cardDueDaysBefore,
+        subscriptionDaysBefore,
         transactionReminders,
     ) {
         ReminderSettings(
@@ -189,7 +215,11 @@ internal fun NotificationSettingsScreen(
             expenseCheckIn = expenseCheckIn,
             budgetAlerts = budgetAlerts,
             subscriptionAlerts = subscriptionAlerts,
-            recurringAlerts = recurringAlerts,
+            cardBillAlerts = cardBillAlerts,
+            cardDueAlerts = cardDueAlerts,
+            cardBillDaysBefore = cardBillDaysBefore,
+            cardDueDaysBefore = cardDueDaysBefore,
+            subscriptionDaysBefore = subscriptionDaysBefore,
             transactionReminders = transactionReminders,
         ).normalized()
     }
@@ -317,7 +347,11 @@ internal fun NotificationSettingsScreen(
                             expenseCheckIn = initialSettings.expenseCheckIn
                             budgetAlerts = initialSettings.budgetAlerts
                             subscriptionAlerts = initialSettings.subscriptionAlerts
-                            recurringAlerts = initialSettings.recurringAlerts
+                            cardBillAlerts = initialSettings.cardBillAlerts
+                            cardDueAlerts = initialSettings.cardDueAlerts
+                            cardBillDaysBefore = initialSettings.cardBillDaysBefore.coerceIn(1, 14)
+                            cardDueDaysBefore = initialSettings.cardDueDaysBefore.coerceIn(1, 14)
+                            subscriptionDaysBefore = initialSettings.subscriptionDaysBefore.coerceIn(1, 14)
                             remindersJson = initialSettings.transactionReminders.toReminderJson().toString()
                         },
                     ) {
@@ -331,8 +365,8 @@ internal fun NotificationSettingsScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp)
-                    .padding(top = 8.dp, bottom = 16.dp),
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 12.dp, bottom = 20.dp),
             ) {
                 AnimatedVisibility(
                     visible = !permissionGranted,
@@ -364,115 +398,276 @@ internal fun NotificationSettingsScreen(
                         !draft.enabled -> "Off"
                         !permissionGranted -> "Permission required"
                         nextTrigger != null -> "Next: ${formatNextTrigger(nextTrigger)}"
-                        else -> "${draft.cadenceSummary()} · ${draft.formattedTime()}"
+                        else -> "No alert types turned on"
                     },
                     onToggle = { enabled = !enabled },
                 )
 
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(22.dp))
 
                 val sectionAlpha by animateFloatAsState(
                     targetValue = if (draft.enabled) 1f else 0.52f,
                     animationSpec = if (reducedMotion) snap() else spring(dampingRatio = 1f, stiffness = 420f),
                     label = "NotificationSectionAlpha",
                 )
+                val linkedEnter = if (reducedMotion) {
+                    EnterTransition.None
+                } else {
+                    fadeIn(spring(dampingRatio = 1f, stiffness = 460f)) +
+                        expandVertically(
+                            spring(
+                                dampingRatio = NavTransitionSpringDamping,
+                                stiffness = NavTransitionSpringStiffness,
+                            ),
+                        )
+                }
+                val linkedExit = if (reducedMotion) {
+                    ExitTransition.None
+                } else {
+                    fadeOut(spring(dampingRatio = 1f, stiffness = 560f)) +
+                        shrinkVertically(
+                            spring(
+                                dampingRatio = NavTransitionSpringDamping,
+                                stiffness = NavTransitionSpringStiffness,
+                            ),
+                        )
+                }
 
                 Column(Modifier.alpha(sectionAlpha)) {
                     NotificationSectionHeader("Alert types")
-                    NotificationSkipLoggedRow(expenseCheckIn, { expenseCheckIn = !expenseCheckIn },
-                        "Expense check-in", "Remind me to log spending on my selected days")
-                    NotificationSkipLoggedRow(budgetAlerts, { budgetAlerts = !budgetAlerts },
-                        "Budget limits", "Check daily for budgets that have reached their limits")
-                    NotificationSkipLoggedRow(subscriptionAlerts, { subscriptionAlerts = !subscriptionAlerts },
-                        "Upcoming subscriptions", "Remind me a day before a scheduled payment")
-                    NotificationSkipLoggedRow(recurringAlerts, { recurringAlerts = !recurringAlerts },
-                        "Recurring payments", "Remind me to log a scheduled payment on the due date")
-                    Spacer(Modifier.height(20.dp))
-                    NotificationSectionHeader("Recurring transactions")
-                    transactionReminders.forEach { reminder ->
-                        NotificationValueRow(
-                            label = reminder.label,
-                            value = if (reminder.enabled) reminder.cadence.label else "Off",
-                            onClick = { editingReminder = reminder.id },
+                    NotificationSettingsGroupCard {
+                        NotificationSkipLoggedRow(
+                            checked = expenseCheckIn,
+                            onToggle = { expenseCheckIn = !expenseCheckIn },
+                            title = "Expense check-in",
+                            description = formatCheckInDescription(draft),
+                        )
+                        AnimatedVisibility(
+                            visible = expenseCheckIn,
+                            enter = linkedEnter,
+                            exit = linkedExit,
+                        ) {
+                            LinkedNotificationGroup {
+                                NotificationValueRow(
+                                    label = "Repeat",
+                                    value = draft.cadenceSummary(),
+                                    onClick = { activePicker = ReminderPicker.Repeat },
+                                    compact = true,
+                                )
+                                HorizontalDivider(
+                                    color = DashboardBorder,
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                )
+                                NotificationValueRow(
+                                    label = "Message",
+                                    value = draft.type.label,
+                                    onClick = { activePicker = ReminderPicker.Message },
+                                    compact = true,
+                                )
+                                HorizontalDivider(
+                                    color = DashboardBorder,
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                )
+                                NotificationSkipLoggedRow(
+                                    checked = skipIfLoggedToday,
+                                    onToggle = { skipIfLoggedToday = !skipIfLoggedToday },
+                                    compact = true,
+                                )
+                            }
+                        }
+                        HorizontalDivider(
+                            color = DashboardBorder,
+                            modifier = Modifier.padding(horizontal = 18.dp),
+                        )
+                        NotificationSkipLoggedRow(
+                            checked = budgetAlerts,
+                            onToggle = { budgetAlerts = !budgetAlerts },
+                            title = "Budget limits",
+                            description = "Check daily for budgets that have reached their limits",
+                        )
+                        HorizontalDivider(
+                            color = DashboardBorder,
+                            modifier = Modifier.padding(horizontal = 18.dp),
+                        )
+                        NotificationSkipLoggedRow(
+                            checked = subscriptionAlerts,
+                            onToggle = { subscriptionAlerts = !subscriptionAlerts },
+                            title = "Upcoming subscriptions",
+                            description = "Remind me ${formatDaysBeforeLabel(subscriptionDaysBefore)} a scheduled payment",
+                        )
+                        AnimatedVisibility(
+                            visible = subscriptionAlerts,
+                            enter = linkedEnter,
+                            exit = linkedExit,
+                        ) {
+                            LinkedNotificationGroup {
+                                NotificationValueRow(
+                                    label = "Subscription timing",
+                                    value = formatDaysBeforeLabel(subscriptionDaysBefore),
+                                    onClick = { activePicker = ReminderPicker.SubscriptionLeadTime },
+                                    compact = true,
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(22.dp))
+
+                    NotificationSectionHeader("Card billing")
+                    NotificationSettingsGroupCard {
+                        NotificationSkipLoggedRow(
+                            checked = cardBillAlerts,
+                            onToggle = { cardBillAlerts = !cardBillAlerts },
+                            title = "Bill date reminder",
+                            description = "Notify ${formatDaysBeforeLabel(cardBillDaysBefore)} a card’s bill date",
+                        )
+                        AnimatedVisibility(
+                            visible = cardBillAlerts,
+                            enter = linkedEnter,
+                            exit = linkedExit,
+                        ) {
+                            LinkedNotificationGroup {
+                                NotificationValueRow(
+                                    label = "Bill reminder",
+                                    value = formatDaysBeforeLabel(cardBillDaysBefore),
+                                    onClick = { activePicker = ReminderPicker.CardBillLeadTime },
+                                    compact = true,
+                                )
+                            }
+                        }
+                        HorizontalDivider(
+                            color = DashboardBorder,
+                            modifier = Modifier.padding(horizontal = 18.dp),
+                        )
+                        NotificationSkipLoggedRow(
+                            checked = cardDueAlerts,
+                            onToggle = { cardDueAlerts = !cardDueAlerts },
+                            title = "Due date reminder",
+                            description = "Notify ${formatDaysBeforeLabel(cardDueDaysBefore)} a card’s due date",
+                        )
+                        AnimatedVisibility(
+                            visible = cardDueAlerts,
+                            enter = linkedEnter,
+                            exit = linkedExit,
+                        ) {
+                            LinkedNotificationGroup {
+                                NotificationValueRow(
+                                    label = "Due reminder",
+                                    value = formatDaysBeforeLabel(cardDueDaysBefore),
+                                    onClick = { activePicker = ReminderPicker.CardDueLeadTime },
+                                    compact = true,
+                                )
+                            }
+                        }
+                    }
+                    val missingConfiguredDates = (cardBillAlerts && !hasCardBillDate) ||
+                        (cardDueAlerts && !hasCardDueDate)
+                    if (missingConfiguredDates) {
+                        Text(
+                            "Set Bill day or Due day in a Card wallet to receive alerts.",
+                            modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp),
+                            style = dashboardType(12, color = DashboardMuted),
                         )
                     }
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val canAddReminder = transactionReminders.size < MaxTransactionReminders
-                        val actionColor = if (canAddReminder) DashboardInk else DashboardMuted
-                        TextButton(
-                            enabled = canAddReminder,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                            onClick = { editingReminder = "new" },
-                        ) {
-                            Box(
-                                Modifier.size(22.dp).background(DashboardSurface, CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                HomeIcon(HomeGlyph.Add, actionColor, Modifier.size(13.dp))
+
+                    Spacer(Modifier.height(22.dp))
+
+                    NotificationSectionHeader("Recurring transactions")
+                    NotificationSettingsGroupCard {
+                        transactionReminders.forEachIndexed { index, reminder ->
+                            if (index > 0) {
+                                HorizontalDivider(
+                                    color = DashboardBorder,
+                                    modifier = Modifier.padding(horizontal = 18.dp),
+                                )
                             }
-                            Text(
-                                "Add recurring reminder",
-                                modifier = Modifier.padding(start = 8.dp),
-                                style = dashboardType(13, medium = true, color = actionColor),
+                            NotificationValueRow(
+                                label = reminder.label,
+                                value = if (reminder.enabled) reminder.cadence.label else "Off",
+                                onClick = { editingReminder = reminder.id },
                             )
                         }
+                        if (transactionReminders.isNotEmpty()) {
+                            HorizontalDivider(
+                                color = DashboardBorder,
+                                modifier = Modifier.padding(horizontal = 18.dp),
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val canAddReminder = transactionReminders.size < MaxTransactionReminders
+                            val actionColor = if (canAddReminder) DashboardInk else DashboardMuted
+                            TextButton(
+                                enabled = canAddReminder,
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                onClick = { editingReminder = "new" },
+                            ) {
+                                Box(
+                                    Modifier.size(22.dp).background(DashboardSurface, CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    HomeIcon(HomeGlyph.Add, actionColor, Modifier.size(13.dp))
+                                }
+                                Text(
+                                    "Add recurring reminder",
+                                    modifier = Modifier.padding(start = 8.dp),
+                                    style = dashboardType(13, medium = true, color = actionColor),
+                                )
+                            }
+                        }
                     }
-                    Spacer(Modifier.height(20.dp))
-                    NotificationSectionHeader("Schedule")
-                    NotificationValueRow(
-                        label = "Time",
-                        value = draft.formattedTime(),
-                        onClick = { activePicker = ReminderPicker.Time },
-                    )
-                    NotificationValueRow(
-                        label = "Repeat",
-                        value = draft.cadenceSummary(),
-                        onClick = { activePicker = ReminderPicker.Repeat },
-                    )
 
-                    Spacer(Modifier.height(12.dp))
-                    HorizontalDivider(color = DashboardBorder)
-                    Spacer(Modifier.height(20.dp))
+                    Spacer(Modifier.height(22.dp))
 
-                    NotificationSectionHeader("Preferences")
-                    NotificationValueRow(
-                        label = "Message",
-                        value = draft.type.label,
-                        onClick = { activePicker = ReminderPicker.Message },
+                    NotificationSectionHeader(
+                        title = "Delivery",
+                        subtitle = "Applies to all enabled notifications",
                     )
-                    NotificationValueRow(
-                        label = "Alert style",
-                        value = draft.alertStyle.label,
-                        onClick = { activePicker = ReminderPicker.AlertStyle },
-                    )
-                    NotificationSkipLoggedRow(
-                        checked = skipIfLoggedToday,
-                        onToggle = { skipIfLoggedToday = !skipIfLoggedToday },
-                    )
+                    NotificationSettingsGroupCard {
+                        NotificationValueRow(
+                            label = "Notification time",
+                            value = draft.formattedTime(),
+                            onClick = { activePicker = ReminderPicker.Time },
+                        )
+                        HorizontalDivider(
+                            color = DashboardBorder,
+                            modifier = Modifier.padding(horizontal = 18.dp),
+                        )
+                        NotificationValueRow(
+                            label = "Alert style",
+                            value = draft.alertStyle.label,
+                            onClick = { activePicker = ReminderPicker.AlertStyle },
+                        )
+                    }
                 }
 
-                Spacer(Modifier.height(12.dp))
-                HorizontalDivider(color = DashboardBorder)
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(22.dp))
 
-                NotificationActionRow(
-                    label = "Send test notification",
-                    glyph = HomeGlyph.Bell,
-                    onClick = {
-                        if (hasNotificationPermission(context)) {
-                            sendTestNotification(draft)
-                        } else {
-                            requestNotificationPermission(PendingPermissionPurpose.Test)
-                        }
-                    },
-                )
-                NotificationActionRow(
-                    label = "System settings",
-                    onClick = ::openAndroidNotificationSettings,
-                )
+                NotificationSettingsGroupCard {
+                    NotificationActionRow(
+                        label = "Send test notification",
+                        glyph = HomeGlyph.Bell,
+                        onClick = {
+                            if (hasNotificationPermission(context)) {
+                                sendTestNotification(draft)
+                            } else {
+                                requestNotificationPermission(PendingPermissionPurpose.Test)
+                            }
+                        },
+                    )
+                    HorizontalDivider(
+                        color = DashboardBorder,
+                        modifier = Modifier.padding(horizontal = 18.dp),
+                    )
+                    NotificationActionRow(
+                        label = "System settings",
+                        onClick = ::openAndroidNotificationSettings,
+                    )
+                }
             }
 
             Column(
@@ -535,6 +730,36 @@ internal fun NotificationSettingsScreen(
                 onConfirm = { frequency, day ->
                     frequencyName = frequency.name
                     weeklyDayName = day.name
+                    activePicker = null
+                },
+            )
+            ReminderPicker.SubscriptionLeadTime -> ReminderLeadTimeDialog(
+                title = "Subscription timing",
+                subtitle = "Choose how many days before billing",
+                initialDays = subscriptionDaysBefore,
+                onDismiss = { activePicker = null },
+                onConfirm = { chosenDays ->
+                    subscriptionDaysBefore = chosenDays.coerceIn(1, 14)
+                    activePicker = null
+                },
+            )
+            ReminderPicker.CardBillLeadTime -> ReminderLeadTimeDialog(
+                title = "Bill reminder",
+                subtitle = "Choose how many days before bill date",
+                initialDays = cardBillDaysBefore,
+                onDismiss = { activePicker = null },
+                onConfirm = { chosenDays ->
+                    cardBillDaysBefore = chosenDays.coerceIn(1, 14)
+                    activePicker = null
+                },
+            )
+            ReminderPicker.CardDueLeadTime -> ReminderLeadTimeDialog(
+                title = "Due reminder",
+                subtitle = "Choose how many days before due date",
+                initialDays = cardDueDaysBefore,
+                onDismiss = { activePicker = null },
+                onConfirm = { chosenDays ->
+                    cardDueDaysBefore = chosenDays.coerceIn(1, 14)
                     activePicker = null
                 },
             )
@@ -653,7 +878,7 @@ private fun ReminderMasterCard(
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("Daily reminders", style = dashboardType(17, medium = true))
+            Text("Enable notifications", style = dashboardType(17, medium = true))
             Text(statusLine, style = dashboardType(13, color = DashboardMuted))
         }
         SpendSenseSwitch(checked = enabled, labelPrefix = "ReminderSwitch")
@@ -661,14 +886,65 @@ private fun ReminderMasterCard(
 }
 
 @Composable
-private fun NotificationSectionHeader(title: String) {
-    Text(
-        title,
+private fun NotificationSectionHeader(
+    title: String,
+    subtitle: String? = null,
+) {
+    Column(
+        modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(
+            title,
+            modifier = Modifier.semantics { heading() },
+            style = dashboardType(14, color = DashboardMuted),
+        )
+        if (subtitle != null) {
+            Text(subtitle, style = dashboardType(12, color = DashboardMuted))
+        }
+    }
+}
+
+@Composable
+private fun NotificationSettingsGroupCard(
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
         modifier = Modifier
-            .padding(bottom = 6.dp)
-            .semantics { heading() },
-        style = dashboardType(14, color = DashboardMuted),
+            .fillMaxWidth()
+            .clip(DashboardCard)
+            .background(DashboardInk.copy(alpha = 0.03f))
+            .border(1.dp, DashboardBorder, DashboardCard),
+        content = content,
     )
+}
+
+@Composable
+private fun LinkedNotificationGroup(
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .padding(start = 20.dp, end = 18.dp, top = 2.dp, bottom = 14.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(2.dp)
+                .fillMaxHeight()
+                .clip(CircleShape)
+                .background(DashboardInk.copy(alpha = 0.16f)),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(14.dp))
+                .background(DashboardSurface),
+            content = content,
+        )
+    }
 }
 
 @Composable
@@ -676,24 +952,28 @@ internal fun NotificationValueRow(
     label: String,
     value: String,
     onClick: () -> Unit,
+    compact: Boolean = false,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = if (compact) 48.dp else 58.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(
+                horizontal = if (compact) 14.dp else 18.dp,
+                vertical = if (compact) 11.dp else 14.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(label, modifier = Modifier.weight(1f), style = dashboardType(17))
+        Text(label, modifier = Modifier.weight(1f), style = dashboardType(if (compact) 15 else 16))
         Text(
             value,
-            style = dashboardType(15, color = DashboardMuted),
+            style = dashboardType(if (compact) 14 else 15, color = DashboardMuted),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        HomeIcon(HomeGlyph.Chevron, DashboardInk, Modifier.size(16.dp))
+        HomeIcon(HomeGlyph.Chevron, DashboardInk, Modifier.size(if (compact) 15.dp else 16.dp))
     }
 }
 
@@ -703,18 +983,22 @@ private fun NotificationSkipLoggedRow(
     onToggle: () -> Unit,
     title: String = "Skip if logged today",
     description: String = "Stay quiet on days you’ve added an entry",
+    compact: Boolean = false,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
+            .heightIn(min = if (compact) 54.dp else 64.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = { onToggle() })
-            .padding(vertical = 8.dp),
+            .padding(
+                horizontal = if (compact) 14.dp else 18.dp,
+                vertical = if (compact) 12.dp else 14.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = dashboardType(17))
+            Text(title, style = dashboardType(if (compact) 15 else 16))
             Text(
                 description,
                 style = dashboardType(12, color = DashboardMuted),
@@ -733,9 +1017,9 @@ private fun NotificationActionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 54.dp)
+            .heightIn(min = 56.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -1291,6 +1575,185 @@ private fun ReminderAlertStyleDialog(
     }
 }
 
+@Composable
+private fun ReminderLeadTimeDialog(
+    title: String,
+    subtitle: String,
+    initialDays: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit,
+) {
+    var draftDays by rememberSaveable(initialDays) { mutableIntStateOf(initialDays.coerceIn(1, 14)) }
+    val presetDays = remember { listOf(1, 2, 3, 5, 7, 14) }
+
+    SpendSenseDialog(
+        onDismissRequest = onDismiss,
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .widthIn(max = 400.dp),
+            shape = RoundedCornerShape(26.dp),
+            color = DashboardCanvas,
+            border = BorderStroke(1.dp, DashboardBorder),
+            shadowElevation = 16.dp,
+        ) {
+            Column(
+                modifier = Modifier.padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Box(
+                        Modifier
+                            .size(44.dp)
+                            .background(DashboardSurface, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        HomeIcon(HomeGlyph.Calendar, DashboardInk, Modifier.size(20.dp))
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            title,
+                            modifier = Modifier.semantics { heading() },
+                            style = dashboardType(22, medium = true),
+                        )
+                        Text(
+                            subtitle,
+                            style = dashboardType(13, color = DashboardMuted),
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        formatDaysBeforeLabel(draftDays),
+                        style = dashboardType(24, medium = true),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val canDecrease = draftDays > 1
+                        val canIncrease = draftDays < 14
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 36.dp)
+                                .clip(CircleShape)
+                                .background(DashboardInk.copy(alpha = if (canDecrease) 0.06f else 0.03f))
+                                .border(1.dp, DashboardBorder, CircleShape)
+                                .clickable(enabled = canDecrease, role = Role.Button) { draftDays = (draftDays - 1).coerceAtLeast(1) }
+                                .semantics { contentDescription = "Decrease days before" }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                "−1d",
+                                style = dashboardType(12, medium = true, color = if (canDecrease) DashboardInk else DashboardMuted),
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .heightIn(min = 36.dp)
+                                .clip(CircleShape)
+                                .background(DashboardInk.copy(alpha = if (canIncrease) 0.06f else 0.03f))
+                                .border(1.dp, DashboardBorder, CircleShape)
+                                .clickable(enabled = canIncrease, role = Role.Button) { draftDays = (draftDays + 1).coerceAtMost(14) }
+                                .semantics { contentDescription = "Increase days before" }
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                "+1d",
+                                style = dashboardType(12, medium = true, color = if (canIncrease) DashboardInk else DashboardMuted),
+                            )
+                        }
+                    }
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Quick options", style = dashboardType(12, medium = true, color = DashboardMuted))
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth().selectableGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        presetDays.forEach { days ->
+                            val selected = draftDays == days
+                            Box(
+                                modifier = Modifier
+                                    .heightIn(min = 38.dp)
+                                    .clip(CircleShape)
+                                    .background(if (selected) DashboardInk else DashboardCanvas)
+                                    .border(1.dp, if (selected) DashboardInk else DashboardBorder, CircleShape)
+                                    .selectable(selected = selected, role = Role.RadioButton) { draftDays = days }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    if (days == 1) "1 day" else "$days days",
+                                    style = dashboardType(
+                                        13,
+                                        medium = selected,
+                                        color = if (selected) DashboardCanvas else DashboardInk,
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 50.dp)
+                            .clip(CircleShape)
+                            .background(DashboardInk.copy(alpha = 0.06f))
+                            .clickable(role = Role.Button, onClick = onDismiss),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("Cancel", style = dashboardType(14, medium = true))
+                    }
+                    Button(
+                        onClick = { onConfirm(draftDays) },
+                        modifier = Modifier.weight(1f).heightIn(min = 50.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = DashboardInk,
+                            contentColor = DashboardCanvas,
+                        ),
+                    ) {
+                        Text("Done", style = dashboardType(14, medium = true, color = Color.Unspecified))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun formatCheckInDescription(settings: ReminderSettings): String = when (settings.frequency) {
+    ReminderFrequency.Daily -> "Remind me every day to log spending"
+    ReminderFrequency.Weekdays -> "Remind me on weekdays to log spending"
+    ReminderFrequency.Weekends -> "Remind me on weekends to log spending"
+    ReminderFrequency.Weekly -> {
+        val dayName = settings.weeklyDay.getDisplayName(TextStyle.FULL, Locale.getDefault())
+        "Remind me every $dayName to log spending"
+    }
+}
+
+private fun formatDaysBeforeLabel(days: Int): String {
+    val safe = days.coerceIn(1, 14)
+    return if (safe == 1) "1 day before" else "$safe days before"
+}
+
 private fun formatNextTrigger(trigger: ZonedDateTime): String {
     val today = LocalDate.now(trigger.zone)
     val dayLabel = when (trigger.toLocalDate()) {
@@ -1338,6 +1801,12 @@ private fun NotificationSettingsPreviewDark() {
                         frequency = ReminderFrequency.Weekly,
                         weeklyDay = DayOfWeek.SUNDAY,
                         alertStyle = ReminderAlertStyle.Silent,
+                        subscriptionAlerts = true,
+                        subscriptionDaysBefore = 3,
+                        cardBillAlerts = true,
+                        cardDueAlerts = true,
+                        cardBillDaysBefore = 1,
+                        cardDueDaysBefore = 4,
                     ),
                     onSettingsSaved = {},
                     onBack = {},

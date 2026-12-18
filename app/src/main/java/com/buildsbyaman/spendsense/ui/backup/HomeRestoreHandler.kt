@@ -15,6 +15,7 @@ import com.buildsbyaman.spendsense.notifications.ReminderPreferences
 import com.buildsbyaman.spendsense.notifications.ReminderSettings
 import com.buildsbyaman.spendsense.notifications.ReminderType
 import com.buildsbyaman.spendsense.notifications.cancelReminder
+import com.buildsbyaman.spendsense.notifications.ensureReminderChannels
 import com.buildsbyaman.spendsense.notifications.scheduleReminder
 import com.buildsbyaman.spendsense.platform.DisplayRefreshRateMode
 import com.buildsbyaman.spendsense.preferences.ProfileAppearance
@@ -75,7 +76,11 @@ private data class RestorePreferences(
                 put("expenseCheckIn", settings.expenseCheckIn)
                 put("budgetAlerts", settings.budgetAlerts)
                 put("subscriptionAlerts", settings.subscriptionAlerts)
-                put("recurringAlerts", settings.recurringAlerts)
+                put("cardBillAlerts", settings.cardBillAlerts)
+                put("cardDueAlerts", settings.cardDueAlerts)
+                put("cardBillDaysBefore", settings.cardBillDaysBefore)
+                put("cardDueDaysBefore", settings.cardDueDaysBefore)
+                put("subscriptionDaysBefore", settings.subscriptionDaysBefore)
                 put("transactionReminders", settings.transactionReminders.toReminderJson())
             })
         }
@@ -113,7 +118,17 @@ private data class RestorePreferences(
                         expenseCheckIn = b.optBoolean("expenseCheckIn", true),
                         budgetAlerts = b.optBoolean("budgetAlerts", false),
                         subscriptionAlerts = b.optBoolean("subscriptionAlerts", false),
-                        recurringAlerts = b.optBoolean("recurringAlerts", false),
+                        cardBillAlerts = b.optBoolean("cardBillAlerts", false),
+                        cardDueAlerts = b.optBoolean("cardDueAlerts", false),
+                        cardBillDaysBefore = b.optInt(
+                            "cardBillDaysBefore",
+                            b.optInt("cardReminderDaysBefore", 1),
+                        ).coerceIn(1, 14),
+                        cardDueDaysBefore = b.optInt(
+                            "cardDueDaysBefore",
+                            b.optInt("cardReminderDaysBefore", 1),
+                        ).coerceIn(1, 14),
+                        subscriptionDaysBefore = b.optInt("subscriptionDaysBefore", 1).coerceIn(1, 14),
                         transactionReminders = readTransactionReminders(b.optJSONArray("transactionReminders")),
                     )
                 },
@@ -170,7 +185,12 @@ private suspend fun commitPendingRestorePreferences(context: Context, store: Led
         pending.reminder?.let { reminder ->
             // Android alarm permission and availability remain local to the device.
             try {
-                if (reminder.enabled) scheduleReminder(context, reminder) else cancelReminder(context)
+                if (reminder.enabled) {
+                    ensureReminderChannels(context)
+                    scheduleReminder(context, reminder)
+                } else {
+                    cancelReminder(context)
+                }
             } catch (_: SecurityException) {
                 Log.w("SpendSenseRestore", "Could not update the reminder alarm after restoring settings.")
             }
@@ -212,7 +232,11 @@ internal suspend fun applyRestoredBackup(
                     expenseCheckIn = rem.expenseCheckIn,
                     budgetAlerts = rem.budgetAlerts,
                     subscriptionAlerts = rem.subscriptionAlerts,
-                    recurringAlerts = rem.recurringAlerts,
+                    cardBillAlerts = rem.cardBillAlerts,
+                    cardDueAlerts = rem.cardDueAlerts,
+                    cardBillDaysBefore = rem.cardBillDaysBefore,
+                    cardDueDaysBefore = rem.cardDueDaysBefore,
+                    subscriptionDaysBefore = rem.subscriptionDaysBefore,
                     transactionReminders = rem.transactionReminders,
                 ).normalized()
             }

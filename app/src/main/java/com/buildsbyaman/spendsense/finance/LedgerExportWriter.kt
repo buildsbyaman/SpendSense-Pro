@@ -118,6 +118,12 @@ private fun Ledger.writeExportCsv(
     val hasBudgets = request.includeCategoriesAndPlans && budgets.isNotEmpty()
     val hasSubscriptions = request.includeCategoriesAndPlans && subscriptions.isNotEmpty()
     val hasCurrencyRates = request.includePreferences && ratesToExport.isNotEmpty()
+    val transactionRemindersToExport = if (request.includePreferences) {
+        preferences?.reminder?.transactionReminders.orEmpty()
+    } else {
+        emptyList()
+    }
+    val hasTransactionReminders = request.includePreferences && transactionRemindersToExport.isNotEmpty()
     val hasPreferencesSection = request.includePreferences
 
     val sectionCount = listOf(
@@ -130,6 +136,7 @@ private fun Ledger.writeExportCsv(
         hasCategoryOrders,
         hasBudgets,
         hasSubscriptions,
+        hasTransactionReminders,
         hasPreferencesSection,
     ).count { it }
     val multiSection = sectionCount > 1
@@ -303,6 +310,23 @@ private fun Ledger.writeExportCsv(
         }
     }
 
+    if (hasTransactionReminders) {
+        startSection("Transaction Reminders")
+        appendRow(listOf("ID", "Label", "Type", "First Date", "Cadence", "Enabled"))
+        for (reminder in transactionRemindersToExport) {
+            appendRow(
+                listOf(
+                    reminder.id,
+                    reminder.label,
+                    reminder.type.name,
+                    reminder.firstDate.toString(),
+                    reminder.cadence.name,
+                    reminder.enabled.toString(),
+                )
+            )
+        }
+    }
+
     if (hasPreferencesSection) {
         startSection("Preferences")
         appendRow(listOf("Setting", "Value"))
@@ -333,11 +357,20 @@ private fun Ledger.writeExportCsv(
             appendRow(listOf("Reminder Enabled", reminder.enabled.toString()))
             appendRow(listOf("Reminder Hour", reminder.hour.toString()))
             appendRow(listOf("Reminder Minute", reminder.minute.toString()))
+            appendRow(listOf("Reminder Expense Check-In", reminder.expenseCheckIn.toString()))
             appendRow(listOf("Reminder Type", reminder.type))
             appendRow(listOf("Reminder Frequency", reminder.frequency))
             appendRow(listOf("Reminder Weekly Day", reminder.weeklyDay))
-            appendRow(listOf("Reminder Alert Style", reminder.alertStyle))
             appendRow(listOf("Reminder Skip If Logged", reminder.skipIfLoggedToday.toString()))
+            appendRow(listOf("Reminder Alert Style", reminder.alertStyle))
+            appendRow(listOf("Reminder Budget Alerts", reminder.budgetAlerts.toString()))
+            appendRow(listOf("Reminder Subscription Alerts", reminder.subscriptionAlerts.toString()))
+            appendRow(listOf("Reminder Subscription Days Before", reminder.subscriptionDaysBefore.toString()))
+            appendRow(listOf("Reminder Card Bill Alerts", reminder.cardBillAlerts.toString()))
+            appendRow(listOf("Reminder Card Bill Days Before", reminder.cardBillDaysBefore.toString()))
+            appendRow(listOf("Reminder Card Due Alerts", reminder.cardDueAlerts.toString()))
+            appendRow(listOf("Reminder Card Due Days Before", reminder.cardDueDaysBefore.toString()))
+            appendRow(listOf("Reminder Scheduled Reminders", reminder.transactionReminders.size.toString()))
         }
     }
 }
@@ -542,7 +575,11 @@ internal fun writeBackupPreferencesJson(
             put("expenseCheckIn", reminder.expenseCheckIn)
             put("budgetAlerts", reminder.budgetAlerts)
             put("subscriptionAlerts", reminder.subscriptionAlerts)
-            put("recurringAlerts", reminder.recurringAlerts)
+            put("cardBillAlerts", reminder.cardBillAlerts)
+            put("cardDueAlerts", reminder.cardDueAlerts)
+            put("cardBillDaysBefore", reminder.cardBillDaysBefore)
+            put("cardDueDaysBefore", reminder.cardDueDaysBefore)
+            put("subscriptionDaysBefore", reminder.subscriptionDaysBefore)
             put("transactionReminders", reminder.transactionReminders.toReminderJson())
         })
     }

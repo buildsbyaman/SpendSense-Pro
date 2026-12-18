@@ -1049,10 +1049,10 @@ private fun BudgetItemRow(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 70.dp)
-                    .padding(vertical = 14.dp),
+                    .heightIn(min = 76.dp)
+                    .padding(vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Box(
                     modifier = Modifier
@@ -1063,10 +1063,10 @@ private fun BudgetItemRow(
                     HomeIcon(glyph, color, Modifier.size(19.dp))
                 }
 
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Text(
                             budget.category,
@@ -1080,7 +1080,7 @@ private fun BudgetItemRow(
                                 Modifier
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(DashboardInk.copy(alpha = 0.06f))
-                                    .padding(horizontal = 6.dp, vertical = 1.dp),
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
                             ) {
                                 Text(
                                     "Monthly",
@@ -1093,7 +1093,7 @@ private fun BudgetItemRow(
                                 Modifier
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(DashboardInk.copy(alpha = 0.08f))
-                                    .padding(horizontal = 6.dp, vertical = 1.dp),
+                                    .padding(horizontal = 6.dp, vertical = 2.dp),
                             ) {
                                 Text(
                                     statusTag,
@@ -1126,7 +1126,7 @@ private fun BudgetItemRow(
                         ) {
                             Text(
                                 "$spentPrefix${ledger.formatAmount(progress.spent)} of ${ledger.formatAmount(budget.amount)}",
-                                modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
+                                modifier = Modifier.weight(1f, fill = false).padding(end = 10.dp),
                                 style = dashboardType(12, color = DashboardMuted),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -1157,11 +1157,11 @@ private fun BudgetItemRow(
                             animationSpec = if (reducedMotion) snap() else spring(dampingRatio = 1f, stiffness = 420f),
                             label = "BudgetProgressColor",
                         )
-                        Spacer(Modifier.height(1.dp))
+                        Spacer(Modifier.height(4.dp))
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .height(5.dp)
+                                .height(6.dp)
                                 .clip(CircleShape)
                                 .background(DashboardInk.copy(alpha = 0.10f))
                                 .semantics {
@@ -1171,12 +1171,13 @@ private fun BudgetItemRow(
                             Box(
                                 Modifier
                                     .fillMaxWidth(animatedFraction)
-                                    .height(5.dp)
+                                    .height(6.dp)
                                     .background(barColor, CircleShape),
                             )
                         }
 
                         if (scheduleLabel != null) {
+                            Spacer(Modifier.height(2.dp))
                             Text(
                                 scheduleLabel,
                                 style = dashboardType(11, color = DashboardMuted),

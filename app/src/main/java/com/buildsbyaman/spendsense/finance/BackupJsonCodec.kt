@@ -275,7 +275,19 @@ private fun readBackupPreferencesJson(
             expenseCheckIn = item.backupBoolean("expenseCheckIn") ?: true,
             budgetAlerts = item.backupBoolean("budgetAlerts") ?: false,
             subscriptionAlerts = item.backupBoolean("subscriptionAlerts") ?: false,
-            recurringAlerts = item.backupBoolean("recurringAlerts") ?: false,
+            cardBillAlerts = item.backupBoolean("cardBillAlerts") ?: false,
+            cardDueAlerts = item.backupBoolean("cardDueAlerts") ?: false,
+            cardBillDaysBefore = if (item.isNull("cardBillDaysBefore")) {
+                item.backupInt("cardReminderDaysBefore", 1, 1..14)
+            } else {
+                item.backupInt("cardBillDaysBefore", 1, 1..14)
+            },
+            cardDueDaysBefore = if (item.isNull("cardDueDaysBefore")) {
+                item.backupInt("cardReminderDaysBefore", 1, 1..14)
+            } else {
+                item.backupInt("cardDueDaysBefore", 1, 1..14)
+            },
+            subscriptionDaysBefore = item.backupInt("subscriptionDaysBefore", 1, 1..14),
             transactionReminders = readTransactionReminders(item.optionalArray("transactionReminders")),
         )
     }
@@ -452,9 +464,11 @@ private fun parseSubscriptionsJson(subscriptionsArray: JSONArray?): List<Subscri
     }
 }
 
-private fun JSONObject.optionalArray(key: String): JSONArray? = if (has(key)) getJSONArray(key) else null
+private fun JSONObject.optionalArray(key: String): JSONArray? =
+    if (has(key) && !isNull(key)) getJSONArray(key) else null
 
-private fun JSONObject.optionalObject(key: String): JSONObject? = if (has(key)) getJSONObject(key) else null
+private fun JSONObject.optionalObject(key: String): JSONObject? =
+    if (has(key) && !isNull(key)) getJSONObject(key) else null
 
 private fun JSONObject.getExactLong(key: String): Long {
     val parsed = when (val value = get(key)) {
@@ -1092,7 +1106,15 @@ private fun readExportPreferencesJson(
             expenseCheckIn = item.exportOptionalBoolean("expenseCheckIn") ?: true,
             budgetAlerts = item.exportOptionalBoolean("budgetAlerts") ?: false,
             subscriptionAlerts = item.exportOptionalBoolean("subscriptionAlerts") ?: false,
-            recurringAlerts = item.exportOptionalBoolean("recurringAlerts") ?: false,
+            cardBillAlerts = item.exportOptionalBoolean("cardBillAlerts") ?: false,
+            cardDueAlerts = item.exportOptionalBoolean("cardDueAlerts") ?: false,
+            cardBillDaysBefore = item.exportOptionalInt("cardBillDaysBefore", 1..14)
+                ?: item.exportOptionalInt("cardReminderDaysBefore", 1..14)
+                ?: 1,
+            cardDueDaysBefore = item.exportOptionalInt("cardDueDaysBefore", 1..14)
+                ?: item.exportOptionalInt("cardReminderDaysBefore", 1..14)
+                ?: 1,
+            subscriptionDaysBefore = item.exportOptionalInt("subscriptionDaysBefore", 1..14) ?: 1,
             transactionReminders = readTransactionReminders(item.exportOptionalArray("transactionReminders")),
         )
     }

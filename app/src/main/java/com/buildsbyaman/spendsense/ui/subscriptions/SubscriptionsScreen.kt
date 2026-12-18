@@ -1028,10 +1028,10 @@ private fun SubscriptionItemRow(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 70.dp)
-                    .padding(vertical = 14.dp),
+                    .heightIn(min = 76.dp)
+                    .padding(vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Box(
                     modifier = Modifier
@@ -1042,72 +1042,88 @@ private fun SubscriptionItemRow(
                     HomeIcon(glyph, color, Modifier.size(19.dp))
                 }
 
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                ) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Text(
+                                subscription.name,
+                                modifier = Modifier.weight(1f, fill = false),
+                                style = dashboardType(15, medium = true),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (cycleBadge != null) {
+                                Box(
+                                    Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(DashboardInk.copy(alpha = 0.06f))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                ) {
+                                    Text(
+                                        cycleBadge,
+                                        style = dashboardType(10, medium = true, color = DashboardMuted),
+                                    )
+                                }
+                            }
+                            if (statusTag != null) {
+                                Box(
+                                    Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(DashboardInk.copy(alpha = 0.08f))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                                ) {
+                                    Text(
+                                        statusTag,
+                                        style = dashboardType(10, medium = true, color = DashboardInk),
+                                    )
+                                }
+                            }
+                        }
+
+                        Text(
+                            amountText,
+                            style = dashboardType(15, medium = true),
+                            maxLines = 1,
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            subscription.name,
-                            modifier = Modifier.weight(1f, fill = false),
-                            style = dashboardType(15, medium = true),
+                            subtitle,
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .padding(end = 12.dp),
+                            style = dashboardType(12, color = DashboardMuted),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        if (cycleBadge != null) {
-                            Box(
-                                Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(DashboardInk.copy(alpha = 0.06f))
-                                    .padding(horizontal = 6.dp, vertical = 1.dp),
-                            ) {
-                                Text(
-                                    cycleBadge,
-                                    style = dashboardType(10, medium = true, color = DashboardMuted),
-                                )
-                            }
-                        }
-                        if (statusTag != null) {
-                            Box(
-                                Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(DashboardInk.copy(alpha = 0.08f))
-                                    .padding(horizontal = 6.dp, vertical = 1.dp),
-                            ) {
-                                Text(
-                                    statusTag,
-                                    style = dashboardType(10, medium = true, color = DashboardInk),
-                                )
-                            }
-                        }
+                        Text(
+                            amountDetailText,
+                            style = dashboardType(
+                                12,
+                                medium = amountDetailColor == DashboardOrange,
+                                color = amountDetailColor,
+                            ),
+                            maxLines = 1,
+                        )
                     }
-
-                    Text(
-                        subtitle,
-                        style = dashboardType(12, color = DashboardMuted),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        amountText,
-                        style = dashboardType(14, medium = true),
-                        maxLines = 1,
-                    )
-                    Text(
-                        amountDetailText,
-                        style = dashboardType(
-                            11,
-                            medium = amountDetailColor == DashboardOrange,
-                            color = amountDetailColor,
-                        ),
-                        maxLines = 1,
-                    )
                 }
 
                 val chevronRotation by animateFloatAsState(
