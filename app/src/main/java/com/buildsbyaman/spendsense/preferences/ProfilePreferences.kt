@@ -44,6 +44,9 @@ internal object ProfilePreferences {
     fun isAppLockEnabled(context: Context): Boolean =
         prefs(context).getBoolean(KEY_APP_LOCK, false)
 
+    fun hasSavedAppearance(context: Context): Boolean =
+        prefs(context).contains(KEY_APPEARANCE)
+
     fun loadSettings(context: Context): ProfileSettings {
         val store = prefs(context)
         return ProfileSettings(

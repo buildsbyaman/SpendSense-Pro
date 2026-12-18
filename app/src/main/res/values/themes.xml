@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Spendsense" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Spendsense" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/launch_canvas</item>
     </style>
 
@@ -9,5 +9,5 @@
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/Theme.Spendsense</item>
     </style>
-    <color name="launch_canvas">#1C1B1C</color>
+    <color name="launch_canvas">#FFFFFF</color>
 </resources>

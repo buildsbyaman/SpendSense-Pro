@@ -1,5 +1,13 @@
+import java.awt.AlphaComposite
+import java.awt.Graphics2D
+import java.awt.Image
+import java.awt.RenderingHints
+import java.awt.geom.Ellipse2D
+import java.awt.image.BufferedImage
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Properties
+import javax.imageio.ImageIO
 
 plugins {
     alias(libs.plugins.android.application)
@@ -110,116 +118,184 @@ dependencies {
 abstract class SyncBrandLogoTask : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)
-    abstract val svgFile: RegularFileProperty
+    abstract val logoFile: RegularFileProperty
+
+    @get:Internal
+    abstract val staleDrawableDir: DirectoryProperty
 
     @get:OutputFile
     abstract val backgroundXml: RegularFileProperty
 
     @get:OutputFile
-    abstract val foregroundXml: RegularFileProperty
+    abstract val foregroundPng: RegularFileProperty
 
     @get:OutputFile
-    abstract val monochromeXml: RegularFileProperty
+    abstract val monochromePng: RegularFileProperty
 
     @get:OutputFile
-    abstract val shortcutXml: RegularFileProperty
+    abstract val shortcutPng: RegularFileProperty
 
     @get:OutputFile
-    abstract val notificationXml: RegularFileProperty
+    abstract val notificationPng: RegularFileProperty
 
     @TaskAction
     fun sync() {
-        val svg = svgFile.get().asFile.readText()
-        val rectTag = Regex("""<rect\b[^>]*>""").find(svg)?.value
-            ?: error("Missing <rect> in ${svgFile.get().asFile}")
-        val bgColor = Regex("""\bfill="([^"]+)"""").find(rectTag)?.groupValues?.get(1)
-            ?: error("Missing fill on <rect> in ${svgFile.get().asFile}")
-        val pathTag = Regex("""<path\b[^>]*>""").find(svg)?.value
-            ?: error("Missing <path> in ${svgFile.get().asFile}")
-        val fgColor = Regex("""\bfill="([^"]+)"""").find(pathTag)?.groupValues?.get(1)
-            ?: error("Missing fill on <path> in ${svgFile.get().asFile}")
-        val pathData = Regex("""\bd="([^"]+)"""").find(pathTag)?.groupValues?.get(1)
-            ?: error("Missing d on <path> in ${svgFile.get().asFile}")
+        val staleDir = staleDrawableDir.get().asFile
+        listOf(
+            "ic_launcher_foreground.xml",
+            "ic_launcher_monochrome.xml",
+            "ic_shortcut_logo.xml",
+            "ic_notification.xml",
+        ).forEach { name ->
+            val staleFile = File(staleDir, name)
+            if (staleFile.isFile) staleFile.delete()
+        }
 
-        fun writeIfChanged(file: File, content: String) {
+        val source = ImageIO.read(logoFile.get().asFile)
+            ?: error("Unable to read image ${logoFile.get().asFile}")
+        val side = maxOf(source.width, source.height)
+        val square = BufferedImage(side, side, BufferedImage.TYPE_INT_ARGB)
+        val padLeft = (side - source.width) / 2
+        val padTop = (side - source.height) / 2
+
+        for (y in 0 until side) {
+            val srcY = (y - padTop).coerceIn(0, source.height - 1)
+            for (x in 0 until side) {
+                val srcX = (x - padLeft).coerceIn(0, source.width - 1)
+                square.setRGB(x, y, source.getRGB(srcX, srcY))
+            }
+        }
+
+        fun hexRgb(rgb: Int): String = String.format("#%06X", rgb and 0xFFFFFF)
+
+        val topColor = hexRgb(square.getRGB(0, 0))
+        val bottomColor = hexRgb(square.getRGB(0, side - 1))
+
+        fun writeTextIfChanged(file: File, content: String) {
             file.parentFile?.mkdirs()
             if (!file.isFile || file.readText() != content) {
                 file.writeText(content)
             }
         }
 
-        writeIfChanged(
+        fun writePngIfChanged(file: File, image: BufferedImage) {
+            val out = ByteArrayOutputStream()
+            ImageIO.write(image, "PNG", out)
+            val bytes = out.toByteArray()
+            file.parentFile?.mkdirs()
+            if (!file.isFile || !file.readBytes().contentEquals(bytes)) {
+                file.writeBytes(bytes)
+            }
+        }
+
+        fun resize(image: BufferedImage, targetWidth: Int, targetHeight: Int): BufferedImage {
+            val scaled = image.getScaledInstance(targetWidth, targetHeight, Image.SCALE_AREA_AVERAGING)
+            val result = BufferedImage(targetWidth, targetHeight, BufferedImage.TYPE_INT_ARGB)
+            val g = result.createGraphics()
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC)
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            g.drawImage(scaled, 0, 0, null)
+            g.dispose()
+            return result
+        }
+
+        fun clipCircle(image: BufferedImage, insetPx: Double): BufferedImage {
+            val size = image.width
+            val result = BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB)
+            val g: Graphics2D = result.createGraphics()
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            g.fill(Ellipse2D.Double(insetPx, insetPx, size - insetPx * 2.0, size - insetPx * 2.0))
+            g.composite = AlphaComposite.SrcIn
+            g.drawImage(image, 0, 0, null)
+            g.dispose()
+            return result
+        }
+
+        writeTextIfChanged(
             backgroundXml.get().asFile,
             """
             <?xml version="1.0" encoding="utf-8"?>
             <shape xmlns:android="http://schemas.android.com/apk/res/android"
                 android:shape="rectangle">
-                <solid android:color="$bgColor" />
+                <gradient
+                    android:angle="270"
+                    android:startColor="$topColor"
+                    android:endColor="$bottomColor"
+                    android:type="linear" />
             </shape>
             """.trimIndent() + "\n",
         )
 
-        fun scaledForegroundVector(widthDp: Int, scale: String): String =
-            """
-            <?xml version="1.0" encoding="utf-8"?>
-            <vector xmlns:android="http://schemas.android.com/apk/res/android"
-                android:width="${widthDp}dp"
-                android:height="${widthDp}dp"
-                android:viewportWidth="512"
-                android:viewportHeight="512">
-                <group
-                    android:pivotX="256"
-                    android:pivotY="256"
-                    android:scaleX="$scale"
-                    android:scaleY="$scale">
-                    <path
-                        android:fillColor="$fgColor"
-                        android:pathData="$pathData" />
-                </group>
-            </vector>
-            """.trimIndent() + "\n"
+        writePngIfChanged(foregroundPng.get().asFile, resize(square, 512, 512))
+        writePngIfChanged(shortcutPng.get().asFile, clipCircle(resize(square, 192, 192), insetPx = 6.0))
 
-        val launcherVector = scaledForegroundVector(widthDp = 108, scale = "0.78")
-        writeIfChanged(foregroundXml.get().asFile, launcherVector)
-        writeIfChanged(monochromeXml.get().asFile, launcherVector)
-        writeIfChanged(notificationXml.get().asFile, scaledForegroundVector(widthDp = 24, scale = "1.25"))
-        writeIfChanged(
-            shortcutXml.get().asFile,
-            """
-            <?xml version="1.0" encoding="utf-8"?>
-            <vector xmlns:android="http://schemas.android.com/apk/res/android"
-                android:width="48dp"
-                android:height="48dp"
-                android:viewportWidth="512"
-                android:viewportHeight="512">
-                <path
-                    android:fillColor="$bgColor"
-                    android:pathData="M256,16 A240,240 0 1,0 256,496 A240,240 0 1,0 256,16 Z" />
-                <group
-                    android:pivotX="256"
-                    android:pivotY="256"
-                    android:scaleX="0.82"
-                    android:scaleY="0.82">
-                    <path
-                        android:fillColor="$fgColor"
-                        android:pathData="$pathData" />
-                </group>
-            </vector>
-            """.trimIndent() + "\n",
-        )
+        // Extract bright emblem (white coin with inner cutout) for monochrome & notification icons.
+        val mask = BufferedImage(side, side, BufferedImage.TYPE_INT_ARGB)
+        val xMinAllowed = (side * 0.18).toInt()
+        val xMaxAllowed = (side * 0.82).toInt()
+        val yMaxAllowed = (side * 0.64).toInt()
+        var maskMinX = side
+        var maskMinY = side
+        var maskMaxX = -1
+        var maskMaxY = -1
+
+        for (y in 0 until side) {
+            val bg = square.getRGB(0, y)
+            val bgRG = (((bg ushr 16) and 0xFF) + ((bg ushr 8) and 0xFF)) / 2.0
+            for (x in 0 until side) {
+                if (y > yMaxAllowed || x !in xMinAllowed..xMaxAllowed) continue
+                val rgb = square.getRGB(x, y)
+                val r = (rgb ushr 16) and 0xFF
+                val g = (rgb ushr 8) and 0xFF
+                val rg = (r + g) / 2.0
+                val delta = rg - bgRG
+                val alpha = (((delta - 36.0) / 110.0) * 255.0).toInt().coerceIn(0, 255)
+                if (alpha > 0) {
+                    mask.setRGB(x, y, (alpha shl 24) or 0xFFFFFF)
+                    if (alpha > 48) {
+                        if (x < maskMinX) maskMinX = x
+                        if (y < maskMinY) maskMinY = y
+                        if (x > maskMaxX) maskMaxX = x
+                        if (y > maskMaxY) maskMaxY = y
+                    }
+                }
+            }
+        }
+
+        writePngIfChanged(monochromePng.get().asFile, resize(mask, 512, 512))
+
+        val notificationSource = if (maskMaxX > maskMinX && maskMaxY > maskMinY) {
+            val emblemW = maskMaxX - maskMinX + 1
+            val emblemH = maskMaxY - maskMinY + 1
+            val cropSide = ((maxOf(emblemW, emblemH)) * 1.24).toInt().coerceAtLeast(1)
+            val cx = (maskMinX + maskMaxX) / 2
+            val cy = (maskMinY + maskMaxY) / 2
+            val cropped = BufferedImage(cropSide, cropSide, BufferedImage.TYPE_INT_ARGB)
+            val g = cropped.createGraphics()
+            val dx = cropSide / 2 - cx
+            val dy = cropSide / 2 - cy
+            g.drawImage(mask, dx, dy, null)
+            g.dispose()
+            cropped
+        } else {
+            mask
+        }
+        writePngIfChanged(notificationPng.get().asFile, resize(notificationSource, 96, 96))
     }
 }
 
 val syncBrandLogo = tasks.register<SyncBrandLogoTask>("syncBrandLogo") {
     group = "build"
-    description = "Generates Android vector logo drawables from brand/spendsense-rupee.svg"
-    svgFile.set(rootProject.layout.projectDirectory.file("brand/spendsense-rupee.svg"))
+    description = "Generates Android logo drawables from brand/logo.png"
+    logoFile.set(rootProject.layout.projectDirectory.file("brand/logo.png"))
     val resDrawable = layout.projectDirectory.dir("src/main/res/drawable")
+    val resDrawableNodpi = layout.projectDirectory.dir("src/main/res/drawable-nodpi")
+    staleDrawableDir.set(resDrawable)
     backgroundXml.set(resDrawable.file("ic_launcher_background.xml"))
-    foregroundXml.set(resDrawable.file("ic_launcher_foreground.xml"))
-    monochromeXml.set(resDrawable.file("ic_launcher_monochrome.xml"))
-    shortcutXml.set(resDrawable.file("ic_shortcut_logo.xml"))
-    notificationXml.set(resDrawable.file("ic_notification.xml"))
+    foregroundPng.set(resDrawableNodpi.file("ic_launcher_foreground.png"))
+    monochromePng.set(resDrawableNodpi.file("ic_launcher_monochrome.png"))
+    shortcutPng.set(resDrawableNodpi.file("ic_shortcut_logo.png"))
+    notificationPng.set(resDrawableNodpi.file("ic_notification.png"))
 }
 
 tasks.matching { it.name == "preBuild" }.configureEach {

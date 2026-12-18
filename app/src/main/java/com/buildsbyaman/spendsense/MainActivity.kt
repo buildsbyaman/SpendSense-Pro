@@ -1,7 +1,10 @@
 package com.buildsbyaman.spendsense
 
+import android.app.UiModeManager
 import android.content.Intent
+import android.content.res.Configuration
 import android.hardware.display.DisplayManager
+import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
 import androidx.activity.ComponentActivity
@@ -177,6 +180,12 @@ class MainActivity : ComponentActivity() {
         if (savedReminder.enabled) {
             scheduleReminder(this, savedReminder, keepExisting = true)
         }
+        if (ProfilePreferences.hasSavedAppearance(this)) {
+            val savedAppearance = ProfilePreferences.loadSettings(this).appearance
+            if (savedAppearance != ProfileAppearance.System) {
+                applyLaunchNightMode(savedAppearance)
+            }
+        }
         window.isNavigationBarContrastEnforced = false
 
         setContent {
@@ -236,8 +245,12 @@ class MainActivity : ComponentActivity() {
                 }
 
                 fun saveProfileSettings(next: ProfileSettings) {
+                    val appearanceChanged = next.appearance != settings.appearance
                     ProfilePreferences.saveSettings(this@MainActivity, next)
                     settings = next
+                    if (appearanceChanged) {
+                        applyLaunchNightMode(next.appearance)
+                    }
                 }
 
                 SpendsenseTheme(
@@ -285,8 +298,12 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                             onRestoredProfileSettingsChange = { restored ->
+                                val appearanceChanged = restored.appearance != settings.appearance
                                 settings = restored
                                 pendingNewUserGuide = false
+                                if (appearanceChanged) {
+                                    applyLaunchNightMode(restored.appearance)
+                                }
                             },
                             onAuthenticateAppLock = authenticate@{ enable, onResult ->
                                 if (!enable && !isDeviceLockConfigured(this@MainActivity)) {
@@ -314,6 +331,7 @@ class MainActivity : ComponentActivity() {
                                 locked = false
                                 lockError = null
                                 autoPromptPending = false
+                                applyLaunchNightMode(ProfileAppearance.System)
                             },
                             onGetStarted = { showProfileSetup = true },
                             onBackFromPersonalization = { showProfileSetup = false },
@@ -321,6 +339,7 @@ class MainActivity : ComponentActivity() {
                                 val next = settings.copy(avatarFile = avatarFile ?: settings.avatarFile)
                                 ProfilePreferences.saveNewProfile(this@MainActivity, newName, next)
                                 settings = next
+                                applyLaunchNightMode(next.appearance)
                                 pendingNewUserGuide = true
                                 profileName = newName
                             },
@@ -430,6 +449,25 @@ class MainActivity : ComponentActivity() {
             } else {
                 lockError = message ?: "Authentication cancelled. Tap Unlock to try again."
             }
+        }
+    }
+
+    private fun applyLaunchNightMode(appearance: ProfileAppearance) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val uiModeManager = getSystemService(UiModeManager::class.java) ?: return
+        val targetMode = when (appearance) {
+            ProfileAppearance.System -> UiModeManager.MODE_NIGHT_AUTO
+            ProfileAppearance.Light -> UiModeManager.MODE_NIGHT_NO
+            ProfileAppearance.Dark -> UiModeManager.MODE_NIGHT_YES
+        }
+        val currentNight = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val alreadyMatches = when (targetMode) {
+            UiModeManager.MODE_NIGHT_YES -> currentNight == Configuration.UI_MODE_NIGHT_YES
+            UiModeManager.MODE_NIGHT_NO -> currentNight == Configuration.UI_MODE_NIGHT_NO
+            else -> false
+        }
+        if (!alreadyMatches) {
+            uiModeManager.setApplicationNightMode(targetMode)
         }
     }
 }
