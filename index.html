@@ -402,6 +402,38 @@
         }
       }
 
+      @media (max-width: 26rem) {
+        .header-brand .header-meta-sub {
+          display: none;
+        }
+
+        .header-brand-icon {
+          width: 40px;
+          height: 40px;
+        }
+
+        .site-header, .header-mobile-controls {
+          gap: var(--spacing-3);
+        }
+      }
+
+      @media (min-width: 64rem) and (max-width: 70rem) {
+        .header-status {
+          display: none;
+        }
+      }
+
+      @media (min-width: 64rem) and (max-width: 76rem) {
+        .site-header {
+          display: flex;
+          gap: var(--spacing-4);
+        }
+
+        .header-nav-desktop {
+          gap: var(--spacing-4);
+        }
+      }
+
       /* ── 7. Mobile Menu Dialog ──────────────────────────────────────────────── */
       .mobile-menu-dialog {
         position: fixed;
@@ -465,35 +497,27 @@
 
       /* ── 8. Hero Section & Split-Line Composition ───────────────────────────── */
       .hero-section {
-        min-height: 100dvh;
-        padding-top: 8.5rem;
-        padding-bottom: var(--spacing-10);
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        column-gap: var(--spacing-8);
-        row-gap: var(--spacing-8);
-        align-content: space-between;
+        min-height: 100svh;
+        padding-block: clamp(132px, 18svh, 200px) clamp(40px, 7svh, 88px);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-evenly;
+        gap: clamp(32px, 7svh, 80px);
       }
 
-      @media (min-width: 48rem) {
+      @media (max-width: 26rem) and (max-height: 40rem) {
         .hero-section {
-          padding-top: 9rem;
-          padding-bottom: var(--spacing-12);
-          grid-template-columns: repeat(6, 1fr);
+          padding-block: 112px 24px;
+          gap: var(--spacing-6);
         }
-      }
 
-      @media (min-width: 64rem) {
-        .hero-section {
-          padding-top: 9.5rem;
-          padding-bottom: var(--spacing-12);
-          grid-template-columns: repeat(8, 1fr);
-          row-gap: var(--spacing-10);
+        .hero-section .hero-base {
+          gap: var(--spacing-6);
         }
       }
 
       .hero-heading {
-        grid-column: 1 / -1;
+        position: relative;
       }
 
       .hero-contribute,
@@ -589,7 +613,6 @@
         display: inline-flex;
         align-items: center;
         gap: var(--spacing-6);
-        margin-top: var(--spacing-6);
         padding: 0 var(--spacing-6);
         min-height: clamp(52px, 4vw, 64px);
         background: var(--fg);
@@ -616,116 +639,129 @@
       }
 
       .hero-title {
-        width: 100%;
-        font-size: clamp(3rem, 12vw, 5.25rem);
+        font-size: min(14.6vw, 14rem);
         font-weight: 500;
-        line-height: 1.02;
+        line-height: 0.98;
         letter-spacing: -0.025em;
-        color: var(--fg);
       }
 
-      @media (min-width: 48rem) {
-        .hero-title {
-          font-size: clamp(5rem, 11vw, 8rem);
-        }
-      }
-
-      @media (min-width: 64rem) {
-        .hero-title {
-          font-size: clamp(6.5rem, 11.5vw, 12rem);
-        }
-      }
-
-      .hero-last {
+      .hero-last,
+      .hero-first {
         display: block;
-        width: 100%;
         white-space: nowrap;
-        animation: blurFadeIn 0.75s var(--ease-out-expo) 0s both;
+        animation: blurFadeIn 0.75s var(--ease-out-expo) both;
       }
 
       .hero-first {
-        display: block;
-        width: 100%;
         text-align: end;
-        margin-top: -0.06em;
-        white-space: nowrap;
-        animation: blurFadeIn 0.75s var(--ease-out-expo) 0.1s both;
+        animation-delay: 0.1s;
       }
 
-      .hero-subtitle-wrap {
-        grid-column: 1 / -1;
-        display: flex;
-        flex-direction: column;
-        gap: var(--spacing-6);
+      .hero-story {
+        width: 100%;
+        margin-top: var(--spacing-12);
+        stroke: currentColor;
+        stroke-width: 2.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+      }
+
+      .hero-story .paper {
+        fill: var(--bg);
+        transition: fill 0.35s ease;
+      }
+
+      .hero-story .ink {
+        fill: currentColor;
+      }
+
+      .hero-story .reverse {
+        stroke: var(--bg);
+        transition: stroke 0.35s ease;
+      }
+
+      @media (max-width: 48rem) {
+        .hero-story { stroke-width: 3.5; }
+      }
+
+      .hero-base {
+        display: grid;
+        gap: var(--spacing-8);
+        align-items: center;
         animation: blurFadeIn 0.75s var(--ease-out-expo) 0.22s both;
-      }
-
-      @media (min-width: 48rem) {
-        .hero-subtitle-wrap {
-          grid-column: 1 / span 6;
-        }
-      }
-
-      @media (min-width: 64rem) {
-        .hero-subtitle-wrap {
-          grid-column: 1 / span 4;
-          align-self: end;
-        }
       }
 
       .hero-subtitle {
-        font-size: 16px;
-        line-height: 160%;
-        font-weight: 500;
-        color: var(--fg);
+        font-size: clamp(22px, 2vw, 32px);
+        line-height: 1.2;
+        letter-spacing: -0.025em;
       }
 
       .hero-subtitle-muted {
-        color: var(--secondary);
         margin-top: var(--spacing-3);
-        font-size: 16px;
-        line-height: 160%;
-      }
-
-      @media (min-width: 64rem) {
-        .hero-subtitle {
-          font-size: 22.62px;
-        }
-      }
-
-      .hero-metrics {
-        grid-column: 1 / -1;
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: var(--spacing-6);
-        padding-top: var(--spacing-8);
-        border-top: 1px solid var(--border);
-        animation: blurFadeIn 0.75s var(--ease-out-expo) 0.22s both;
-      }
-
-      @media (min-width: 64rem) {
-        .hero-metrics {
-          grid-column: 5 / span 4;
-          grid-template-columns: repeat(3, 1fr);
-          border-top: none;
-          border-left: 1px solid var(--border);
-          padding-top: 0;
-          padding-left: var(--spacing-8);
-          align-self: end;
-        }
-      }
-
-      .metric-val {
-        font-size: 22.62px;
-        line-height: 140%;
-        font-variant-numeric: tabular-nums;
-        color: var(--fg);
-      }
-
-      .metric-lbl {
-        font-size: 16px;
-        line-height: 160%;
+        max-width: 48ch;
         color: var(--secondary);
+        text-wrap: pretty;
+      }
+
+      .hero-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: var(--spacing-6) clamp(16px, 3vw, 32px);
+      }
+
+      @media (max-width: 24rem), (min-width: 48rem) and (max-width: 54rem) {
+        .hero-contribute {
+          padding-inline: 14px;
+          gap: 10px;
+          font-size: 16px;
+        }
+      }
+
+      @media (min-width: 48rem) {
+        .hero-title {
+          font-size: min(12.5vw, 12.5rem);
+        }
+
+        .hero-first {
+          margin-top: clamp(var(--spacing-6), 2.5vw, var(--spacing-10));
+        }
+
+        .hero-story {
+          position: absolute;
+          left: 0;
+          bottom: 0;
+          width: 71%;
+          margin: 0;
+        }
+
+        .hero-base {
+          grid-template-columns: repeat(2, 1fr);
+          border-top: 1px solid var(--border);
+          padding-top: var(--spacing-8);
+        }
+
+        .hero-actions {
+          grid-area: 1 / 1;
+        }
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .hero-story .object {
+          animation: blurFadeIn 0.65s var(--ease-out-expo) var(--delay) backwards;
+        }
+
+        .hero-story .trail {
+          stroke-dasharray: 1;
+          animation: trace 0.55s ease-in-out var(--delay) backwards;
+        }
+
+        @keyframes trace {
+          from { stroke-dashoffset: 1; }
+          to { stroke-dashoffset: 0; }
+        }
       }
 
       /* ── 9. Section Headings & Editorial Grids ──────────────────────────────── */
@@ -1453,8 +1489,7 @@
 
         .hero-last,
         .hero-first,
-        .hero-subtitle-wrap,
-        .hero-metrics {
+        .hero-base {
           animation: none;
         }
 
@@ -1617,52 +1652,108 @@
           <span class="hero-last">SpendSense</span>
           <span class="hero-first">Pro</span>
         </h1>
-        <button
-          type="button"
-          class="hero-contribute"
-          aria-haspopup="dialog"
-          aria-controls="support"
-        >
-          Contribute
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 20 20"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M4 16 16 4M5 4h11v11"
-              stroke="currentColor"
-              stroke-width="1.7"
-            />
-          </svg>
-        </button>
+        <svg class="hero-story" viewBox="0 0 1000 200" aria-hidden="true">
+          <defs>
+            <pattern id="hero-hatch" width="6" height="6" patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)">
+              <path d="M3 0v6" stroke-width="2" stroke-linecap="butt" />
+            </pattern>
+          </defs>
+
+          <!-- A purchase -->
+          <g class="object" style="--delay: 0.14s">
+            <g transform="translate(5 20) scale(.89) rotate(-9 86 110)">
+              <path class="ink" d="M44 40h102q14 0 14 18H44Z" />
+              <path class="paper" d="M29 54Q29 40 44 40H146Q132 40 132 54V179
+                l-10 -7 -10 7 -10 -7 -10 7 -11 -7 -11 7 -11 -7 -10 7 -10 -7 -10 7Z" />
+              <path d="M30 93H131" stroke-dasharray="3 6" />
+              <path d="M72 56h18M72 63h18M74 56h4c12 0 12 14 0 14h-5l12 13" stroke-width="3.5" />
+              <path d="M45 107h32m23 0h15M45 119h42m13 0h15M45 131h22m33 0h15" />
+              <path d="M46 145v13m7 -13v13m7 -13v13m12 -13v13m7 -13v13m6 -13v13m11 -13v13m7 -13v13m11 -13v13"
+                stroke-linecap="butt" stroke-width="4" />
+            </g>
+          </g>
+
+          <path class="trail" style="--delay: 0.32s" pathLength="1"
+            d="M177 122C255 186 341 77 294 67S286 170 385 102m-23 -3 23 3 -6 22" />
+
+          <!-- Your wallet -->
+          <g class="object" style="--delay: 0.62s">
+            <rect x="432" y="62" width="145" height="100" rx="13" class="ink" />
+            <g transform="rotate(-14 505 71)">
+              <path class="paper" d="M448 39h114v66H448Z" />
+              <path d="M456 92V56a9 9 0 0 0 9-9h80a9 9 0 0 0 9 9v36" />
+              <circle cx="505" cy="72" r="17" fill="url(#hero-hatch)" />
+              <path d="M468 65h8m58 0h8" />
+            </g>
+            <path class="paper" d="M432 75q0 12 14 12h131q12 0 12 12v59q0 12-12 12H446q-14 0-14-14Z" />
+            <path d="M444 97h134v63H444Z" stroke-dasharray="3 6" stroke-width="1.8" />
+            <path class="ink" d="M594 112h-37a16 16 0 0 0 0 32h37Z" />
+            <circle cx="558" cy="128" r="6" class="paper" />
+            <g transform="translate(445 143)">
+              <circle cx="6" r="35" class="ink" />
+              <circle r="35" class="paper" />
+              <circle r="28" stroke-width="1.6" />
+              <path d="M-11-14h22M-11-6h22M-9-14h5C11-14 11 2-4 2h-6L4 16" stroke-width="3.4" />
+            </g>
+          </g>
+
+          <path class="trail" style="--delay: 0.8s" pathLength="1"
+            d="M627 106C701 32 778 74 739 119S693 29 843 103m-9 -22 9 22 -23 5" />
+
+          <!-- Records stay on the phone -->
+          <g class="object" style="--delay: 1.1s">
+            <g transform="rotate(9 917 107)">
+              <rect class="ink" x="866" y="31" width="101" height="154" rx="16" />
+              <rect class="paper" x="873" y="26" width="101" height="154" rx="16" />
+              <path d="M912 38h23M909 168h29" stroke-width="4" />
+              <path d="M907 97V84a16 16 0 0 1 32 0V97h-8V84a8 8 0 0 0 -16 0V97Z" fill="url(#hero-hatch)" />
+              <rect x="894" y="95" width="58" height="42" rx="6" class="ink" />
+              <path d="M912 116l8 8 15-17" class="reverse" stroke-width="4.5" />
+            </g>
+          </g>
+        </svg>
       </div>
 
-      <div class="hero-subtitle-wrap">
+      <div class="hero-base">
         <div>
           <p class="hero-subtitle">Know your money. Keep it yours.</p>
           <p class="hero-subtitle-muted">
-            Track wallets, expenses, income, transfers, budgets and
-            subscriptions in one local ledger. Explore your trends, export
-            reports and protect full backups with a password.
+            Track spending, set budgets and manage subscriptions
+            offline on Android. No account required.
           </p>
         </div>
-      </div>
-
-      <div class="hero-metrics">
-        <div>
-          <div class="metric-val">100%</div>
-          <div class="metric-lbl">Works fully offline</div>
-        </div>
-        <div>
-          <div class="metric-val">No account</div>
-          <div class="metric-lbl">Get started directly</div>
-        </div>
-        <div>
-          <div class="metric-val">Encrypted</div>
-          <div class="metric-lbl">Password-protected backups</div>
+        <div class="hero-actions">
+          <button
+            type="button"
+            class="hero-contribute"
+            aria-haspopup="dialog"
+            aria-controls="support"
+          >
+            Contribute
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 20 20"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 16 16 4M5 4h11v11"
+                stroke="currentColor"
+                stroke-width="1.7"
+              />
+            </svg>
+          </button>
+          <a class="arrow-link" href="https://play.google.com/store/apps/details?id=com.buildsbyaman.spendsense"
+            target="_blank" rel="noopener noreferrer">
+            Google Play
+            <svg class="arrow-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+              stroke-width="1.5" aria-hidden="true">
+              <path d="M3 13L13 3M5 3H13V11" />
+            </svg>
+            <span class="link-underline"></span>
+          </a>
         </div>
       </div>
     </section>
