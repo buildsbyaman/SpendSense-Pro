@@ -52,9 +52,12 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.buildsbyaman.spendsense.finance.Ledger
@@ -79,11 +82,13 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardLavender
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
+import com.buildsbyaman.spendsense.ui.theme.DashboardNegative
 import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
+import com.buildsbyaman.spendsense.ui.theme.negativeBalanceColor
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormatSymbols
@@ -467,14 +472,37 @@ internal fun CurrencyConversionScreen(
         if (rateValue != null && readyCheck != null) {
             val formattedRate = rateValue.stripTrailingZeros().toPlainString()
             val details = if (convertAmounts && hasLedgerData) {
-                "1 ${sourceUnit.code} = $formattedRate ${targetUnit.code}.\n\n" +
-                    "This converts ${readyCheck.walletCount} ${pluralWord(readyCheck.walletCount, "wallet")} " +
-                    "and ${readyCheck.transactionCount} ${pluralWord(readyCheck.transactionCount, "transaction")}. " +
-                    "Your total balance updates from ${sourceUnit.format(totalBalance)} to " +
-                    "${targetUnit.format(readyCheck.convertedTotalBalance)}."
+                buildAnnotatedString {
+                    append(
+                        "1 ${sourceUnit.code} = $formattedRate ${targetUnit.code}.\n\n" +
+                            "This converts ${readyCheck.walletCount} ${pluralWord(readyCheck.walletCount, "wallet")} " +
+                            "and ${readyCheck.transactionCount} ${pluralWord(readyCheck.transactionCount, "transaction")}. " +
+                            "Your total balance updates from ",
+                    )
+                    if (totalBalance < 0L) {
+                        withStyle(SpanStyle(color = DashboardNegative)) {
+                            append(sourceUnit.format(totalBalance))
+                        }
+                    } else {
+                        append(sourceUnit.format(totalBalance))
+                    }
+                    append(" to ")
+                    if (readyCheck.convertedTotalBalance < 0L) {
+                        withStyle(SpanStyle(color = DashboardNegative)) {
+                            append(targetUnit.format(readyCheck.convertedTotalBalance))
+                        }
+                    } else {
+                        append(targetUnit.format(readyCheck.convertedTotalBalance))
+                    }
+                    append(".")
+                }
             } else {
-                "Switch active currency from ${sourceUnit.label} to ${targetUnit.label}. " +
-                    "Existing wallet and transaction numbers will stay unchanged."
+                buildAnnotatedString {
+                    append(
+                        "Switch active currency from ${sourceUnit.label} to ${targetUnit.label}. " +
+                            "Existing wallet and transaction numbers will stay unchanged.",
+                    )
+                }
             }
 
             Surface(
@@ -642,7 +670,10 @@ private fun CurrencyPairCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Current total", style = dashboardType(13, color = DashboardInk.copy(alpha = 0.72f)))
-            Text(sourceUnit.format(totalBalance), style = dashboardType(15, medium = true))
+            Text(
+                sourceUnit.format(totalBalance),
+                style = dashboardType(15, medium = true, color = negativeBalanceColor(totalBalance, DashboardInk)),
+            )
         }
     }
 }
@@ -750,12 +781,18 @@ private fun ConversionImpactCard(
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("Before", style = dashboardType(11, color = DashboardInk.copy(alpha = 0.68f)))
-                Text(sourceUnit.format(totalBalance), style = dashboardType(15, medium = true))
+                Text(
+                    sourceUnit.format(totalBalance),
+                    style = dashboardType(15, medium = true, color = negativeBalanceColor(totalBalance, DashboardInk)),
+                )
             }
             HomeIcon(HomeGlyph.Chevron, DashboardInk, Modifier.size(16.dp))
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text("After", style = dashboardType(11, color = DashboardInk.copy(alpha = 0.68f)))
-                Text(targetUnit.format(convertedBalance), style = dashboardType(16, medium = true))
+                Text(
+                    targetUnit.format(convertedBalance),
+                    style = dashboardType(16, medium = true, color = negativeBalanceColor(convertedBalance, DashboardInk)),
+                )
             }
         }
         Text(

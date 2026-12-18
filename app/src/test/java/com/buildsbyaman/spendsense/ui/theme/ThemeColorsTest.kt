@@ -1,5 +1,6 @@
 package com.buildsbyaman.spendsense.ui.theme
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import com.buildsbyaman.spendsense.ui.profile.CuratedThemePalettes
 import com.buildsbyaman.spendsense.ui.profile.formatColorHex6
@@ -63,5 +64,14 @@ class ThemeColorsTest {
         assertEquals("Ocean & Amber", themePaletteSummary(ocean.primaryArgb, ocean.secondaryArgb))
         assertNull(matchingCuratedThemePalette(0xFF102030L, ocean.secondaryArgb))
         assertEquals("Custom", themePaletteSummary(0xFF102030L, ocean.secondaryArgb))
+    }
+
+    @Test
+    fun negativeBalanceColorUsesExactLightCardRedOnlyWhenNegative() {
+        assertEquals(Color(0xFFCC3D38), DashboardNegative)
+        assertEquals(DashboardNegative, negativeBalanceColor(-1L, Color.Black))
+        assertEquals(DashboardNegative, negativeBalanceColor(-37_700L, Color.White))
+        assertEquals(Color.Black, negativeBalanceColor(0L, Color.Black))
+        assertEquals(Color.White, negativeBalanceColor(100L, Color.White))
     }
 }

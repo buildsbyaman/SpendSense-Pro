@@ -215,7 +215,6 @@ internal fun LazyListScope.categoriesSectionItems(
     onRestoreDefaults: (type: TransactionType) -> Unit,
     onSaveOrder: (type: TransactionType, orderedNames: List<String>) -> Unit,
     onClearOrder: (type: TransactionType) -> Unit,
-    showAmounts: Boolean = false,
     groups: List<EntryGroup>? = null,
 ) {
     val selectedType = state.selectedType
@@ -397,10 +396,10 @@ internal fun LazyListScope.categoriesSectionItems(
             val expanded = state.expandedCategory == item.name
             CategoryItemRow(
                 item = item,
-                amount = if (showAmounts) ledger.formatAmount(item.totalAmount) else null,
                 expanded = expanded,
-                showDivider = index > 0,
-                modifier = Modifier.animateItem().tabParallax(order = 2 + index.coerceAtMost(2), distance = 16.dp),
+                showDivider = index < categoryItems.lastIndex,
+                modifier = Modifier.animateItem(placementSpec = null)
+                    .tabParallax(order = 2 + index.coerceAtMost(2), distance = 16.dp),
                 onClick = {
                     state.expandedCategory = if (expanded) null else item.name
                 },
@@ -614,7 +613,6 @@ private fun CategoryIconBadge(
 @Composable
 private fun CategoryItemRow(
     item: CategoryManagerItem,
-    amount: String?,
     expanded: Boolean,
     showDivider: Boolean,
     modifier: Modifier = Modifier,
@@ -626,19 +624,9 @@ private fun CategoryItemRow(
     val glyph = transactionCategoryGlyph(item.name, item.iconKey)
     val iconColor = Color(item.colorArgb)
     val interactionSource = remember { MutableInteractionSource() }
-    val kindLabel = when {
-        item.name == Ledger.FallbackCategory -> "Default fallback"
-        item.isCustom && !item.isBuiltIn -> "Custom category"
-        else -> "Default category"
-    }
+    val fallbackLabel = if (item.name == Ledger.FallbackCategory) "Default fallback" else null
 
     Column(modifier = modifier.fillMaxWidth()) {
-        if (showDivider) {
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 10.dp),
-                color = DashboardBorder,
-            )
-        }
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -665,8 +653,8 @@ private fun CategoryItemRow(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 66.dp)
-                    .padding(vertical = 12.dp),
+                    .heightIn(min = 70.dp)
+                    .padding(vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -702,23 +690,16 @@ private fun CategoryItemRow(
                         }
                     }
 
-                    Text(
-                        kindLabel,
-                        style = dashboardType(12, color = DashboardMuted),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    if (fallbackLabel != null) {
+                        Text(
+                            fallbackLabel,
+                            style = dashboardType(12, color = DashboardMuted),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
 
-                if (amount != null) {
-                    Text(
-                        amount,
-                        modifier = Modifier.widthIn(max = 144.dp),
-                        style = dashboardType(14, medium = true),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
                 if (canModify) {
                     val chevronRotation by animateFloatAsState(
                         targetValue = if (expanded) 180f else 0f,
@@ -947,7 +928,7 @@ private fun CategoryInlineActions(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 12.dp),
+                .padding(top = 2.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ExpandableActionPill(
@@ -961,12 +942,13 @@ private fun CategoryInlineActions(
                 horizontalPadding = 14.dp,
                 overflow = TextOverflow.Ellipsis,
             )
+            val actionAccent = if (isCustomOnly) DashboardDanger else DashboardOrange
             ExpandableActionPill(
                 label = if (isCustomOnly) "Delete" else "Hide",
-                glyph = HomeGlyph.Delete,
-                containerColor = DashboardOrange.copy(alpha = 0.12f),
-                borderColor = DashboardOrange.copy(alpha = 0.28f),
-                contentColor = DashboardOrange,
+                glyph = if (isCustomOnly) HomeGlyph.Delete else HomeGlyph.EyeOff,
+                containerColor = actionAccent.copy(alpha = 0.12f),
+                borderColor = actionAccent.copy(alpha = 0.28f),
+                contentColor = actionAccent,
                 onClick = onDelete,
                 modifier = Modifier.weight(1f),
                 horizontalPadding = 14.dp,
@@ -1271,6 +1253,15 @@ private fun DeleteCategoryDialogContent(
 ) {
     val isCustomOnly = item.isCustom && !item.isBuiltIn
     val actionWord = if (isCustomOnly) "Delete" else "Hide"
+    val headerGlyph = if (isCustomOnly) HomeGlyph.Delete else HomeGlyph.EyeOff
+    val headerBadgeColor = if (isCustomOnly) {
+        DashboardDanger.copy(alpha = 0.14f)
+    } else {
+        DashboardInk.copy(alpha = 0.08f)
+    }
+    val headerIconColor = if (isCustomOnly) DashboardDanger else DashboardInk
+    val confirmContainerColor = if (isCustomOnly) DashboardDanger else DashboardInk
+    val confirmContentColor = if (isCustomOnly) Color.White else DashboardCanvas
     val glyph = transactionCategoryGlyph(item.name, item.iconKey)
     val affectedText = when (item.totalTransactionCount) {
         0 -> "No existing transactions use this category."
@@ -1299,10 +1290,10 @@ private fun DeleteCategoryDialogContent(
                 Box(
                     Modifier
                         .size(46.dp)
-                        .background(DashboardDanger.copy(alpha = 0.14f), CircleShape),
+                        .background(headerBadgeColor, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    HomeIcon(HomeGlyph.Delete, DashboardDanger, Modifier.size(21.dp))
+                    HomeIcon(headerGlyph, headerIconColor, Modifier.size(20.dp))
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
@@ -1324,16 +1315,16 @@ private fun DeleteCategoryDialogContent(
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Box(
                     Modifier
-                        .size(38.dp)
+                        .size(46.dp)
                         .background(DashboardCanvas, CircleShape)
                         .border(1.dp, DashboardBorder, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    HomeIcon(glyph, Color(item.colorArgb), Modifier.size(18.dp))
+                    HomeIcon(glyph, Color(item.colorArgb), Modifier.size(20.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(item.name, style = dashboardType(15, medium = true))
@@ -1362,8 +1353,8 @@ private fun DeleteCategoryDialogContent(
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = DashboardDanger,
-                        contentColor = Color.White,
+                        containerColor = confirmContainerColor,
+                        contentColor = confirmContentColor,
                     ),
                 ) {
                     Text(actionWord, style = dashboardType(14, medium = true, color = Color.Unspecified))
@@ -1446,6 +1437,30 @@ private fun CategoryEditorDialogPreview() {
             onDismiss = {},
             onSave = { _, _, _, _ -> },
         )
+    }
+}
+
+@Preview(name = "Hide category modal dark", showBackground = true, backgroundColor = 0xFF1C1B1C)
+@Composable
+private fun HideCategoryDialogDarkPreview() {
+    SpendsenseTheme(darkTheme = true, dynamicColor = false) {
+        CompositionLocalProvider(LocalDashboardDark provides true) {
+            DeleteCategoryDialogContent(
+                item = CategoryManagerItem(
+                    name = "Food & drink",
+                    type = TransactionType.Expense,
+                    iconKey = null,
+                    colorArgb = resolveCategoryColorArgb("Food & drink"),
+                    isCustom = false,
+                    isBuiltIn = true,
+                    totalTransactionCount = 1853,
+                    totalAmount = 0L,
+                ),
+                saving = false,
+                onDismiss = {},
+                onConfirm = {},
+            )
+        }
     }
 }
 

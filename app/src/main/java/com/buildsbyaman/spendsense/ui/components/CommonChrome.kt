@@ -411,7 +411,7 @@ internal fun ExpandableActionPill(
 ) {
     Row(
         modifier = modifier
-            .heightIn(min = 38.dp)
+            .heightIn(min = 40.dp)
             .clip(CircleShape)
             .background(containerColor)
             .border(1.dp, borderColor, CircleShape)
@@ -461,7 +461,7 @@ internal fun ExpandableInlineActions(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = startIndent, end = endIndent, top = 0.dp, bottom = 12.dp),
+                .padding(start = startIndent, end = endIndent, top = 2.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

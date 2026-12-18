@@ -52,9 +52,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
@@ -82,11 +85,13 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardLavender
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
+import com.buildsbyaman.spendsense.ui.theme.DashboardNegative
 import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
+import com.buildsbyaman.spendsense.ui.theme.negativeBalanceColor
 import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -259,8 +264,18 @@ internal fun RestoreScreen(
                         Text(ledger.unit.label, style = dashboardType(12, medium = true))
                     }
                     Text(countSummary(ledger), style = dashboardType(18, medium = true))
+                    val currentBalance = ledger.wallets.sumOf { it.balance }
                     Text(
-                        "Total balance ${ledger.formatAmount(ledger.wallets.sumOf { it.balance })}",
+                        buildAnnotatedString {
+                            append("Total balance ")
+                            if (currentBalance < 0L) {
+                                withStyle(SpanStyle(color = DashboardNegative)) {
+                                    append(ledger.formatAmount(currentBalance))
+                                }
+                            } else {
+                                append(ledger.formatAmount(currentBalance))
+                            }
+                        },
                         style = dashboardType(13, medium = true),
                     )
                     Text(
@@ -370,7 +385,8 @@ internal fun RestoreConfirmDialogContent(
     onConfirm: () -> Unit,
 ) {
     val restored = preview.result.ledger
-    val totalBalance = restored.formatAmount(restored.wallets.sumOf { it.balance })
+    val totalBalanceAmount = restored.wallets.sumOf { it.balance }
+    val totalBalance = restored.formatAmount(totalBalanceAmount)
 
     Surface(
         modifier = Modifier
@@ -414,7 +430,11 @@ internal fun RestoreConfirmDialogContent(
                 BackupDetailRow("File", preview.fileName)
                 BackupDetailRow("Contents", countSummary(restored, hasPreferences = preview.result.preferences != null))
                 BackupDetailRow("Currency", restored.unit.label)
-                BackupDetailRow("Balance", totalBalance)
+                BackupDetailRow(
+                    "Balance",
+                    totalBalance,
+                    valueColor = negativeBalanceColor(totalBalanceAmount, DashboardInk),
+                )
             }
 
             if (preview.result.missingDetails.isNotEmpty()) {
@@ -483,7 +503,11 @@ internal fun RestoreConfirmDialogContent(
 }
 
 @Composable
-private fun BackupDetailRow(label: String, value: String) {
+private fun BackupDetailRow(
+    label: String,
+    value: String,
+    valueColor: Color = DashboardInk,
+) {
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -497,7 +521,7 @@ private fun BackupDetailRow(label: String, value: String) {
         Text(
             value,
             modifier = Modifier.weight(1f),
-            style = dashboardType(13, medium = true),
+            style = dashboardType(13, medium = true, color = valueColor),
         )
     }
 }

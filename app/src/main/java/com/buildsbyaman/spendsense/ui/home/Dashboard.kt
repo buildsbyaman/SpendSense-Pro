@@ -579,7 +579,6 @@ internal fun Dashboard(
                             onRestoreDefaults = onRestoreDefaultCategories,
                             onSaveOrder = onSaveCategoryOrder,
                             onClearOrder = onClearCategoryOrder,
-                            showAmounts = true,
                         )
                         HomeSectionTab.Budgets -> budgetsSectionItems(
                             reportState = budgets.takeIf { queryStore != null },
@@ -689,8 +688,8 @@ internal fun TransactionRow(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 64.dp)
-                    .padding(vertical = 10.dp),
+                    .heightIn(min = 68.dp)
+                    .padding(vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {

@@ -519,7 +519,7 @@ internal fun LazyListScope.subscriptionsSectionItems(
                     statusTag = null,
                     expanded = expanded,
                     showDivider = index < filteredMonthSchedule.lastIndex,
-                    modifier = Modifier.animateItem()
+                    modifier = Modifier.animateItem(placementSpec = null)
                         .tabParallax(order = 3 + index.coerceAtMost(1), distance = 16.dp),
                     onClick = {
                         state.expandedSubscriptionId = if (expanded) null else entry.subscription.id
@@ -594,7 +594,7 @@ internal fun LazyListScope.subscriptionsSectionItems(
                     statusTag = row.status.takeIf { it != SubscriptionLifecycleStatus.Active }?.label,
                     expanded = expanded,
                     showDivider = index < filteredGlobalRows.lastIndex,
-                    modifier = Modifier.animateItem()
+                    modifier = Modifier.animateItem(placementSpec = null)
                         .tabParallax(order = 3 + index.coerceAtMost(1), distance = 16.dp),
                     onClick = {
                         state.expandedSubscriptionId = if (expanded) null else row.subscription.id
@@ -1028,8 +1028,8 @@ private fun SubscriptionItemRow(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 66.dp)
-                    .padding(vertical = 12.dp),
+                    .heightIn(min = 70.dp)
+                    .padding(vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -1170,7 +1170,7 @@ private fun SubscriptionInlineActions(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 12.dp),
+                .padding(top = 2.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ExpandableActionPill(
@@ -1187,9 +1187,9 @@ private fun SubscriptionInlineActions(
             ExpandableActionPill(
                 label = "Delete",
                 glyph = HomeGlyph.Delete,
-                containerColor = DashboardOrange.copy(alpha = 0.12f),
-                borderColor = DashboardOrange.copy(alpha = 0.28f),
-                contentColor = DashboardOrange,
+                containerColor = DashboardDanger.copy(alpha = 0.12f),
+                borderColor = DashboardDanger.copy(alpha = 0.28f),
+                contentColor = DashboardDanger,
                 onClick = onDelete,
                 modifier = Modifier.weight(1f),
                 horizontalPadding = 14.dp,

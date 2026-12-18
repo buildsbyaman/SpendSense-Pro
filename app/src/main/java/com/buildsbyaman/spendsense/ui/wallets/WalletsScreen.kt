@@ -133,6 +133,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
+import com.buildsbyaman.spendsense.ui.theme.negativeBalanceColor
 import com.buildsbyaman.spendsense.ui.transactions.formatApproximateSpend
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
@@ -983,9 +984,8 @@ private fun WalletBalanceSummary(ledger: Ledger, modifier: Modifier = Modifier) 
     }
 }
 
-@Composable
 private fun walletBalanceColor(balance: Long, defaultColor: Color): Color {
-    return if (balance < 0L && !LocalDashboardDark.current) Color(0xFFCC3D38) else defaultColor
+    return negativeBalanceColor(balance, defaultColor)
 }
 
 private data class WalletCardStyle(

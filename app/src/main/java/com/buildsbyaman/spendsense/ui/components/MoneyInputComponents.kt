@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.sp
 import com.buildsbyaman.spendsense.finance.Ledger
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
+import com.buildsbyaman.spendsense.ui.theme.DashboardNegative
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
 import kotlinx.coroutines.awaitCancellation
 
@@ -100,12 +101,13 @@ internal fun TransactionAmountInput(
         totalLength > 8 -> 38
         else -> 44
     }
+    val activeInk = if (negative && !zero) DashboardNegative else DashboardInk
     val numberStyle = dashboardType(
         size = size,
         medium = true,
-        color = if (zero) DashboardInk.copy(alpha = 0.46f) else DashboardInk,
+        color = if (zero) DashboardInk.copy(alpha = 0.46f) else activeInk,
     ).copy(textAlign = TextAlign.Center)
-    val symbolStyle = dashboardType(size).copy(fontWeight = FontWeight.Bold)
+    val symbolStyle = dashboardType(size, color = activeInk).copy(fontWeight = FontWeight.Bold)
     val textMeasurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val fieldWidth = with(density) {
@@ -138,10 +140,9 @@ internal fun TransactionAmountInput(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (negative) {
-                        val ink = DashboardInk
                         Canvas(Modifier.size(minusWidth, 6.dp)) {
                             drawLine(
-                                ink,
+                                activeInk,
                                 start = Offset(0f, center.y),
                                 end = Offset(this.size.width, center.y),
                                 strokeWidth = 4.dp.toPx(),
@@ -167,7 +168,7 @@ internal fun TransactionAmountInput(
                         enabled = enabled,
                         textStyle = numberStyle,
                         lineLimits = TextFieldLineLimits.SingleLine,
-                        cursorBrush = SolidColor(DashboardInk),
+                        cursorBrush = SolidColor(activeInk),
                         keyboardOptions = KeyboardOptions(
                             keyboardType = KeyboardType.Decimal,
                             showKeyboardOnFocus = false,

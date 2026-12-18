@@ -26,7 +26,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.buildsbyaman.spendsense.finance.ExportColumn
 import com.buildsbyaman.spendsense.finance.ExportDatePreset
@@ -41,6 +44,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardBorder
 import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
+import com.buildsbyaman.spendsense.ui.theme.DashboardNegative
 import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
@@ -156,16 +160,49 @@ internal fun BackupSummaryCard(
                     "Income ${ledger.formatAmount(preview.totalIncome)} · Expenses ${ledger.formatAmount(preview.totalExpenses)}",
                     style = dashboardType(13, medium = true),
                 )
-                val secondaryMetric = if (request.includeWallets && preview.matchingWallets.isNotEmpty()) {
-                    "Net ${formatSignedFlow(ledger, preview.netFlow)} · Balance ${ledger.formatAmount(preview.totalWalletBalance)}"
-                } else {
-                    "Net flow ${formatSignedFlow(ledger, preview.netFlow)}"
+                val secondaryMetric = buildAnnotatedString {
+                    if (request.includeWallets && preview.matchingWallets.isNotEmpty()) {
+                        append("Net ")
+                        if (preview.netFlow < 0L) {
+                            withStyle(SpanStyle(color = DashboardNegative)) {
+                                append(formatSignedFlow(ledger, preview.netFlow))
+                            }
+                        } else {
+                            append(formatSignedFlow(ledger, preview.netFlow))
+                        }
+                        append(" · Balance ")
+                        if (preview.totalWalletBalance < 0L) {
+                            withStyle(SpanStyle(color = DashboardNegative)) {
+                                append(ledger.formatAmount(preview.totalWalletBalance))
+                            }
+                        } else {
+                            append(ledger.formatAmount(preview.totalWalletBalance))
+                        }
+                    } else {
+                        append("Net flow ")
+                        if (preview.netFlow < 0L) {
+                            withStyle(SpanStyle(color = DashboardNegative)) {
+                                append(formatSignedFlow(ledger, preview.netFlow))
+                            }
+                        } else {
+                            append(formatSignedFlow(ledger, preview.netFlow))
+                        }
+                    }
                 }
                 Text(secondaryMetric, style = dashboardType(12, color = DashboardMuted))
             }
             request.includeWallets && preview.matchingWallets.isNotEmpty() -> {
                 Text(
-                    "Total wallet balance ${ledger.formatAmount(preview.totalWalletBalance)}",
+                    buildAnnotatedString {
+                        append("Total wallet balance ")
+                        if (preview.totalWalletBalance < 0L) {
+                            withStyle(SpanStyle(color = DashboardNegative)) {
+                                append(ledger.formatAmount(preview.totalWalletBalance))
+                            }
+                        } else {
+                            append(ledger.formatAmount(preview.totalWalletBalance))
+                        }
+                    },
                     style = dashboardType(13, medium = true),
                 )
             }

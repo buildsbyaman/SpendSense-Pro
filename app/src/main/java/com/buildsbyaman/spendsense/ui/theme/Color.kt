@@ -22,7 +22,11 @@ internal val ProfileLightCanvas = Color(0xFFF3F2F0)
 internal val DefaultPrimaryColor = Color(DefaultPrimaryArgb)
 internal val DefaultDashboardOrange = Color(DefaultSecondaryArgb)
 internal val DashboardDanger = Color(0xFFFF4935)
+internal val DashboardNegative = Color(0xFFCC3D38)
 internal val DashboardCard = RoundedCornerShape(18.dp)
+
+internal fun negativeBalanceColor(amount: Long, defaultColor: Color): Color =
+    if (amount < 0L) DashboardNegative else defaultColor
 
 @Immutable
 internal data class DashboardThemeColors(

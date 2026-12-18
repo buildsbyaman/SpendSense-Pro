@@ -79,6 +79,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
 import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
+import com.buildsbyaman.spendsense.ui.theme.negativeBalanceColor
 import java.math.BigDecimal
 import java.time.Instant
 import java.util.Locale
@@ -410,7 +411,10 @@ private fun ActiveCurrencyCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Total across wallets", style = dashboardType(13, color = DashboardInk.copy(alpha = 0.72f)))
-            Text(ledger.formatAmount(totalBalance), style = dashboardType(15, medium = true))
+            Text(
+                ledger.formatAmount(totalBalance),
+                style = dashboardType(15, medium = true, color = negativeBalanceColor(totalBalance, DashboardInk)),
+            )
         }
     }
 }

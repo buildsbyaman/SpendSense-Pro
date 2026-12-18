@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -127,6 +126,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardLavender
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
+import com.buildsbyaman.spendsense.ui.theme.DashboardNegative
 import com.buildsbyaman.spendsense.ui.theme.DashboardOnAccent
 import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
@@ -447,7 +447,8 @@ internal fun HistoryScreen(
                                 showDivider = index > 0,
                                 expanded = expanded,
                                 dateBadge = entryDate,
-                                modifier = Modifier.animateItem().padding(top = if (index == 0) sectionSpacing else 0.dp),
+                                modifier = Modifier.animateItem(placementSpec = null)
+                                    .padding(top = if (index == 0) sectionSpacing else 0.dp),
                                 onClick = {
                                     expandedTransactionId = if (expanded) null else transaction.id
                                 },
@@ -484,7 +485,8 @@ internal fun HistoryScreen(
                                     walletNames = walletNames,
                                     showDivider = index > 0,
                                     expanded = expanded,
-                                    modifier = Modifier.animateItem().padding(top = if (index == 0) sectionSpacing else 0.dp),
+                                    modifier = Modifier.animateItem(placementSpec = null)
+                                        .padding(top = if (index == 0) sectionSpacing else 0.dp),
                                     onClick = {
                                         expandedTransactionId = if (expanded) null else transaction.id
                                     },
@@ -1340,6 +1342,7 @@ private fun HistorySummary(
     val eyebrow: String
     val heroSign: String?
     val heroAmount: String
+    var heroColor = DashboardInk
     when {
         categoryLabel != null -> {
             val periodLabel = when {
@@ -1380,6 +1383,7 @@ private fun HistorySummary(
                 net < 0L -> {
                     heroSign = "−"
                     heroAmount = ledger.formatAmount(-net)
+                    heroColor = DashboardNegative
                 }
                 else -> {
                     heroSign = null
@@ -1444,7 +1448,7 @@ private fun HistorySummary(
             Text(eyebrow, style = dashboardType(14, color = DashboardMuted))
             Text(
                 text = "${heroSign.orEmpty()}$heroAmount",
-                style = dashboardType(42, medium = true),
+                style = dashboardType(42, medium = true, color = heroColor),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1591,8 +1595,8 @@ private fun HistoryTransactionRow(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 64.dp)
-                        .padding(vertical = 10.dp),
+                        .heightIn(min = 68.dp)
+                        .padding(vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -1634,7 +1638,6 @@ private fun HistoryTransactionRow(
                     onEdit = onEdit,
                     onDelete = onDelete,
                 )
-                if (expanded) Spacer(Modifier.height(8.dp))
             }
         }
     }

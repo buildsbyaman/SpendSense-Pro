@@ -120,6 +120,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardCard
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardLavender
 import com.buildsbyaman.spendsense.ui.theme.DashboardMuted
+import com.buildsbyaman.spendsense.ui.theme.DashboardNegative
 import com.buildsbyaman.spendsense.ui.theme.DashboardDanger
 import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
 import com.buildsbyaman.spendsense.ui.theme.DashboardSurface
@@ -443,20 +444,24 @@ internal fun LazyListScope.budgetsSectionItems(
                 if (filteredMonthProgress.isNotEmpty()) {
                     val totalSpent = filteredMonthProgress.sumOf { it.spent }
                     val totalLimit = filteredMonthProgress.sumOf { it.budget.amount }
+                    val netDiff = totalLimit - totalSpent
                     Column(
                         modifier = Modifier.tabParallax(order = 2, distance = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         Text(
                             ledger.formatAmount(totalSpent),
-                            style = dashboardType(34, medium = true),
+                            style = dashboardType(
+                                34,
+                                medium = true,
+                                color = if (netDiff < 0L) DashboardNegative else DashboardInk,
+                            ),
                         )
-                        val netDiff = totalLimit - totalSpent
                         val annotatedSummary = buildAnnotatedString {
                             append("of ${ledger.formatAmount(totalLimit)} · ")
                             when {
                                 netDiff < 0L -> {
-                                    withStyle(SpanStyle(color = Color(0xFFCC3D38))) {
+                                    withStyle(SpanStyle(color = DashboardNegative)) {
                                         append("${ledger.formatAmount(-netDiff)} over limit")
                                     }
                                 }
@@ -559,7 +564,7 @@ internal fun LazyListScope.budgetsSectionItems(
                     scheduleLabel = scheduleText,
                     expanded = expanded,
                     showDivider = index < filteredMonthProgress.lastIndex,
-                    modifier = Modifier.animateItem()
+                    modifier = Modifier.animateItem(placementSpec = null)
                         .tabParallax(order = 3 + index.coerceAtMost(1), distance = 16.dp),
                     onClick = {
                         state.expandedBudgetId = if (expanded) null else entry.budget.id
@@ -607,7 +612,7 @@ internal fun LazyListScope.budgetsSectionItems(
                     scheduleLabel = budgetScheduleSummary(row.budget, dateFormat),
                     expanded = expanded,
                     showDivider = index < filteredGlobalRows.lastIndex,
-                    modifier = Modifier.animateItem()
+                    modifier = Modifier.animateItem(placementSpec = null)
                         .tabParallax(order = 3 + index.coerceAtMost(1), distance = 16.dp),
                     onClick = {
                         state.expandedBudgetId = if (expanded) null else row.budget.id
@@ -1044,8 +1049,8 @@ private fun BudgetItemRow(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 66.dp)
-                    .padding(vertical = 12.dp),
+                    .heightIn(min = 70.dp)
+                    .padding(vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -1112,7 +1117,7 @@ private fun BudgetItemRow(
                             progress.remaining == 0L -> "Limit reached"
                             else -> "${ledger.formatAmount(progress.remaining)} left"
                         }
-                        val statusColor = if (progress.isOverBudget) Color(0xFFCC3D38) else DashboardMuted
+                        val statusColor = if (progress.isOverBudget) DashboardNegative else DashboardMuted
                         val spentPrefix = progressCaption?.let { "$it " }.orEmpty()
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -1242,7 +1247,7 @@ private fun BudgetInlineActions(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 12.dp),
+                .padding(top = 2.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             ExpandableActionPill(
@@ -1259,9 +1264,9 @@ private fun BudgetInlineActions(
             ExpandableActionPill(
                 label = "Delete",
                 glyph = HomeGlyph.Delete,
-                containerColor = DashboardOrange.copy(alpha = 0.12f),
-                borderColor = DashboardOrange.copy(alpha = 0.28f),
-                contentColor = DashboardOrange,
+                containerColor = DashboardDanger.copy(alpha = 0.12f),
+                borderColor = DashboardDanger.copy(alpha = 0.28f),
+                contentColor = DashboardDanger,
                 onClick = onDelete,
                 modifier = Modifier.weight(1f),
                 horizontalPadding = 14.dp,

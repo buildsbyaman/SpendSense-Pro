@@ -36,6 +36,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
@@ -66,7 +67,6 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardHeroSoftTint
 import com.buildsbyaman.spendsense.ui.theme.DashboardHeroUpperBloom
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardLavender
-import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
 import com.buildsbyaman.spendsense.ui.theme.dashboardTypeStyle
 import kotlin.math.roundToInt
@@ -89,7 +89,6 @@ internal fun DashboardHeroSection(
     onOpenProfile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val isDark = LocalDashboardDark.current
     val ink = DashboardInk
     val density = LocalDensity.current
     val topPadPx = with(density) { 10.dp.roundToPx() }
@@ -120,7 +119,7 @@ internal fun DashboardHeroSection(
         label = "heroPointerLightStrength",
     )
 
-    val heroTopColor = if (isDark) DashboardCanvas else Color.White
+    val heroTopColor = DashboardCanvas
     val softLavender = DashboardHeroSoftTint
     val midTint = DashboardLavender
     val bottomTint = DashboardHeroBottomTint
@@ -166,9 +165,12 @@ internal fun DashboardHeroSection(
                 drawRect(
                     brush = Brush.verticalGradient(
                         0.00f to heroTopColor,
-                        0.12f to heroTopColor,
-                        0.42f to softLavender,
-                        0.74f to midTint,
+                        0.08f to lerp(heroTopColor, softLavender, 0.06f),
+                        0.18f to lerp(heroTopColor, softLavender, 0.22f),
+                        0.30f to lerp(heroTopColor, softLavender, 0.50f),
+                        0.44f to lerp(heroTopColor, softLavender, 0.80f),
+                        0.58f to softLavender,
+                        0.78f to midTint,
                         1.00f to bottomTint,
                         startY = 0f,
                         endY = h,
@@ -180,9 +182,9 @@ internal fun DashboardHeroSection(
                         colors = listOf(upperBloom, Color.Transparent),
                         center = Offset(
                             x = w * 0.26f + scroll * 0.08f,
-                            y = h * 0.44f + scroll * 0.18f,
+                            y = h * 0.54f + scroll * 0.14f,
                         ),
-                        radius = maxDim * 0.80f,
+                        radius = maxDim * 0.75f,
                     ),
                 )
 
@@ -208,19 +210,24 @@ internal fun DashboardHeroSection(
                             ),
                             center = Offset(
                                 x = w * pointerPos.x,
-                                y = h * pointerPos.y.coerceAtLeast(0.28f) + scroll * 0.08f,
+                                y = h * pointerPos.y.coerceAtLeast(0.32f) + scroll * 0.08f,
                             ),
                             radius = maxDim * 0.64f,
                         ),
                     )
                 }
 
-                // Feather top edge strictly into heroTopColor so the transition to the status bar is seamless.
+                // Feather top edge smoothly into heroTopColor with an ease-in-out falloff so there is no crease near the top menu.
                 drawRect(
                     brush = Brush.verticalGradient(
                         0.00f to heroTopColor,
-                        0.12f to heroTopColor,
-                        0.40f to heroTopColor.copy(alpha = 0f),
+                        0.06f to heroTopColor.copy(alpha = 0.96f),
+                        0.14f to heroTopColor.copy(alpha = 0.85f),
+                        0.24f to heroTopColor.copy(alpha = 0.65f),
+                        0.36f to heroTopColor.copy(alpha = 0.40f),
+                        0.48f to heroTopColor.copy(alpha = 0.18f),
+                        0.58f to heroTopColor.copy(alpha = 0.05f),
+                        0.66f to heroTopColor.copy(alpha = 0f),
                         startY = 0f,
                         endY = h,
                     ),
