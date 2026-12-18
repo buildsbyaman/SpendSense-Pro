@@ -1053,56 +1053,119 @@
         font-size: 12px;
       }
 
-      /* ── 12. Capabilities Index (All 8 Features) ────────────────────────────── */
-      .capabilities-grid {
+      /* ── 12. Features ─────────────────────────────────────────────────────── */
+      .feature-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: clamp(24px, 5svh, 48px);
+      }
+
+      .feature-heading .section-heading {
+        margin: 0;
+        line-height: 1.15;
+      }
+
+      .feature-stage .section-divider {
+        margin-bottom: clamp(24px, 5svh, 48px);
+      }
+
+      .feature-track {
         display: grid;
-        grid-template-columns: 1fr;
-        border-top: 1px solid var(--border);
-        margin-top: 0;
+        grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+        --gap: clamp(16px, 2vw, 32px);
+        gap: var(--gap);
       }
 
-      @media (min-width: 48rem) {
-        .capabilities-grid {
-          grid-template-columns: repeat(2, 1fr);
-        }
+      @media (min-width: 44rem) {
+        .feature-track { --columns: 2; }
       }
 
-      @media (min-width: 64rem) {
-        .capabilities-grid {
-          grid-template-columns: repeat(4, 1fr);
-        }
+      @media (min-width: 72rem) {
+        .feature-track { --columns: 3; }
       }
 
-      .capability-cell {
-        padding: var(--spacing-8) var(--spacing-6) var(--spacing-8) 0;
-        border-bottom: 1px dashed var(--border);
+      .feature-card {
         display: flex;
         flex-direction: column;
-        gap: var(--spacing-2);
+        padding: clamp(22px, 2.3vw, 36px);
+        --card-paper: color-mix(in srgb, var(--fg) 5%, var(--bg));
+        background: var(--card-paper);
       }
 
-      @media (min-width: 48rem) {
-        .capability-cell {
-          padding-right: var(--spacing-8);
-        }
+      .feature-card:nth-child(3n + 2) {
+        --card-paper: var(--fg);
+        color: var(--bg);
       }
 
-      .capability-num {
-        color: var(--tertiary);
-        font-variant-numeric: tabular-nums;
-        font-size: 16px;
+      .feature-card svg {
+        width: 100%;
+        height: clamp(120px, 21svh, 206px);
+        margin: var(--spacing-4) 0 clamp(32px, 6svh, 64px);
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linejoin: round;
+        stroke-linecap: round;
       }
 
-      .capability-title {
-        font-size: 22.62px;
-        line-height: 140%;
-        color: var(--fg);
+      .feature-card .paper { fill: var(--card-paper); }
+      .feature-card .ink { fill: currentColor; }
+
+      .feature-card h3 {
+        font-size: clamp(22px, 2vw, 30px);
+        font-weight: 500;
+        letter-spacing: -0.025em;
+        line-height: 1.15;
       }
 
-      .capability-desc {
-        color: var(--secondary);
-        font-size: 16px;
-        line-height: 160%;
+      .feature-card p {
+        margin-top: var(--spacing-3);
+        max-width: 40ch;
+        opacity: 0.8;
+        text-wrap: pretty;
+      }
+
+      /* The extra scroll distance keeps the stage pinned for one pass. */
+      #features.is-scrolling::after {
+        content: "";
+        display: block;
+        height: var(--travel);
+      }
+
+      #features.is-scrolling {
+        scroll-margin-top: var(--inset);
+      }
+
+      .is-scrolling .feature-stage {
+        position: sticky;
+        top: var(--inset);
+      }
+
+      .is-scrolling .feature-window {
+        overflow: clip;
+      }
+
+      .is-scrolling .feature-track {
+        grid-auto-flow: column;
+        grid-template-columns: none;
+        grid-auto-columns: calc((100% + var(--gap)) / var(--columns, 1) - var(--gap));
+        will-change: transform;
+      }
+
+      .is-scrolling .feature-progress {
+        width: min(32%, 224px);
+        height: 2px;
+        background: var(--border);
+      }
+
+      .is-scrolling .feature-progress::after {
+        content: "";
+        display: block;
+        height: 100%;
+        background: var(--fg);
+        transform-origin: left;
+        transform: scaleX(var(--progress, 0));
       }
 
       /* ── 13. Privacy & Experience Layout ────────────────────────────────────── */
@@ -1289,6 +1352,12 @@
         display: flex;
         flex-direction: column;
         gap: var(--spacing-3);
+      }
+
+      @media (max-width: 25rem) {
+        .footer-col-links {
+          grid-column: 1 / -1;
+        }
       }
 
       @media (min-width: 48rem) {
@@ -1625,75 +1694,152 @@
       </section>
 
       <!-- Features Section -->
-      <section id="features" class="page-section">
-        <div class="section-divider" data-reveal></div>
-        <h2 class="section-heading" data-reveal>Features</h2>
-
-        <!-- Complete 8-Feature Index -->
-        <div class="capabilities-grid" data-reveal>
-          <div class="capability-cell">
-            <span class="capability-num">01</span>
-            <h3 class="capability-title">Transaction Tracking</h3>
-            <p class="capability-desc">
-              Record expenses, income and transfers with categories, notes,
-              dates and wallets. Search, filter and edit your complete history.
-            </p>
+      <section id="features" class="page-section" aria-labelledby="feature-title">
+        <div class="feature-stage">
+          <div class="section-divider" data-reveal></div>
+          <div class="feature-heading" data-reveal>
+            <h2 class="section-heading" id="feature-title">Features</h2>
+            <div class="feature-progress" aria-hidden="true"></div>
           </div>
-          <div class="capability-cell">
-            <span class="capability-num">02</span>
-            <h3 class="capability-title">Multiple Wallets</h3>
-            <p class="capability-desc">
-              Keep cash, bank, card and digital wallets together. Balances
-              update from recorded income, expenses and transfers.
-            </p>
-          </div>
-          <div class="capability-cell">
-            <span class="capability-num">03</span>
-            <h3 class="capability-title">Budget Management</h3>
-            <p class="capability-desc">
-              Set category budgets for monthly or custom periods. Follow
-              progress and see when spending crosses the limit.
-            </p>
-          </div>
-          <div class="capability-cell">
-            <span class="capability-num">04</span>
-            <h3 class="capability-title">Subscription Tracker</h3>
-            <p class="capability-desc">
-              Plan recurring costs with weekly, monthly, quarterly and yearly
-              schedules, billing-date previews and monthly-equivalent totals.
-            </p>
-          </div>
-          <div class="capability-cell">
-            <span class="capability-num">05</span>
-            <h3 class="capability-title">Smart Analytics</h3>
-            <p class="capability-desc">
-              Review income, expenses, category breakdowns and trends by period
-              or wallet. Open matching transactions from analytics.
-            </p>
-          </div>
-          <div class="capability-cell">
-            <span class="capability-num">06</span>
-            <h3 class="capability-title">Custom Categories</h3>
-            <p class="capability-desc">
-              Create expense and income categories with your own icons and
-              colors. Reorder them or hide built-in categories.
-            </p>
-          </div>
-          <div class="capability-cell">
-            <span class="capability-num">07</span>
-            <h3 class="capability-title">Export &amp; Backup</h3>
-            <p class="capability-desc">
-              Export selected reports as CSV or JSON. Save a password-protected
-              full backup and restore it when needed.
-            </p>
-          </div>
-          <div class="capability-cell">
-            <span class="capability-num">08</span>
-            <h3 class="capability-title">Dark &amp; Light Mode</h3>
-            <p class="capability-desc">
-              Choose light, dark or system appearance. Customize the primary and
-              accent colors to make the dashboard yours.
-            </p>
+          <div class="feature-window" data-reveal>
+            <ul class="feature-track">
+              <li class="feature-card">
+                <svg viewBox="0 0 200 160" aria-hidden="true">
+                  <defs>
+                    <pattern id="budget-lines" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                      <path d="M2 0v5" stroke="currentColor" stroke-width="1.25" stroke-linecap="butt" />
+                    </pattern>
+                  </defs>
+                  <g transform="translate(97 83)">
+                    <path d="M-55.43 32 A64 64 0 0 0 55.43 32 L30.31 17.5 A35 35 0 0 1 -30.31 17.5Z" fill="url(#budget-lines)" />
+                    <path d="M0 -64 A64 64 0 0 1 64 0 H35 A35 35 0 0 0 0 -35Z" class="ink" transform="translate(7 -7)" />
+                    <path d="M64 0 A64 64 0 0 1 55.43 32 L30.31 17.5 A35 35 0 0 0 35 0Z" />
+                    <path d="M-55.43 32 A64 64 0 0 1 0 -64 V-35 A35 35 0 0 0 -30.31 17.5Z" />
+                    <path d="M-11 -15H11 M-11 -7H11 M-8 -15H-4 C10 -15 10 2 -4 2H-10L5 17" stroke-width="3" />
+                  </g>
+                </svg>
+                <h3>Budgets by category</h3>
+                <p>
+                  Set a grocery limit for the month or give a trip its own
+                  dates and budget. See what’s left as you spend.
+                </p>
+              </li>
+              <li class="feature-card">
+                <svg viewBox="0 0 200 160" aria-hidden="true">
+                  <defs>
+                    <pattern id="wallet-lines" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+                      <path d="M2 0v5" stroke="currentColor" stroke-width="1.25" stroke-linecap="butt" />
+                    </pattern>
+                  </defs>
+                  <rect x="28" y="46" width="134" height="78" rx="10" class="paper" />
+                  <g transform="rotate(-14 94 55)">
+                    <rect x="42" y="22" width="106" height="68" rx="7" class="paper" />
+                    <path d="M42 34H148V45H42Z" class="ink" />
+                  </g>
+                  <path class="paper" d="M28 55 Q28 64 40 64 H160 Q170 64 170 74 V130 Q170 140 160 140 H40 Q28 140 28 128Z" />
+                  <path d="M39 73H160 V131H39Z" stroke-dasharray="2 5" stroke-width="1.2" />
+                  <path class="paper" d="M174 86H140 A16 16 0 0 0 140 118H174Z" />
+                  <path d="M174 86H140 A16 16 0 0 0 140 118H174Z" fill="url(#wallet-lines)" />
+                  <circle cx="141" cy="102" r="6" class="paper" />
+                  <path d="M55 95H98L90 87 M98 95L90 103 M98 111H55L63 103 M55 111L63 119" />
+                </svg>
+                <h3>Wallets and transfers</h3>
+                <p>
+                  Record income, expenses and transfers across cash, cards and
+                  bank accounts. Search your history to edit an entry.
+                </p>
+              </li>
+              <li class="feature-card">
+                <svg viewBox="0 0 200 160" aria-hidden="true">
+                  <defs>
+                    <pattern id="calendar-lines" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                      <path d="M2 0v5" stroke="currentColor" stroke-width="1.25" stroke-linecap="butt" />
+                    </pattern>
+                  </defs>
+                  <rect x="31" y="27" width="130" height="109" rx="9" />
+                  <path d="M31 55V36Q31 27 40 27H152Q161 27 161 36V55Z" fill="url(#calendar-lines)" />
+                  <g class="paper">
+                    <rect x="55" y="16" width="10" height="24" rx="5" />
+                    <rect x="127" y="16" width="10" height="24" rx="5" />
+                  </g>
+                  <path d="M52 74H54 M76 74H78 M100 74H102 M124 74H126 M52 94H54 M76 94H78 M100 94H102 M52 114H54 M76 114H78"
+                    stroke-width="7" />
+                  <circle cx="143" cy="113" r="36" class="paper" />
+                  <path d="M122 109A22 22 0 0 1 162 101L162 90 M162 101H151 M164 117A22 22 0 0 1 124 125V136 M124 125H135" stroke-width="2.6" />
+                </svg>
+                <h3>Subscriptions</h3>
+                <p>
+                  Check the next billing date and see what your weekly,
+                  quarterly and yearly plans cost each month.
+                </p>
+              </li>
+              <li class="feature-card">
+                <svg viewBox="0 0 200 160" aria-hidden="true">
+                  <defs>
+                    <pattern id="trend-lines" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(0)">
+                      <path d="M2 0v5" stroke="currentColor" stroke-width="1.25" stroke-linecap="butt" />
+                    </pattern>
+                  </defs>
+                  <path d="M22 30H178 M22 64H178 M22 98H178" stroke-dasharray="2 5" stroke-width="1" />
+                  <path d="M22 111 62 73 96 90 132 47 153 61 178 25V132H22Z" fill="url(#trend-lines)" stroke="none" />
+                  <path d="M22 111 62 73 96 90 132 47 153 61 178 25" stroke-width="2.8" />
+                  <g class="paper">
+                    <circle cx="62" cy="73" r="5" />
+                    <circle cx="96" cy="90" r="5" />
+                    <circle cx="132" cy="47" r="5" />
+                    <circle cx="153" cy="61" r="5" />
+                  </g>
+                  <path d="M179 42 178 25 161 27 M22 132H178" />
+                </svg>
+                <h3>Spending trends</h3>
+                <p>
+                  Compare income and expenses across wallets or dates. Open a
+                  category to see which purchases make up the total.
+                </p>
+              </li>
+              <li class="feature-card">
+                <svg viewBox="0 0 200 160" aria-hidden="true">
+                  <defs>
+                    <pattern id="theme-lines" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                      <path d="M2 0v5" stroke="currentColor" stroke-width="1.25" stroke-linecap="butt" />
+                    </pattern>
+                  </defs>
+                  <rect x="36" y="16" width="56" height="56" rx="10" fill="url(#theme-lines)" />
+                  <circle cx="136" cy="44" r="28" />
+                  <path class="ink" d="M136 16A28 28 0 0 1 136 72Z" />
+                  <path d="M64 87 93 116 64 145 35 116Z" />
+                  <path d="M64 98 82 116 64 134 46 116Z" />
+                  <path class="ink" d="M136 85 C140 106 146 112 167 116 C146 120 140 126 136 147 C132 126 126 120 105 116 C126 112 132 106 136 85Z" />
+                </svg>
+                <h3>Categories and themes</h3>
+                <p>
+                  Choose icons and colours for your categories. Switch between
+                  light and dark themes or follow your phone’s settings.
+                </p>
+              </li>
+              <li class="feature-card">
+                <svg viewBox="0 0 200 160" aria-hidden="true">
+                  <defs>
+                    <pattern id="report-lines" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                      <path d="M2 0v5" stroke="currentColor" stroke-width="1.25" stroke-linecap="butt" />
+                    </pattern>
+                  </defs>
+                  <path d="M39 28H118L139 49V146H39Z" fill="url(#report-lines)" />
+                  <path class="paper" d="M50 16H121L150 45V134H50Z" />
+                  <path d="M121 16V45H150 M66 39H98 M66 50H84 M66 110H98 M66 120H88" />
+                  <path d="M66 94V77H76V94Z M84 94V66H94V94Z M102 94V55H112V94Z" class="ink" />
+                  <path class="paper" d="M119 104V91a20 20 0 0 1 40 0v13h-8V91a12 12 0 0 0 -24 0v13Z" />
+                  <rect class="paper" x="111" y="102" width="56" height="44" rx="6" />
+                  <circle class="ink" cx="139" cy="120" r="4" />
+                  <path d="M139 124v7" stroke-width="4" />
+                </svg>
+                <h3>Reports and backups</h3>
+                <p>
+                  Export reports as CSV or JSON. Save a password-protected
+                  backup to restore your ledger on a new phone.
+                </p>
+              </li>
+            </ul>
           </div>
         </div>
       </section>
@@ -2167,6 +2313,64 @@
           });
         }
 
+        // Advance the cards to the left as the page scrolls down.
+        const features = document.getElementById("features");
+        const stage = features.querySelector(".feature-stage");
+        const track = features.querySelector(".feature-track");
+        const motion = matchMedia("(prefers-reduced-motion: reduce)");
+        let steps = 0;
+        let travel = 0;
+        let inset = 0;
+        let frame = 0;
+        let progress = 0;
+        let lastFrame = 0;
+
+        function paintFeatures(time) {
+          frame = 0;
+          if (!travel) return;
+          const distance = inset - features.getBoundingClientRect().top;
+          const target = Math.max(0, Math.min(1, distance / travel));
+          // Smooth wheel steps with a short, frame-rate independent glide.
+          const elapsed = lastFrame ? time - lastFrame : 16;
+          if (time && Math.abs(target - progress) * travel > 0.5) {
+            progress += (target - progress) * (1 - Math.exp(-elapsed / 48));
+            lastFrame = time;
+            frame = requestAnimationFrame(paintFeatures);
+          } else {
+            progress = target;
+            lastFrame = 0;
+          }
+
+          // Ease into each readable position without taking over wheel or touch input.
+          const position = progress * steps;
+          const eased = position - 0.8 * Math.sin(2 * Math.PI * position) / (2 * Math.PI);
+          const shift = -travel * (eased / steps);
+          track.style.transform = `translate3d(${shift}px, 0, 0)`;
+          stage.style.setProperty("--progress", progress);
+        }
+
+        function layoutFeatures() {
+          cancelAnimationFrame(frame);
+          // Measure the single row before deciding whether it fits the screen.
+          features.classList.toggle("is-scrolling", !motion.matches);
+          inset = Math.floor((document.documentElement.clientHeight - stage.offsetHeight) / 2);
+          const columns = Number(getComputedStyle(track).getPropertyValue("--columns")) || 1;
+          steps = track.children.length - columns;
+          travel = motion.matches || inset < 16 || steps < 1 ? 0 : track.scrollWidth - track.clientWidth;
+          features.classList.toggle("is-scrolling", travel > 0);
+          features.style.setProperty("--inset", inset + "px");
+          features.style.setProperty("--travel", travel + "px");
+          track.style.transform = "";
+          paintFeatures();
+        }
+
+        layoutFeatures();
+        window.addEventListener("resize", layoutFeatures);
+        motion.addEventListener("change", layoutFeatures);
+        window.addEventListener("scroll", () => {
+          if (travel && !frame) frame = requestAnimationFrame(paintFeatures);
+        }, { passive: true });
+
         // 5. Smooth Scrolling (Exponential Ease-Out matching Lenis curve)
         if (!reducedMotion) {
           var anchorLinks = document.querySelectorAll('a[href^="#"]');
@@ -2179,7 +2383,8 @@
               e.preventDefault();
 
               var startY = window.scrollY || window.pageYOffset;
-              var targetY = target.getBoundingClientRect().top + startY - 40;
+              var offset = target === features && travel ? inset : 40;
+              var targetY = target.getBoundingClientRect().top + startY - offset;
               var distance = targetY - startY;
               var duration = 1200;
               var startTime = null;
