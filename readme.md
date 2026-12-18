@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="app/src/logo.webp" alt="SpendSense Pro app logo" width="240">
+  <img src="brand/spendsense-rupee.svg" alt="SpendSense Pro app logo" width="240">
 </p>
 
 <h1 align="center">SpendSense Pro</h1>

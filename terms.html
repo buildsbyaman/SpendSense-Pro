@@ -1,1099 +1,1278 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" class="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Terms of Service — SpendSense Pro</title>
-  <meta name="description" content="SpendSense Pro terms of service. Works offline, no account needed, your data stays yours. Plain-language rules for using the app." />
-  <link rel="icon" href="./play-store-icon.png" />
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Terms of Service — SpendSense Pro</title>
+    <meta
+      name="description"
+      content="SpendSense Pro terms of service. Works offline, no account needed, your data stays yours. Plain-language rules for using the app."
+    />
+    <link rel="icon" type="image/svg+xml" href="./brand/spendsense-rupee.svg" />
+    <link
+      rel="alternate icon"
+      type="image/png"
+      href="./brand/spendsense-rupee-512.png"
+    />
 
-  <!-- Prevent theme flash on load -->
-  <script>
-    (function () {
-      try {
-        var saved = localStorage.getItem('spendsense-theme-v2');
-        var theme = saved || 'dark';
-        var root = document.documentElement;
-        root.classList.remove('light', 'dark');
-        root.classList.add(theme);
-        root.style.colorScheme = theme;
-      } catch (e) {}
-    })();
-  </script>
+    <!-- Prevent theme flash on load -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("spendsense-theme-v2");
+          var theme = saved || "light";
+          var root = document.documentElement;
+          root.classList.remove("light", "dark");
+          root.classList.add(theme);
+          root.style.colorScheme = theme;
+        } catch (e) {}
+      })();
+    </script>
 
-  <style>
-    /* ── 1. Primitive & Semantic Color Tokens ─────────────────────────────── */
-    :root,
-    .light {
-      --color-black: #000000;
-      --color-custom-black: #242126;
-      --color-custom-soft-black: #2b292e;
-      --color-custom-midnight: #4e4752;
-      --color-custom-dark-gray: #575757;
-      --color-custom-gray: #969696;
-      --color-custom-light-gray: #c4c5c9;
-      --color-custom-off-white: #dbdbdb;
-      --color-focus-ring: #3b82f6;
+    <style>
+      /* ── 1. Primitive & Semantic Color Tokens ─────────────────────────────── */
+      :root,
+      .light {
+        --color-black: #000000;
+        --color-custom-black: #242126;
+        --color-custom-soft-black: #2b292e;
+        --color-custom-midnight: #4e4752;
+        --color-custom-dark-gray: #575757;
+        --color-custom-gray: #969696;
+        --color-custom-light-gray: #c4c5c9;
+        --color-custom-off-white: #dbdbdb;
+        --color-focus-ring: #3b82f6;
 
-      --bg: #ffffff;
-      --fg: var(--color-custom-black);
-      --border: var(--color-custom-off-white);
-      --secondary: var(--color-custom-dark-gray);
-      --tertiary: var(--color-custom-gray);
-      --selected-text: var(--color-custom-off-white);
+        --bg: #ffffff;
+        --fg: var(--color-custom-black);
+        --border: var(--color-custom-off-white);
+        --secondary: var(--color-custom-dark-gray);
+        --tertiary: var(--color-custom-gray);
+        --selected-text: var(--color-custom-off-white);
 
-      --font-sans:
-        "PP Neue Montreal", "Neue Montreal", -apple-system, BlinkMacSystemFont,
-        "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        --font-sans:
+          "PP Neue Montreal", "Neue Montreal", -apple-system,
+          BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+          sans-serif;
 
-      /* Spacing Scale */
-      --spacing-1: 0.25rem;
-      --spacing-2: 0.5rem;
-      --spacing-3: 0.75rem;
-      --spacing-4: 1rem;
-      --spacing-6: 1.5rem;
-      --spacing-8: 2rem;
-      --spacing-10: 2.5rem;
-      --spacing-12: 3rem;
-      --spacing-14: 3.5rem;
-      --spacing-16: 4rem;
-      --spacing-20: 5rem;
-      --spacing-24: 6rem;
-      --spacing-28: 7rem;
-      --spacing-32: 8rem;
-      --spacing-48: 12rem;
+        /* Spacing Scale */
+        --spacing-1: 0.25rem;
+        --spacing-2: 0.5rem;
+        --spacing-3: 0.75rem;
+        --spacing-4: 1rem;
+        --spacing-6: 1.5rem;
+        --spacing-8: 2rem;
+        --spacing-10: 2.5rem;
+        --spacing-12: 3rem;
+        --spacing-14: 3.5rem;
+        --spacing-16: 4rem;
+        --spacing-20: 5rem;
+        --spacing-24: 6rem;
+        --spacing-28: 7rem;
+        --spacing-32: 8rem;
+        --spacing-48: 12rem;
 
-      --container-max: 1512px;
+        --container-max: 1512px;
 
-      /* Motion Tokens */
-      --duration-fast: 150ms;
-      --duration-slow: 300ms;
-      --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
-    }
+        /* Motion Tokens */
+        --duration-fast: 150ms;
+        --duration-slow: 300ms;
+        --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+      }
 
-    .dark {
-      --bg: var(--color-custom-black);
-      --fg: var(--color-custom-light-gray);
-      --border: var(--color-custom-soft-black);
-      --secondary: var(--color-custom-gray);
-      --tertiary: var(--color-custom-midnight);
-      --selected-text: var(--color-custom-midnight);
-    }
+      .dark {
+        --bg: var(--color-custom-black);
+        --fg: var(--color-custom-light-gray);
+        --border: var(--color-custom-soft-black);
+        --secondary: var(--color-custom-gray);
+        --tertiary: var(--color-custom-midnight);
+        --selected-text: var(--color-custom-midnight);
+      }
 
-    /* ── 2. Reset & Base Smoothing ────────────────────────────────────────── */
-    *,
-    *::before,
-    *::after {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+      /* ── 2. Reset & Base Smoothing ────────────────────────────────────────── */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
 
-    *::selection {
-      background-color: var(--selected-text);
-    }
+      *::selection {
+        background-color: var(--selected-text);
+      }
 
-    html {
-      line-height: 1.5;
-      -webkit-text-size-adjust: 100%;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-      text-rendering: optimizeLegibility;
-      font-family: var(--font-sans);
-      scroll-behavior: smooth;
-    }
+      html {
+        line-height: 1.5;
+        -webkit-text-size-adjust: 100%;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+        font-family: var(--font-sans);
+        scroll-behavior: smooth;
+      }
 
-    body {
-      background-color: var(--bg);
-      color: var(--fg);
-      font-family: var(--font-sans);
-      font-weight: 500;
-      font-size: 16px;
-      line-height: 160%;
-      overflow-x: hidden;
-      transition:
-        background-color 0.35s ease,
-        color 0.35s ease;
-    }
+      body {
+        background-color: var(--bg);
+        color: var(--fg);
+        font-family: var(--font-sans);
+        font-weight: 500;
+        font-size: 16px;
+        line-height: 160%;
+        overflow-x: hidden;
+        transition:
+          background-color 0.35s ease,
+          color 0.35s ease;
+      }
 
-    img,
-    svg {
-      display: block;
-    }
+      img,
+      svg {
+        display: block;
+      }
 
-    ul,
-    ol {
-      list-style: none;
-    }
+      ul,
+      ol {
+        list-style: none;
+      }
 
-    /* ── 3. Theme Toggle Label Swapping ───────────────────────────────────── */
-    .label-dark-mode {
-      display: inline;
-    }
-    .label-light-mode {
-      display: none;
-    }
-    .dark .label-dark-mode {
-      display: none;
-    }
-    .dark .label-light-mode {
-      display: inline;
-    }
+      /* ── 3. Theme Toggle Label Swapping ───────────────────────────────────── */
+      .label-dark-mode {
+        display: inline;
+      }
+      .label-light-mode {
+        display: none;
+      }
+      .dark .label-dark-mode {
+        display: none;
+      }
+      .dark .label-light-mode {
+        display: inline;
+      }
 
-    /* ── 4. Shared Container & Vertical Rhythm ──────────────────────────────── */
-    .site-header,
-    .page-section,
-    .site-footer {
-      max-width: var(--container-max);
-      margin-inline: var(--spacing-6);
-    }
-
-    @media (min-width: 48rem) {
+      /* ── 4. Shared Container & Vertical Rhythm ──────────────────────────────── */
       .site-header,
       .page-section,
       .site-footer {
-        margin-inline: var(--spacing-16);
+        max-width: var(--container-max);
+        margin-inline: var(--spacing-6);
       }
-    }
 
-    @media (min-width: 96rem) {
-      .site-header,
-      .page-section,
-      .site-footer {
-        min-width: var(--container-max);
-        padding-inline: var(--spacing-14);
-        margin-inline: auto;
+      @media (min-width: 48rem) {
+        .site-header,
+        .page-section,
+        .site-footer {
+          margin-inline: var(--spacing-16);
+        }
       }
-    }
 
-    .main-stack {
-      display: flex;
-      flex-direction: column;
-      padding-top: 8.5rem;
-      row-gap: var(--spacing-20);
-      margin-bottom: var(--spacing-20);
-    }
+      @media (min-width: 96rem) {
+        .site-header,
+        .page-section,
+        .site-footer {
+          min-width: var(--container-max);
+          padding-inline: var(--spacing-14);
+          margin-inline: auto;
+        }
+      }
 
-    @media (min-width: 48rem) {
       .main-stack {
-        padding-top: 9rem;
-        row-gap: var(--spacing-32);
-        margin-bottom: var(--spacing-32);
-      }
-    }
-
-    @media (min-width: 64rem) {
-      .main-stack {
-        padding-top: 9.5rem;
-        row-gap: var(--spacing-32);
-        margin-bottom: var(--spacing-32);
-      }
-    }
-
-    .section-divider {
-      width: 100%;
-      height: 2px;
-      background: var(--border);
-      margin-bottom: var(--spacing-12);
-    }
-
-    @media (min-width: 48rem) {
-      .section-divider {
-        margin-bottom: var(--spacing-16);
-      }
-    }
-
-    /* ── 5. Signature Underline Sweep & Interactive Primitives ──────────────── */
-    .action-link,
-    .action-btn,
-    .arrow-link,
-    .footer-email,
-    .nav-btn {
-      padding: 0;
-      background: transparent;
-      color: inherit;
-      font-size: 16px;
-      line-height: 160%;
-      font-family: var(--font-sans);
-      font-weight: 500;
-      text-decoration: none;
-      display: grid;
-      grid-template-rows: auto;
-      height: min-content;
-      row-gap: var(--spacing-1);
-      border: none;
-      border-radius: 1px;
-      white-space: nowrap;
-      cursor: pointer;
-      width: min-content;
-    }
-
-    .inline-link {
-      color: var(--fg);
-      text-decoration: none;
-      border-bottom: 2px solid var(--tertiary);
-      padding-bottom: 1px;
-      border-radius: 1px;
-      transition: border-color var(--duration-slow) ease-out;
-    }
-
-    .inline-link:hover,
-    .inline-link:focus-visible {
-      border-bottom-color: var(--fg);
-    }
-
-    .action-link:focus-visible,
-    .action-btn:focus-visible,
-    .arrow-link:focus-visible,
-    .footer-email:focus-visible,
-    .nav-btn:focus-visible,
-    .mobile-nav-btn:focus-visible,
-    .inline-link:focus-visible {
-      outline: 3px solid color-mix(in srgb, var(--color-focus-ring), transparent 60%);
-      outline-offset: 8px;
-    }
-
-    .link-underline {
-      grid-column-start: 1;
-      grid-column-end: 3;
-      height: 0.075em;
-      min-height: 2px;
-      width: 100%;
-      background: var(--fg);
-    }
-
-    @media (min-width: 48rem) {
-      .link-underline {
-        background: linear-gradient(to left, var(--tertiary) 50%, var(--fg) 50%) right;
-        background-size: 201%;
-        transition-property: background-position;
-        transition-duration: var(--duration-slow);
-        transition-timing-function: ease-out;
-      }
-
-      .action-link:hover .link-underline,
-      .action-link:focus-visible .link-underline,
-      .action-btn:hover .link-underline,
-      .action-btn:focus-visible .link-underline,
-      .arrow-link:hover .link-underline,
-      .arrow-link:focus-visible .link-underline,
-      .footer-email:hover .link-underline,
-      .footer-email:focus-visible .link-underline,
-      .nav-btn:hover .link-underline,
-      .nav-btn:focus-visible .link-underline {
-        background-position: left;
-      }
-    }
-
-    .arrow-icon {
-      width: 1rem;
-      height: 1rem;
-      align-self: end;
-      grid-column-start: 2;
-      margin-left: var(--spacing-2);
-    }
-
-    .arrow-icon path {
-      transform: translateX(25%) translateY(-25%);
-      transition: transform var(--duration-slow) var(--ease-out-expo);
-    }
-
-    .arrow-link:hover .arrow-icon path,
-    .footer-email:hover .arrow-icon path {
-      transform: translateX(35%) translateY(-35%);
-    }
-
-    /* ── 6. Header ──────────────────────────────────────────────────────────── */
-    .site-header {
-      position: absolute;
-      top: var(--spacing-10);
-      left: 0;
-      right: 0;
-      z-index: 10;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: var(--spacing-6);
-    }
-
-    .header-brand {
-      display: flex;
-      align-items: center;
-      gap: var(--spacing-3);
-      text-decoration: none;
-      color: var(--fg);
-      border-radius: 1px;
-    }
-
-    .header-brand:focus-visible {
-      outline: 3px solid color-mix(in srgb, var(--color-focus-ring), transparent 60%);
-      outline-offset: 8px;
-    }
-
-    .header-brand-icon {
-      width: 56px;
-      height: 56px;
-      object-fit: cover;
-      flex-shrink: 0;
-      border: 1px solid var(--border);
-    }
-
-    .header-meta {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .header-meta-sub {
-      color: var(--secondary);
-      font-size: 16px;
-      line-height: 160%;
-    }
-
-    .header-status,
-    .header-nav-desktop,
-    .header-theme-desktop {
-      display: none;
-    }
-
-    .header-mobile-controls {
-      display: flex;
-      align-items: center;
-      gap: var(--spacing-6);
-    }
-
-    @media (min-width: 64rem) {
-      .site-header {
-        display: grid;
-        grid-template-columns: repeat(8, 1fr);
-        column-gap: var(--spacing-8);
-        align-items: start;
-      }
-
-      .header-col-brand {
-        grid-column: span 2;
-      }
-
-      .header-status {
         display: flex;
         flex-direction: column;
-        grid-column: span 2;
+        padding-top: 8.5rem;
+        row-gap: var(--spacing-20);
+        margin-bottom: var(--spacing-20);
       }
 
-      .header-theme-desktop {
-        display: block;
-        grid-column: span 1;
+      @media (min-width: 48rem) {
+        .main-stack {
+          padding-top: 9rem;
+          row-gap: var(--spacing-32);
+          margin-bottom: var(--spacing-32);
+        }
       }
 
-      .header-nav-desktop {
+      @media (min-width: 64rem) {
+        .main-stack {
+          padding-top: 9.5rem;
+          row-gap: var(--spacing-32);
+          margin-bottom: var(--spacing-32);
+        }
+      }
+
+      .section-divider {
+        width: 100%;
+        height: 2px;
+        background: var(--border);
+        margin-bottom: var(--spacing-12);
+      }
+
+      @media (min-width: 48rem) {
+        .section-divider {
+          margin-bottom: var(--spacing-16);
+        }
+      }
+
+      /* ── 5. Signature Underline Sweep & Interactive Primitives ──────────────── */
+      .action-link,
+      .action-btn,
+      .arrow-link,
+      .footer-email,
+      .nav-btn {
+        padding: 0;
+        background: transparent;
+        color: inherit;
+        font-size: 16px;
+        line-height: 160%;
+        font-family: var(--font-sans);
+        font-weight: 500;
+        text-decoration: none;
+        display: grid;
+        grid-template-rows: auto;
+        height: min-content;
+        row-gap: var(--spacing-1);
+        border: none;
+        border-radius: 1px;
+        white-space: nowrap;
+        cursor: pointer;
+        width: min-content;
+      }
+
+      .inline-link {
+        color: var(--fg);
+        text-decoration: none;
+        border-bottom: 2px solid var(--tertiary);
+        padding-bottom: 1px;
+        border-radius: 1px;
+        transition: border-color var(--duration-slow) ease-out;
+      }
+
+      .inline-link:hover,
+      .inline-link:focus-visible {
+        border-bottom-color: var(--fg);
+      }
+
+      .action-link:focus-visible,
+      .action-btn:focus-visible,
+      .arrow-link:focus-visible,
+      .footer-email:focus-visible,
+      .nav-btn:focus-visible,
+      .mobile-nav-btn:focus-visible,
+      .inline-link:focus-visible {
+        outline: 3px solid
+          color-mix(in srgb, var(--color-focus-ring), transparent 60%);
+        outline-offset: 8px;
+      }
+
+      .link-underline {
+        grid-column-start: 1;
+        grid-column-end: 3;
+        height: 0.075em;
+        min-height: 2px;
+        width: 100%;
+        background: var(--fg);
+      }
+
+      @media (min-width: 48rem) {
+        .link-underline {
+          background: linear-gradient(
+              to left,
+              var(--tertiary) 50%,
+              var(--fg) 50%
+            )
+            right;
+          background-size: 201%;
+          transition-property: background-position;
+          transition-duration: var(--duration-slow);
+          transition-timing-function: ease-out;
+        }
+
+        .action-link:hover .link-underline,
+        .action-link:focus-visible .link-underline,
+        .action-btn:hover .link-underline,
+        .action-btn:focus-visible .link-underline,
+        .arrow-link:hover .link-underline,
+        .arrow-link:focus-visible .link-underline,
+        .footer-email:hover .link-underline,
+        .footer-email:focus-visible .link-underline,
+        .nav-btn:hover .link-underline,
+        .nav-btn:focus-visible .link-underline {
+          background-position: left;
+        }
+      }
+
+      .arrow-icon {
+        width: 1rem;
+        height: 1rem;
+        align-self: end;
+        grid-column-start: 2;
+        margin-left: var(--spacing-2);
+      }
+
+      .arrow-icon path {
+        transform: translateX(25%) translateY(-25%);
+        transition: transform var(--duration-slow) var(--ease-out-expo);
+      }
+
+      .arrow-link:hover .arrow-icon path,
+      .footer-email:hover .arrow-icon path {
+        transform: translateX(35%) translateY(-35%);
+      }
+
+      /* ── 6. Header ──────────────────────────────────────────────────────────── */
+      .site-header {
+        position: absolute;
+        top: var(--spacing-10);
+        left: 0;
+        right: 0;
+        z-index: 10;
         display: flex;
-        justify-content: flex-end;
-        align-items: center;
+        justify-content: space-between;
+        align-items: flex-start;
         gap: var(--spacing-6);
-        grid-column: span 3;
+      }
+
+      .header-brand {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-3);
+        text-decoration: none;
+        color: var(--fg);
+        border-radius: 1px;
+      }
+
+      .header-brand:focus-visible {
+        outline: 3px solid
+          color-mix(in srgb, var(--color-focus-ring), transparent 60%);
+        outline-offset: 8px;
+      }
+
+      .header-brand-icon {
+        width: 56px;
+        height: 56px;
+        object-fit: cover;
+        flex-shrink: 0;
+        border: 1px solid var(--border);
+      }
+
+      .header-meta {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .header-meta-sub {
+        color: var(--secondary);
+        font-size: 16px;
+        line-height: 160%;
+      }
+
+      .header-status,
+      .header-nav-desktop,
+      .header-theme-desktop {
+        display: none;
       }
 
       .header-mobile-controls {
+        display: flex;
+        align-items: center;
+        gap: var(--spacing-6);
+      }
+
+      @media (min-width: 64rem) {
+        .site-header {
+          display: grid;
+          grid-template-columns: repeat(8, 1fr);
+          column-gap: var(--spacing-8);
+          align-items: start;
+        }
+
+        .header-col-brand {
+          grid-column: span 2;
+        }
+
+        .header-status {
+          display: flex;
+          flex-direction: column;
+          grid-column: span 2;
+        }
+
+        .header-theme-desktop {
+          display: block;
+          grid-column: span 1;
+        }
+
+        .header-nav-desktop {
+          display: flex;
+          justify-content: flex-end;
+          align-items: center;
+          gap: var(--spacing-6);
+          grid-column: span 3;
+        }
+
+        .header-mobile-controls {
+          display: none;
+        }
+      }
+
+      /* ── 7. Mobile Menu Dialog ──────────────────────────────────────────────── */
+      .mobile-menu-dialog {
+        position: fixed;
+        inset: 0;
+        z-index: 1400;
+        background: var(--bg);
+        opacity: 0;
+        transition: opacity var(--duration-fast) linear;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: var(--spacing-10) var(--spacing-6) var(--spacing-12);
+      }
+
+      .mobile-menu-dialog[hidden] {
         display: none;
       }
-    }
 
-    /* ── 7. Mobile Menu Dialog ──────────────────────────────────────────────── */
-    .mobile-menu-dialog {
-      position: fixed;
-      inset: 0;
-      z-index: 1400;
-      background: var(--bg);
-      opacity: 0;
-      transition: opacity var(--duration-fast) linear;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: var(--spacing-10) var(--spacing-6) var(--spacing-12);
-    }
-
-    .mobile-menu-dialog[hidden] {
-      display: none;
-    }
-
-    .mobile-menu-dialog.is-open {
-      opacity: 1;
-    }
-
-    .mobile-menu-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .mobile-menu-links {
-      display: flex;
-      flex-direction: column;
-      gap: var(--spacing-6);
-    }
-
-    .mobile-nav-btn {
-      font-size: 22.62px;
-      line-height: 160%;
-      font-weight: 500;
-      color: var(--fg);
-      text-decoration: none;
-      background: transparent;
-      border: none;
-      border-radius: 1px;
-      text-align: left;
-      cursor: pointer;
-      padding: 0;
-      display: inline-flex;
-      align-items: center;
-      gap: var(--spacing-2);
-      width: fit-content;
-    }
-
-    .mobile-menu-footer {
-      display: flex;
-      flex-direction: column;
-      gap: var(--spacing-3);
-      padding-top: var(--spacing-6);
-      border-top: 1px solid var(--border);
-      color: var(--secondary);
-    }
-
-    /* ── 8. Document Header & Editorial Sections ────────────────────────────── */
-    .section-heading {
-      font-size: 31.99px;
-      line-height: 160%;
-      font-weight: 500;
-      margin-bottom: var(--spacing-10);
-    }
-
-    @media (min-width: 48rem) {
-      .section-heading {
-        font-size: 63.96px;
-        margin-bottom: var(--spacing-14);
+      .mobile-menu-dialog.is-open {
+        opacity: 1;
       }
-    }
 
-    .about-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      column-gap: var(--spacing-8);
-      row-gap: var(--spacing-8);
-      margin-bottom: var(--spacing-14);
-    }
-
-    @media (min-width: 48rem) {
-      .about-grid {
-        grid-template-columns: repeat(6, 1fr);
-      }
-    }
-
-    @media (min-width: 64rem) {
-      .about-grid {
-        grid-template-columns: repeat(8, 1fr);
-      }
-    }
-
-    .about-lead-col {
-      grid-column: 1 / -1;
-    }
-
-    @media (min-width: 48rem) {
-      .about-lead-col {
-        grid-column: 1 / span 4;
-      }
-    }
-
-    @media (min-width: 64rem) {
-      .about-lead-col {
-        grid-column: 1 / span 5;
-      }
-    }
-
-    .about-lead {
-      font-size: 22.62px;
-      line-height: 160%;
-      font-weight: 500;
-    }
-
-    @media (min-width: 64rem) {
-      .about-lead {
-        font-size: 31.99px;
-      }
-    }
-
-    .about-side-col {
-      grid-column: 1 / -1;
-      display: flex;
-      flex-direction: column;
-      gap: var(--spacing-2);
-      color: var(--secondary);
-      font-variant-numeric: tabular-nums;
-    }
-
-    @media (min-width: 48rem) {
-      .about-side-col {
-        grid-column: 5 / span 2;
-      }
-    }
-
-    @media (min-width: 64rem) {
-      .about-side-col {
-        grid-column: 6 / span 3;
-      }
-    }
-
-    /* ── 9. Policy Timeline Rows ────────────────────────────────────────────── */
-    .policy-list {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .policy-row {
-      display: grid;
-      grid-template-columns: 1fr;
-      row-gap: var(--spacing-3);
-      column-gap: var(--spacing-8);
-      padding-block: var(--spacing-8);
-      border-bottom: 1px dashed var(--border);
-      align-items: start;
-    }
-
-    .policy-row:first-child {
-      border-top: 1px dashed var(--border);
-    }
-
-    @media (min-width: 48rem) {
-      .policy-row {
-        grid-template-columns: 1fr 2.5fr 4.5fr;
-      }
-    }
-
-    .policy-num {
-      font-variant-numeric: tabular-nums;
-      color: var(--tertiary);
-    }
-
-    .policy-title {
-      font-size: 22.62px;
-      line-height: 140%;
-      font-weight: 500;
-      color: var(--fg);
-    }
-
-    .policy-body {
-      color: var(--secondary);
-      display: flex;
-      flex-direction: column;
-      gap: var(--spacing-3);
-    }
-
-    .policy-body strong {
-      color: var(--fg);
-      font-weight: 500;
-    }
-
-    /* ── 10. Footer ─────────────────────────────────────────────────────────── */
-    .site-footer {
-      padding-bottom: var(--spacing-16);
-    }
-
-    .footer-heading {
-      font-size: 31.99px;
-      line-height: 160%;
-      font-weight: 500;
-      margin-bottom: var(--spacing-6);
-    }
-
-    @media (min-width: 48rem) {
-      .footer-heading {
-        font-size: 63.96px;
-      }
-    }
-
-    @media (min-width: 80rem) {
-      .footer-heading {
-        font-size: 90.44px;
-      }
-    }
-
-    .footer-email {
-      font-size: 22.62px;
-      line-height: 160%;
-      margin-bottom: var(--spacing-16);
-    }
-
-    @media (min-width: 48rem) {
-      .footer-email {
-        font-size: 31.99px;
-      }
-    }
-
-    @media (min-width: 80rem) {
-      .footer-email {
-        font-size: 45.23px;
-      }
-    }
-
-    .footer-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      column-gap: var(--spacing-8);
-      row-gap: var(--spacing-10);
-      padding-top: var(--spacing-12);
-      border-top: 1px solid var(--border);
-    }
-
-    @media (min-width: 48rem) {
-      .footer-grid {
-        grid-template-columns: repeat(6, 1fr);
-      }
-    }
-
-    @media (min-width: 64rem) {
-      .footer-grid {
-        grid-template-columns: repeat(8, 1fr);
-      }
-    }
-
-    .footer-col-brand {
-      grid-column: 1 / -1;
-      display: flex;
-      flex-direction: column;
-      gap: var(--spacing-2);
-    }
-
-    @media (min-width: 48rem) {
-      .footer-col-brand {
-        grid-column: span 2;
-      }
-    }
-
-    @media (min-width: 64rem) {
-      .footer-col-brand {
-        grid-column: span 4;
-      }
-    }
-
-    .footer-col-links {
-      grid-column: span 1;
-      display: flex;
-      flex-direction: column;
-      gap: var(--spacing-3);
-    }
-
-    @media (min-width: 48rem) {
-      .footer-col-links {
-        grid-column: span 2;
-      }
-    }
-
-    .footer-col-label {
-      color: var(--tertiary);
-      margin-bottom: var(--spacing-2);
-    }
-
-    .footer-muted {
-      color: var(--secondary);
-    }
-
-    .footer-bottom {
-      margin-top: var(--spacing-16);
-      padding-top: var(--spacing-8);
-      border-top: 1px dashed var(--border);
-      display: flex;
-      flex-direction: column;
-      gap: var(--spacing-3);
-      color: var(--tertiary);
-    }
-
-    @media (min-width: 48rem) {
-      .footer-bottom {
-        flex-direction: row;
+      .mobile-menu-top {
+        display: flex;
         justify-content: space-between;
         align-items: center;
       }
-    }
 
-    /* ── 11. Scroll Reveal ──────────────────────────────────────────────────── */
-    .reveal {
-      opacity: 0;
-      transform: translateY(14px);
-      filter: blur(6px);
-      transition:
-        opacity 0.65s var(--ease-out-expo),
-        transform 0.65s var(--ease-out-expo),
-        filter 0.65s var(--ease-out-expo);
-      will-change: opacity, transform, filter;
-    }
-
-    .reveal.is-visible {
-      opacity: 1;
-      transform: translateY(0);
-      filter: blur(0);
-    }
-
-    .section-divider.reveal {
-      transform: scaleX(0);
-      transform-origin: left;
-      filter: none;
-      opacity: 1;
-      transition: transform 0.65s var(--ease-out-expo);
-      will-change: transform;
-    }
-
-    .section-divider.reveal.is-visible {
-      transform: scaleX(1);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      html {
-        scroll-behavior: auto;
+      .mobile-menu-links {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-6);
       }
 
-      .reveal,
-      .section-divider.reveal {
+      .mobile-nav-btn {
+        font-size: 22.62px;
+        line-height: 160%;
+        font-weight: 500;
+        color: var(--fg);
+        text-decoration: none;
+        background: transparent;
+        border: none;
+        border-radius: 1px;
+        text-align: left;
+        cursor: pointer;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: var(--spacing-2);
+        width: fit-content;
+      }
+
+      .mobile-menu-footer {
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-3);
+        padding-top: var(--spacing-6);
+        border-top: 1px solid var(--border);
+        color: var(--secondary);
+      }
+
+      /* ── 8. Document Header & Editorial Sections ────────────────────────────── */
+      .section-heading {
+        font-size: 31.99px;
+        line-height: 160%;
+        font-weight: 500;
+        margin-bottom: var(--spacing-10);
+      }
+
+      @media (min-width: 48rem) {
+        .section-heading {
+          font-size: 63.96px;
+          margin-bottom: var(--spacing-14);
+        }
+      }
+
+      .about-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        column-gap: var(--spacing-8);
+        row-gap: var(--spacing-8);
+        margin-bottom: var(--spacing-14);
+      }
+
+      @media (min-width: 48rem) {
+        .about-grid {
+          grid-template-columns: repeat(6, 1fr);
+        }
+      }
+
+      @media (min-width: 64rem) {
+        .about-grid {
+          grid-template-columns: repeat(8, 1fr);
+        }
+      }
+
+      .about-lead-col {
+        grid-column: 1 / -1;
+      }
+
+      @media (min-width: 48rem) {
+        .about-lead-col {
+          grid-column: 1 / span 4;
+        }
+      }
+
+      @media (min-width: 64rem) {
+        .about-lead-col {
+          grid-column: 1 / span 5;
+        }
+      }
+
+      .about-lead {
+        font-size: 22.62px;
+        line-height: 160%;
+        font-weight: 500;
+      }
+
+      @media (min-width: 64rem) {
+        .about-lead {
+          font-size: 31.99px;
+        }
+      }
+
+      .about-side-col {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-2);
+        color: var(--secondary);
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (min-width: 48rem) {
+        .about-side-col {
+          grid-column: 5 / span 2;
+        }
+      }
+
+      @media (min-width: 64rem) {
+        .about-side-col {
+          grid-column: 6 / span 3;
+        }
+      }
+
+      /* ── 9. Policy Timeline Rows ────────────────────────────────────────────── */
+      .policy-list {
+        display: flex;
+        flex-direction: column;
+      }
+
+      .policy-row {
+        display: grid;
+        grid-template-columns: 1fr;
+        row-gap: var(--spacing-3);
+        column-gap: var(--spacing-8);
+        padding-block: var(--spacing-8);
+        border-bottom: 1px dashed var(--border);
+        align-items: start;
+      }
+
+      .policy-row:first-child {
+        border-top: 1px dashed var(--border);
+      }
+
+      @media (min-width: 48rem) {
+        .policy-row {
+          grid-template-columns: 1fr 2.5fr 4.5fr;
+        }
+      }
+
+      .policy-num {
+        font-variant-numeric: tabular-nums;
+        color: var(--tertiary);
+      }
+
+      .policy-title {
+        font-size: 22.62px;
+        line-height: 140%;
+        font-weight: 500;
+        color: var(--fg);
+      }
+
+      .policy-body {
+        color: var(--secondary);
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-3);
+      }
+
+      .policy-body strong {
+        color: var(--fg);
+        font-weight: 500;
+      }
+
+      /* ── 10. Footer ─────────────────────────────────────────────────────────── */
+      .site-footer {
+        padding-bottom: var(--spacing-16);
+      }
+
+      .footer-heading {
+        font-size: 31.99px;
+        line-height: 160%;
+        font-weight: 500;
+        margin-bottom: var(--spacing-6);
+      }
+
+      @media (min-width: 48rem) {
+        .footer-heading {
+          font-size: 63.96px;
+        }
+      }
+
+      @media (min-width: 80rem) {
+        .footer-heading {
+          font-size: 90.44px;
+        }
+      }
+
+      .footer-email {
+        font-size: 22.62px;
+        line-height: 160%;
+        margin-bottom: var(--spacing-16);
+      }
+
+      @media (min-width: 48rem) {
+        .footer-email {
+          font-size: 31.99px;
+        }
+      }
+
+      @media (min-width: 80rem) {
+        .footer-email {
+          font-size: 45.23px;
+        }
+      }
+
+      .footer-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        column-gap: var(--spacing-8);
+        row-gap: var(--spacing-10);
+        padding-top: var(--spacing-12);
+        border-top: 1px solid var(--border);
+      }
+
+      @media (min-width: 48rem) {
+        .footer-grid {
+          grid-template-columns: repeat(6, 1fr);
+        }
+      }
+
+      @media (min-width: 64rem) {
+        .footer-grid {
+          grid-template-columns: repeat(8, 1fr);
+        }
+      }
+
+      .footer-col-brand {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-2);
+      }
+
+      @media (min-width: 48rem) {
+        .footer-col-brand {
+          grid-column: span 2;
+        }
+      }
+
+      @media (min-width: 64rem) {
+        .footer-col-brand {
+          grid-column: span 4;
+        }
+      }
+
+      .footer-col-links {
+        grid-column: span 1;
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-3);
+      }
+
+      @media (min-width: 48rem) {
+        .footer-col-links {
+          grid-column: span 2;
+        }
+      }
+
+      .footer-col-label {
+        color: var(--tertiary);
+        margin-bottom: var(--spacing-2);
+      }
+
+      .footer-muted {
+        color: var(--secondary);
+      }
+
+      .footer-bottom {
+        margin-top: var(--spacing-16);
+        padding-top: var(--spacing-8);
+        border-top: 1px dashed var(--border);
+        display: flex;
+        flex-direction: column;
+        gap: var(--spacing-3);
+        color: var(--tertiary);
+      }
+
+      @media (min-width: 48rem) {
+        .footer-bottom {
+          flex-direction: row;
+          justify-content: space-between;
+          align-items: center;
+        }
+      }
+
+      /* ── 11. Scroll Reveal ──────────────────────────────────────────────────── */
+      .reveal {
+        opacity: 0;
+        transform: translateY(14px);
+        filter: blur(6px);
+        transition:
+          opacity 0.65s var(--ease-out-expo),
+          transform 0.65s var(--ease-out-expo),
+          filter 0.65s var(--ease-out-expo);
+        will-change: opacity, transform, filter;
+      }
+
+      .reveal.is-visible {
         opacity: 1;
-        transform: none;
-        filter: none;
-        transition: none;
+        transform: translateY(0);
+        filter: blur(0);
       }
-    }
-  </style>
-</head>
-<body>
 
-  <!-- ── Header ─────────────────────────────────────────────────────────────── -->
-  <header class="site-header">
-    <div class="header-col-brand">
-      <a href="./index.html" class="header-brand">
-        <img src="./play-store-icon.png" alt="SpendSense Pro logo" class="header-brand-icon" />
-        <div class="header-meta">
-          <span>SpendSense Pro</span>
-          <span class="header-meta-sub">Offline-first · Android 10+</span>
-        </div>
-      </a>
-    </div>
+      .section-divider.reveal {
+        transform: scaleX(0);
+        transform-origin: left;
+        filter: none;
+        opacity: 1;
+        transition: transform 0.65s var(--ease-out-expo);
+        will-change: transform;
+      }
 
-    <div class="header-status">
-      <span>Local SQLite ledger</span>
-      <span class="header-meta-sub">Zero data collected</span>
-    </div>
+      .section-divider.reveal.is-visible {
+        transform: scaleX(1);
+      }
 
-    <div class="header-theme-desktop">
-      <button type="button" class="action-btn" data-theme-toggle aria-label="Toggle color theme">
-        <span class="label-dark-mode">Dark mode</span>
-        <span class="label-light-mode">Light mode</span>
-        <span class="link-underline"></span>
-      </button>
-    </div>
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
 
-    <nav class="header-nav-desktop" aria-label="Primary navigation">
-      <a href="./index.html" class="nav-btn">
-        Home
-        <span class="link-underline"></span>
-      </a>
-      <a href="./privacy.html" class="nav-btn">
-        Privacy
-        <span class="link-underline"></span>
-      </a>
-      <a href="https://play.google.com/store/apps/details?id=com.buildsbyaman.spendsense" class="arrow-link" target="_blank" rel="noopener noreferrer">
-        Get The App
-        <svg class="arrow-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-          <path d="M3 13L13 3M13 3H5M13 3V11" stroke-linecap="square" />
-        </svg>
-        <span class="link-underline"></span>
-      </a>
-    </nav>
-
-    <div class="header-mobile-controls">
-      <button type="button" class="action-btn" data-theme-toggle aria-label="Toggle color theme">
-        <span class="label-dark-mode">Dark</span>
-        <span class="label-light-mode">Light</span>
-        <span class="link-underline"></span>
-      </button>
-      <button type="button" class="action-btn" id="mobile-menu-open" aria-expanded="false" aria-controls="mobile-menu-dialog">
-        Menu
-        <span class="link-underline"></span>
-      </button>
-    </div>
-  </header>
-
-  <!-- ── Mobile Menu Overlay ────────────────────────────────────────────────── -->
-  <div class="mobile-menu-dialog" id="mobile-menu-dialog" role="dialog" aria-modal="true" aria-label="Navigation menu" hidden>
-    <div class="mobile-menu-top">
-      <span>SpendSense Pro</span>
-      <button type="button" class="action-btn" id="mobile-menu-close">
-        Close
-        <span class="link-underline"></span>
-      </button>
-    </div>
-
-    <div class="mobile-menu-links">
-      <a href="./index.html" class="mobile-nav-btn">Home</a>
-      <a href="./privacy.html" class="mobile-nav-btn">Privacy Policy</a>
-      <a href="./terms.html" class="mobile-nav-btn">Terms of Service</a>
-      <a href="https://play.google.com/store/apps/details?id=com.buildsbyaman.spendsense" class="mobile-nav-btn" target="_blank" rel="noopener noreferrer">
-        Get The App ↗
-      </a>
-    </div>
-
-    <div class="mobile-menu-footer">
-      <span>Offline-first personal finance for Android 10+</span>
-      <button type="button" class="action-btn" data-theme-toggle>
-        <span class="label-dark-mode">Switch to Dark mode</span>
-        <span class="label-light-mode">Switch to Light mode</span>
-        <span class="link-underline"></span>
-      </button>
-    </div>
-  </div>
-
-  <!-- ── Main Content (No Hero Section) ─────────────────────────────────────── -->
-  <main class="main-stack">
-    <section class="page-section" aria-label="Terms of Service">
-      <div class="section-divider" data-reveal></div>
-      <h1 class="section-heading" data-reveal>Terms of Service</h1>
-
-      <div class="about-grid">
-        <div class="about-lead-col" data-reveal>
-          <p class="about-lead">
-            Plain-language rules for using SpendSense Pro. Use the app for your own finances and keep control of your local data.
-          </p>
-        </div>
-
-        <div class="about-side-col" data-reveal>
-          <span>Legal · Works offline · No account required</span>
-          <span>Last updated: December 2026</span>
-          <span>Effective: December 2026</span>
-        </div>
-      </div>
-
-      <div class="policy-list">
-        <article class="policy-row" data-reveal>
-          <span class="policy-num">01</span>
-          <h2 class="policy-title">Acceptance of these terms</h2>
-          <div class="policy-body">
-            <p>By downloading, installing, or using SpendSense Pro (the "app"), you agree to these Terms of Service. If you don't agree with any part of them, please don't use the app.</p>
-            <p>We develop and maintain SpendSense Pro as <strong>buildsbyaman</strong>. There is no account, no sign-up, and no subscription — so by using the app you accept these terms directly, without any separate registration step.</p>
+        .reveal,
+        .section-divider.reveal {
+          opacity: 1;
+          transform: none;
+          filter: none;
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ── Header ─────────────────────────────────────────────────────────────── -->
+    <header class="site-header">
+      <div class="header-col-brand">
+        <a href="./index.html" class="header-brand">
+          <img
+            src="./brand/spendsense-rupee.svg"
+            alt="SpendSense Pro logo"
+            class="header-brand-icon"
+          />
+          <div class="header-meta">
+            <span>SpendSense Pro</span>
+            <span class="header-meta-sub">Offline-first · Android 10+</span>
           </div>
-        </article>
-
-        <article class="policy-row" data-reveal>
-          <span class="policy-num">02</span>
-          <h2 class="policy-title">The service we provide</h2>
-          <div class="policy-body">
-            <p>SpendSense Pro is a personal finance tracker designed as a single-user, offline-first tool. It lets you record transactions, manage wallets, set budgets, track subscriptions, and view spending analytics — with all data stored locally on your own device.</p>
-            <p>The app works without an online account or cloud service. Subscriptions in the app are planning records; they do not post transactions automatically.</p>
-          </div>
-        </article>
-
-        <article class="policy-row" data-reveal>
-          <span class="policy-num">03</span>
-          <h2 class="policy-title">Eligibility</h2>
-          <div class="policy-body">
-            <p>SpendSense Pro may be used by anyone. Because the app collects no personal data and requires no account, there are no age-based restrictions or verification steps on our side.</p>
-            <p>You are responsible for ensuring the device you use the app on belongs to you or that you're authorised to use it.</p>
-          </div>
-        </article>
-
-        <article class="policy-row" data-reveal>
-          <span class="policy-num">04</span>
-          <h2 class="policy-title">License &amp; permitted use</h2>
-          <div class="policy-body">
-            <p>We grant you a non-exclusive, non-transferable, revocable license to use SpendSense Pro for your <strong>personal, non-commercial</strong> purposes. The app remains our intellectual property.</p>
-            <p>You may not reverse-engineer, decompile, or copy the app, except as permitted by law. You may not resell, redistribute, or offer the app as a service to third parties.</p>
-          </div>
-        </article>
-
-        <article class="policy-row" data-reveal>
-          <span class="policy-num">05</span>
-          <h2 class="policy-title">Your responsibilities</h2>
-          <div class="policy-body">
-            <p>You are responsible for the accuracy of the financial information you enter. SpendSense Pro is a record-keeping and budgeting tool — it does not provide financial, legal, or tax advice.</p>
-            <p>You agree not to use the app in any way that violates applicable laws, interferes with the app's operation, or attempts to access it through unauthorised means.</p>
-          </div>
-        </article>
-
-        <article class="policy-row" data-reveal>
-          <span class="policy-num">06</span>
-          <h2 class="policy-title">Your data &amp; privacy</h2>
-          <div class="policy-body">
-            <p>We do not collect, transmit, or store your financial data on any server. Everything you enter stays in a local database on your device. For full details, see our <a href="./privacy.html" class="inline-link">Privacy Policy</a>.</p>
-          </div>
-        </article>
-
-        <article class="policy-row" data-reveal>
-          <span class="policy-num">07</span>
-          <h2 class="policy-title">Intellectual property</h2>
-          <div class="policy-body">
-            <p>SpendSense Pro, including its code, design, branding, and content, is owned by <strong>buildsbyaman</strong> and protected by applicable copyright and trademark laws. Your financial data belongs to you, and we make no claim to it.</p>
-          </div>
-        </article>
-
-        <article class="policy-row" data-reveal>
-          <span class="policy-num">08</span>
-          <h2 class="policy-title">Disclaimer of warranties</h2>
-          <div class="policy-body">
-            <p>The app is provided <strong>"as is"</strong> and <strong>"as available"</strong>, without warranties of any kind, whether express or implied, including but not limited to implied warranties of merchantability, fitness for a particular purpose, or non-infringement.</p>
-            <p>We do not warrant that the app will be uninterrupted, error-free, or that any data you enter will always be retrievable. A local-only app means your data is only as safe as your device.</p>
-          </div>
-        </article>
-
-        <article class="policy-row" data-reveal>
-          <span class="policy-num">09</span>
-          <h2 class="policy-title">Limitation of liability</h2>
-          <div class="policy-body">
-            <p>To the maximum extent permitted by law, <strong>buildsbyaman</strong> shall not be liable for any indirect, incidental, special, consequential, or punitive damages — including lost profits, lost data, or financial losses arising from your use of the app.</p>
-            <p>You use SpendSense Pro at your own risk. For important financial records, we recommend using the built-in export feature regularly.</p>
-          </div>
-        </article>
-
-        <article class="policy-row" data-reveal>
-          <span class="policy-num">10</span>
-          <h2 class="policy-title">Changes, governing law &amp; contact</h2>
-          <div class="policy-body">
-            <p>We may update these terms from time to time. The latest version will always be posted on this page with a revised "Last updated" date. Continued use of the app after changes constitutes acceptance of the updated terms.</p>
-            <p>These terms are governed by the laws applicable in the developer's jurisdiction. Questions about these terms? Reach out to <strong>buildsbyaman</strong> — you can find contact information in the app store listing or on GitHub.</p>
-          </div>
-        </article>
-      </div>
-    </section>
-  </main>
-
-  <!-- ── Footer ─────────────────────────────────────────────────────────────── -->
-  <footer class="site-footer" id="download">
-    <div class="section-divider" data-reveal></div>
-    <h2 class="footer-heading" data-reveal>Your finances, your rules.</h2>
-
-    <a href="https://play.google.com/store/apps/details?id=com.buildsbyaman.spendsense" class="footer-email" target="_blank" rel="noopener noreferrer" data-reveal>
-      Get SpendSense Pro
-      <svg class="arrow-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-        <path d="M3 13L13 3M13 3H5M13 3V11" stroke-linecap="square" />
-      </svg>
-      <span class="link-underline"></span>
-    </a>
-
-    <div class="footer-grid">
-      <div class="footer-col-brand">
-        <span>SpendSense Pro</span>
-        <span class="footer-muted">Track your money privately with the tools you need and data you control.</span>
-        <span class="footer-muted">Offline-first · No Data Collected · Android 10 and newer</span>
-      </div>
-
-      <div class="footer-col-links">
-        <span class="footer-col-label">Legal</span>
-        <a href="./privacy.html" class="action-link">
-          Privacy Policy
-          <span class="link-underline"></span>
-        </a>
-        <a href="./terms.html" class="action-link">
-          Terms of Service
-          <span class="link-underline"></span>
         </a>
       </div>
 
-      <div class="footer-col-links">
-        <span class="footer-col-label">Download</span>
-        <a href="https://play.google.com/store/apps/details?id=com.buildsbyaman.spendsense" class="arrow-link" target="_blank" rel="noopener noreferrer">
-          Google Play (Android)
-          <svg class="arrow-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+      <div class="header-status">
+        <span>Local SQLite ledger</span>
+        <span class="header-meta-sub">Zero data collected</span>
+      </div>
+
+      <div class="header-theme-desktop">
+        <button
+          type="button"
+          class="action-btn"
+          data-theme-toggle
+          aria-label="Toggle color theme"
+        >
+          <span class="label-dark-mode">Dark mode</span>
+          <span class="label-light-mode">Light mode</span>
+          <span class="link-underline"></span>
+        </button>
+      </div>
+
+      <nav class="header-nav-desktop" aria-label="Primary navigation">
+        <a href="./index.html" class="nav-btn">
+          Home
+          <span class="link-underline"></span>
+        </a>
+        <a href="./privacy.html" class="nav-btn">
+          Privacy
+          <span class="link-underline"></span>
+        </a>
+        <a
+          href="https://play.google.com/store/apps/details?id=com.buildsbyaman.spendsense"
+          class="arrow-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Get The App
+          <svg
+            class="arrow-icon"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            aria-hidden="true"
+          >
             <path d="M3 13L13 3M13 3H5M13 3V11" stroke-linecap="square" />
           </svg>
           <span class="link-underline"></span>
         </a>
+      </nav>
+
+      <div class="header-mobile-controls">
+        <button
+          type="button"
+          class="action-btn"
+          data-theme-toggle
+          aria-label="Toggle color theme"
+        >
+          <span class="label-dark-mode">Dark</span>
+          <span class="label-light-mode">Light</span>
+          <span class="link-underline"></span>
+        </button>
+        <button
+          type="button"
+          class="action-btn"
+          id="mobile-menu-open"
+          aria-expanded="false"
+          aria-controls="mobile-menu-dialog"
+        >
+          Menu
+          <span class="link-underline"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ── Mobile Menu Overlay ────────────────────────────────────────────────── -->
+    <div
+      class="mobile-menu-dialog"
+      id="mobile-menu-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Navigation menu"
+      hidden
+    >
+      <div class="mobile-menu-top">
+        <span>SpendSense Pro</span>
+        <button type="button" class="action-btn" id="mobile-menu-close">
+          Close
+          <span class="link-underline"></span>
+        </button>
+      </div>
+
+      <div class="mobile-menu-links">
+        <a href="./index.html" class="mobile-nav-btn">Home</a>
+        <a href="./privacy.html" class="mobile-nav-btn">Privacy Policy</a>
+        <a href="./terms.html" class="mobile-nav-btn">Terms of Service</a>
+        <a
+          href="https://play.google.com/store/apps/details?id=com.buildsbyaman.spendsense"
+          class="mobile-nav-btn"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Get The App ↗
+        </a>
+      </div>
+
+      <div class="mobile-menu-footer">
+        <span>Offline-first personal finance for Android 10+</span>
+        <button type="button" class="action-btn" data-theme-toggle>
+          <span class="label-dark-mode">Switch to Dark mode</span>
+          <span class="label-light-mode">Switch to Light mode</span>
+          <span class="link-underline"></span>
+        </button>
       </div>
     </div>
 
-    <div class="footer-bottom">
-      <span>© <span id="current-year">2026</span> SpendSense Pro by buildsbyaman. All rights reserved.</span>
-      <span>Made with care. No trackers here either.</span>
-    </div>
-  </footer>
+    <!-- ── Main Content (No Hero Section) ─────────────────────────────────────── -->
+    <main class="main-stack">
+      <section class="page-section" aria-label="Terms of Service">
+        <div class="section-divider" data-reveal></div>
+        <h1 class="section-heading" data-reveal>Terms of Service</h1>
 
-  <!-- ── Scripts: Theme Toggle, Mobile Menu, Reveal Observer ──────────────── -->
-  <script>
-    (function () {
-      var yearEl = document.getElementById('current-year');
-      if (yearEl) {
-        yearEl.textContent = new Date().getFullYear();
-      }
+        <div class="about-grid">
+          <div class="about-lead-col" data-reveal>
+            <p class="about-lead">
+              Plain-language rules for using SpendSense Pro. Use the app for
+              your own finances and keep control of your local data.
+            </p>
+          </div>
 
-      var root = document.documentElement;
-      var themeButtons = document.querySelectorAll('[data-theme-toggle]');
-      themeButtons.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var isDark = root.classList.contains('dark');
-          var next = isDark ? 'light' : 'dark';
-          root.classList.remove('light', 'dark');
-          root.classList.add(next);
-          root.style.colorScheme = next;
-          try {
-            localStorage.setItem('spendsense-theme-v2', next);
-          } catch (e) {}
-        });
-      });
+          <div class="about-side-col" data-reveal>
+            <span>Legal · Works offline · No account required</span>
+            <span>Last updated: December 2026</span>
+            <span>Effective: December 2026</span>
+          </div>
+        </div>
 
-      var dialog = document.getElementById('mobile-menu-dialog');
-      var openBtn = document.getElementById('mobile-menu-open');
-      var closeBtn = document.getElementById('mobile-menu-close');
+        <div class="policy-list">
+          <article class="policy-row" data-reveal>
+            <span class="policy-num">01</span>
+            <h2 class="policy-title">Acceptance of these terms</h2>
+            <div class="policy-body">
+              <p>
+                By downloading, installing, or using SpendSense Pro (the "app"),
+                you agree to these Terms of Service. If you don't agree with any
+                part of them, please don't use the app.
+              </p>
+              <p>
+                We develop and maintain SpendSense Pro as
+                <strong>buildsbyaman</strong>. There is no account, no sign-up,
+                and no subscription — so by using the app you accept these terms
+                directly, without any separate registration step.
+              </p>
+            </div>
+          </article>
 
-      function openMenu() {
-        if (!dialog) return;
-        dialog.removeAttribute('hidden');
-        if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
-        requestAnimationFrame(function () {
-          dialog.classList.add('is-open');
-        });
-      }
+          <article class="policy-row" data-reveal>
+            <span class="policy-num">02</span>
+            <h2 class="policy-title">The service we provide</h2>
+            <div class="policy-body">
+              <p>
+                SpendSense Pro is a personal finance tracker designed as a
+                single-user, offline-first tool. It lets you record
+                transactions, manage wallets, set budgets, track subscriptions,
+                and view spending analytics — with all data stored locally on
+                your own device.
+              </p>
+              <p>
+                The app works without an online account or cloud service.
+                Subscriptions in the app are planning records; they do not post
+                transactions automatically.
+              </p>
+            </div>
+          </article>
 
-      function closeMenu() {
-        if (!dialog) return;
-        dialog.classList.remove('is-open');
-        if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
-        setTimeout(function () {
-          if (!dialog.classList.contains('is-open')) {
-            dialog.setAttribute('hidden', '');
-          }
-        }, 150);
-      }
+          <article class="policy-row" data-reveal>
+            <span class="policy-num">03</span>
+            <h2 class="policy-title">Eligibility</h2>
+            <div class="policy-body">
+              <p>
+                SpendSense Pro may be used by anyone. Because the app collects
+                no personal data and requires no account, there are no age-based
+                restrictions or verification steps on our side.
+              </p>
+              <p>
+                You are responsible for ensuring the device you use the app on
+                belongs to you or that you're authorised to use it.
+              </p>
+            </div>
+          </article>
 
-      if (openBtn) openBtn.addEventListener('click', openMenu);
-      if (closeBtn) closeBtn.addEventListener('click', closeMenu);
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && dialog && !dialog.hasAttribute('hidden')) {
-          closeMenu();
+          <article class="policy-row" data-reveal>
+            <span class="policy-num">04</span>
+            <h2 class="policy-title">License &amp; permitted use</h2>
+            <div class="policy-body">
+              <p>
+                We grant you a non-exclusive, non-transferable, revocable
+                license to use SpendSense Pro for your
+                <strong>personal, non-commercial</strong> purposes. The app
+                remains our intellectual property.
+              </p>
+              <p>
+                You may not reverse-engineer, decompile, or copy the app, except
+                as permitted by law. You may not resell, redistribute, or offer
+                the app as a service to third parties.
+              </p>
+            </div>
+          </article>
+
+          <article class="policy-row" data-reveal>
+            <span class="policy-num">05</span>
+            <h2 class="policy-title">Your responsibilities</h2>
+            <div class="policy-body">
+              <p>
+                You are responsible for the accuracy of the financial
+                information you enter. SpendSense Pro is a record-keeping and
+                budgeting tool — it does not provide financial, legal, or tax
+                advice.
+              </p>
+              <p>
+                You agree not to use the app in any way that violates applicable
+                laws, interferes with the app's operation, or attempts to access
+                it through unauthorised means.
+              </p>
+            </div>
+          </article>
+
+          <article class="policy-row" data-reveal>
+            <span class="policy-num">06</span>
+            <h2 class="policy-title">Your data &amp; privacy</h2>
+            <div class="policy-body">
+              <p>
+                We do not collect, transmit, or store your financial data on any
+                server. Everything you enter stays in a local database on your
+                device. For full details, see our
+                <a href="./privacy.html" class="inline-link">Privacy Policy</a>.
+              </p>
+            </div>
+          </article>
+
+          <article class="policy-row" data-reveal>
+            <span class="policy-num">07</span>
+            <h2 class="policy-title">Intellectual property</h2>
+            <div class="policy-body">
+              <p>
+                SpendSense Pro, including its code, design, branding, and
+                content, is owned by <strong>buildsbyaman</strong> and protected
+                by applicable copyright and trademark laws. Your financial data
+                belongs to you, and we make no claim to it.
+              </p>
+            </div>
+          </article>
+
+          <article class="policy-row" data-reveal>
+            <span class="policy-num">08</span>
+            <h2 class="policy-title">Disclaimer of warranties</h2>
+            <div class="policy-body">
+              <p>
+                The app is provided <strong>"as is"</strong> and
+                <strong>"as available"</strong>, without warranties of any kind,
+                whether express or implied, including but not limited to implied
+                warranties of merchantability, fitness for a particular purpose,
+                or non-infringement.
+              </p>
+              <p>
+                We do not warrant that the app will be uninterrupted,
+                error-free, or that any data you enter will always be
+                retrievable. A local-only app means your data is only as safe as
+                your device.
+              </p>
+            </div>
+          </article>
+
+          <article class="policy-row" data-reveal>
+            <span class="policy-num">09</span>
+            <h2 class="policy-title">Limitation of liability</h2>
+            <div class="policy-body">
+              <p>
+                To the maximum extent permitted by law,
+                <strong>buildsbyaman</strong> shall not be liable for any
+                indirect, incidental, special, consequential, or punitive
+                damages — including lost profits, lost data, or financial losses
+                arising from your use of the app.
+              </p>
+              <p>
+                You use SpendSense Pro at your own risk. For important financial
+                records, we recommend using the built-in export feature
+                regularly.
+              </p>
+            </div>
+          </article>
+
+          <article class="policy-row" data-reveal>
+            <span class="policy-num">10</span>
+            <h2 class="policy-title">Changes, governing law &amp; contact</h2>
+            <div class="policy-body">
+              <p>
+                We may update these terms from time to time. The latest version
+                will always be posted on this page with a revised "Last updated"
+                date. Continued use of the app after changes constitutes
+                acceptance of the updated terms.
+              </p>
+              <p>
+                These terms are governed by the laws applicable in the
+                developer's jurisdiction. Questions about these terms? Reach out
+                to <strong>buildsbyaman</strong> — you can find contact
+                information in the app store listing or on GitHub.
+              </p>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <!-- ── Footer ─────────────────────────────────────────────────────────────── -->
+    <footer class="site-footer" id="download">
+      <div class="section-divider" data-reveal></div>
+      <h2 class="footer-heading" data-reveal>Your finances, your rules.</h2>
+
+      <a
+        href="https://play.google.com/store/apps/details?id=com.buildsbyaman.spendsense"
+        class="footer-email"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-reveal
+      >
+        Get SpendSense Pro
+        <svg
+          class="arrow-icon"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          aria-hidden="true"
+        >
+          <path d="M3 13L13 3M13 3H5M13 3V11" stroke-linecap="square" />
+        </svg>
+        <span class="link-underline"></span>
+      </a>
+
+      <div class="footer-grid">
+        <div class="footer-col-brand">
+          <span>SpendSense Pro</span>
+          <span class="footer-muted"
+            >Track your money privately with the tools you need and data you
+            control.</span
+          >
+          <span class="footer-muted"
+            >Offline-first · No Data Collected · Android 10 and newer</span
+          >
+        </div>
+
+        <div class="footer-col-links">
+          <span class="footer-col-label">Legal</span>
+          <a href="./privacy.html" class="action-link">
+            Privacy Policy
+            <span class="link-underline"></span>
+          </a>
+          <a href="./terms.html" class="action-link">
+            Terms of Service
+            <span class="link-underline"></span>
+          </a>
+        </div>
+
+        <div class="footer-col-links">
+          <span class="footer-col-label">Download</span>
+          <a
+            href="https://play.google.com/store/apps/details?id=com.buildsbyaman.spendsense"
+            class="arrow-link"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Google Play (Android)
+            <svg
+              class="arrow-icon"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              aria-hidden="true"
+            >
+              <path d="M3 13L13 3M13 3H5M13 3V11" stroke-linecap="square" />
+            </svg>
+            <span class="link-underline"></span>
+          </a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span
+          >© <span id="current-year">2026</span> SpendSense Pro by buildsbyaman.
+          All rights reserved.</span
+        >
+        <span>Made with care. No trackers here either.</span>
+      </div>
+    </footer>
+
+    <!-- ── Scripts: Theme Toggle, Mobile Menu, Reveal Observer ──────────────── -->
+    <script>
+      (function () {
+        var yearEl = document.getElementById("current-year");
+        if (yearEl) {
+          yearEl.textContent = new Date().getFullYear();
         }
-      });
 
-      var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var revealTargets = document.querySelectorAll('[data-reveal]');
-
-      if (!reducedMotion && 'IntersectionObserver' in window) {
-        revealTargets.forEach(function (el) {
-          el.classList.add('reveal');
+        var root = document.documentElement;
+        var themeButtons = document.querySelectorAll("[data-theme-toggle]");
+        themeButtons.forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var isDark = root.classList.contains("dark");
+            var next = isDark ? "light" : "dark";
+            root.classList.remove("light", "dark");
+            root.classList.add(next);
+            root.style.colorScheme = next;
+            try {
+              localStorage.setItem("spendsense-theme-v2", next);
+            } catch (e) {}
+          });
         });
 
-        var observer = new IntersectionObserver(
-          function (entries) {
-            entries.forEach(function (entry) {
-              if (entry.isIntersecting) {
-                entry.target.classList.add('is-visible');
-              } else {
-                entry.target.classList.remove('is-visible');
-              }
-            });
-          },
-          {
-            threshold: 0.08,
-            rootMargin: '0px 0px -30px 0px'
+        var dialog = document.getElementById("mobile-menu-dialog");
+        var openBtn = document.getElementById("mobile-menu-open");
+        var closeBtn = document.getElementById("mobile-menu-close");
+
+        function openMenu() {
+          if (!dialog) return;
+          dialog.removeAttribute("hidden");
+          if (openBtn) openBtn.setAttribute("aria-expanded", "true");
+          requestAnimationFrame(function () {
+            dialog.classList.add("is-open");
+          });
+        }
+
+        function closeMenu() {
+          if (!dialog) return;
+          dialog.classList.remove("is-open");
+          if (openBtn) openBtn.setAttribute("aria-expanded", "false");
+          setTimeout(function () {
+            if (!dialog.classList.contains("is-open")) {
+              dialog.setAttribute("hidden", "");
+            }
+          }, 150);
+        }
+
+        if (openBtn) openBtn.addEventListener("click", openMenu);
+        if (closeBtn) closeBtn.addEventListener("click", closeMenu);
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape" && dialog && !dialog.hasAttribute("hidden")) {
+            closeMenu();
           }
-        );
-
-        revealTargets.forEach(function (el) {
-          observer.observe(el);
         });
-      }
-    })();
-  </script>
 
-</body>
+        var reducedMotion =
+          window.matchMedia &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        var revealTargets = document.querySelectorAll("[data-reveal]");
+
+        if (!reducedMotion && "IntersectionObserver" in window) {
+          revealTargets.forEach(function (el) {
+            el.classList.add("reveal");
+          });
+
+          var observer = new IntersectionObserver(
+            function (entries) {
+              entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add("is-visible");
+                } else {
+                  entry.target.classList.remove("is-visible");
+                }
+              });
+            },
+            {
+              threshold: 0.08,
+              rootMargin: "0px 0px -30px 0px",
+            },
+          );
+
+          revealTargets.forEach(function (el) {
+            observer.observe(el);
+          });
+        }
+      })();
+    </script>
+  </body>
 </html>

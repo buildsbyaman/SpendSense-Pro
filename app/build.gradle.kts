@@ -1,3 +1,4 @@
+import java.io.File
 import java.util.Properties
 
 plugins {
@@ -104,4 +105,123 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
+}
+
+abstract class SyncBrandLogoTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val svgFile: RegularFileProperty
+
+    @get:OutputFile
+    abstract val backgroundXml: RegularFileProperty
+
+    @get:OutputFile
+    abstract val foregroundXml: RegularFileProperty
+
+    @get:OutputFile
+    abstract val monochromeXml: RegularFileProperty
+
+    @get:OutputFile
+    abstract val shortcutXml: RegularFileProperty
+
+    @get:OutputFile
+    abstract val notificationXml: RegularFileProperty
+
+    @TaskAction
+    fun sync() {
+        val svg = svgFile.get().asFile.readText()
+        val rectTag = Regex("""<rect\b[^>]*>""").find(svg)?.value
+            ?: error("Missing <rect> in ${svgFile.get().asFile}")
+        val bgColor = Regex("""\bfill="([^"]+)"""").find(rectTag)?.groupValues?.get(1)
+            ?: error("Missing fill on <rect> in ${svgFile.get().asFile}")
+        val pathTag = Regex("""<path\b[^>]*>""").find(svg)?.value
+            ?: error("Missing <path> in ${svgFile.get().asFile}")
+        val fgColor = Regex("""\bfill="([^"]+)"""").find(pathTag)?.groupValues?.get(1)
+            ?: error("Missing fill on <path> in ${svgFile.get().asFile}")
+        val pathData = Regex("""\bd="([^"]+)"""").find(pathTag)?.groupValues?.get(1)
+            ?: error("Missing d on <path> in ${svgFile.get().asFile}")
+
+        fun writeIfChanged(file: File, content: String) {
+            file.parentFile?.mkdirs()
+            if (!file.isFile || file.readText() != content) {
+                file.writeText(content)
+            }
+        }
+
+        writeIfChanged(
+            backgroundXml.get().asFile,
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <shape xmlns:android="http://schemas.android.com/apk/res/android"
+                android:shape="rectangle">
+                <solid android:color="$bgColor" />
+            </shape>
+            """.trimIndent() + "\n",
+        )
+
+        fun scaledForegroundVector(widthDp: Int, scale: String): String =
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <vector xmlns:android="http://schemas.android.com/apk/res/android"
+                android:width="${widthDp}dp"
+                android:height="${widthDp}dp"
+                android:viewportWidth="512"
+                android:viewportHeight="512">
+                <group
+                    android:pivotX="256"
+                    android:pivotY="256"
+                    android:scaleX="$scale"
+                    android:scaleY="$scale">
+                    <path
+                        android:fillColor="$fgColor"
+                        android:pathData="$pathData" />
+                </group>
+            </vector>
+            """.trimIndent() + "\n"
+
+        val launcherVector = scaledForegroundVector(widthDp = 108, scale = "0.78")
+        writeIfChanged(foregroundXml.get().asFile, launcherVector)
+        writeIfChanged(monochromeXml.get().asFile, launcherVector)
+        writeIfChanged(notificationXml.get().asFile, scaledForegroundVector(widthDp = 24, scale = "1.25"))
+        writeIfChanged(
+            shortcutXml.get().asFile,
+            """
+            <?xml version="1.0" encoding="utf-8"?>
+            <vector xmlns:android="http://schemas.android.com/apk/res/android"
+                android:width="48dp"
+                android:height="48dp"
+                android:viewportWidth="512"
+                android:viewportHeight="512">
+                <path
+                    android:fillColor="$bgColor"
+                    android:pathData="M256,16 A240,240 0 1,0 256,496 A240,240 0 1,0 256,16 Z" />
+                <group
+                    android:pivotX="256"
+                    android:pivotY="256"
+                    android:scaleX="0.82"
+                    android:scaleY="0.82">
+                    <path
+                        android:fillColor="$fgColor"
+                        android:pathData="$pathData" />
+                </group>
+            </vector>
+            """.trimIndent() + "\n",
+        )
+    }
+}
+
+val syncBrandLogo = tasks.register<SyncBrandLogoTask>("syncBrandLogo") {
+    group = "build"
+    description = "Generates Android vector logo drawables from brand/spendsense-rupee.svg"
+    svgFile.set(rootProject.layout.projectDirectory.file("brand/spendsense-rupee.svg"))
+    val resDrawable = layout.projectDirectory.dir("src/main/res/drawable")
+    backgroundXml.set(resDrawable.file("ic_launcher_background.xml"))
+    foregroundXml.set(resDrawable.file("ic_launcher_foreground.xml"))
+    monochromeXml.set(resDrawable.file("ic_launcher_monochrome.xml"))
+    shortcutXml.set(resDrawable.file("ic_shortcut_logo.xml"))
+    notificationXml.set(resDrawable.file("ic_notification.xml"))
+}
+
+tasks.matching { it.name == "preBuild" }.configureEach {
+    dependsOn(syncBrandLogo)
 }
