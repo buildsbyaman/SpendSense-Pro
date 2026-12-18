@@ -7,12 +7,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -56,7 +58,7 @@ fun OnboardingScreen(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
+                .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
         ) {
             val viewport = maxHeight
             val isCompactWidth = maxWidth < 380.dp
@@ -89,7 +91,7 @@ fun OnboardingScreen(
                         style = TextStyle(
                             color = OnboardingHeadlineInk,
                             fontFamily = OnboardingFont,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             fontSynthesis = FontSynthesis.None,
                             fontSize = if (isCompactWidth) 42.sp else 46.sp,
                             lineHeight = if (isCompactWidth) 49.sp else 53.sp,
@@ -142,7 +144,7 @@ fun OnboardingScreen(
     }
 }
 
-@Preview(name = "Onboarding standard", widthDp = 393, heightDp = 852, showBackground = true, backgroundColor = 0xFF070A13)
+@Preview(name = "Onboarding standard", widthDp = 393, heightDp = 852, showBackground = true, backgroundColor = 0xFFF7F9FD)
 @Composable
 private fun OnboardingScreenPreview() {
     SpendsenseTheme(darkTheme = false, dynamicColor = false) {
@@ -154,7 +156,7 @@ private fun OnboardingScreenPreview() {
     }
 }
 
-@Preview(name = "Onboarding compact", widthDp = 360, heightDp = 640, showBackground = true, backgroundColor = 0xFF070A13)
+@Preview(name = "Onboarding compact", widthDp = 360, heightDp = 640, showBackground = true, backgroundColor = 0xFFF7F9FD)
 @Composable
 private fun OnboardingScreenCompactPreview() {
     SpendsenseTheme(darkTheme = false, dynamicColor = false) {

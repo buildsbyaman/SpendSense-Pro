@@ -54,19 +54,19 @@ private val AvatarCircleFill = OnboardingAvatarFill
 private val AvatarCircleBorder = OnboardingAvatarBorder
 private val AvatarIconTint = OnboardingAvatarIconTint
 
-private val BadgeLightTop = Color(0xFFEDF3FF)
-private val BadgeLightBottom = Color(0xFFD0DDFB)
-private val BadgeBorder = Color.White.copy(alpha = 0.45f)
+private val BadgeLightTop = Color(0xFFFFFFFF)
+private val BadgeLightBottom = Color(0xFFEEF3FC)
+private val BadgeBorder = Color(0xFFCAD6EE)
 
-private val MusicBadgeGreen = Color(0xFF6AB82D)
-private val BagBadgeCoral = Color(0xFFD96B62)
-private val DollarBadgeBlue = Color(0xFF1664FF)
+private val MusicBadgeGreen = Color(0xFF2E9E44)
+private val BagBadgeCoral = Color(0xFFD9564C)
+private val DollarBadgeBlue = Color(0xFF075BFF)
 
-private val CoralDotColor = OnboardingValidationInk
-private val LimeDotColor = Color(0xFFB4F227)
-private val ElectricBlueDotColor = Color(0xFF0A5EFF)
-private val SubduedBlueDotUpper = Color(0xFF2B457A)
-private val SubduedBlueDotLower = Color(0xFF1F335E)
+private val CoralDotColor = Color(0xFFF26A5E)
+private val LimeDotColor = Color(0xFF8BD81B)
+private val ElectricBlueDotColor = Color(0xFF075BFF)
+private val SubduedBlueDotUpper = Color(0xFF9FB4DF)
+private val SubduedBlueDotLower = Color(0xFFB8C8E8)
 
 @Composable
 internal fun OnboardingOrbitalIllustration(
@@ -152,13 +152,13 @@ internal fun OnboardingOrbitalIllustration(
 
             // Two subtle halos immediately around the center avatar.
             drawCircle(
-                color = HaloStrokeColor.copy(alpha = 0.16f),
+                color = HaloStrokeColor.copy(alpha = 0.22f),
                 radius = avatarRadiusPx + 6.dp.toPx(),
                 center = center,
                 style = Stroke(width = haloStroke),
             )
             drawCircle(
-                color = HaloStrokeColor.copy(alpha = 0.08f),
+                color = HaloStrokeColor.copy(alpha = 0.12f),
                 radius = avatarRadiusPx + 13.dp.toPx(),
                 center = center,
                 style = Stroke(width = haloStroke),
@@ -166,25 +166,25 @@ internal fun OnboardingOrbitalIllustration(
 
             // Four large concentric orbital rings, outer rings extending past screen edges.
             drawCircle(
-                color = RingStrokeColor.copy(alpha = 0.17f),
+                color = RingStrokeColor.copy(alpha = 0.22f),
                 radius = ring1Radius,
                 center = center,
                 style = Stroke(width = ringStroke),
             )
             drawCircle(
-                color = RingStrokeColor.copy(alpha = 0.14f),
+                color = RingStrokeColor.copy(alpha = 0.17f),
                 radius = ring2Radius,
                 center = center,
                 style = Stroke(width = ringStroke),
             )
             drawCircle(
-                color = RingStrokeColor.copy(alpha = 0.11f),
+                color = RingStrokeColor.copy(alpha = 0.13f),
                 radius = ring3Radius,
                 center = center,
                 style = Stroke(width = ringStroke),
             )
             drawCircle(
-                color = RingStrokeColor.copy(alpha = 0.075f),
+                color = RingStrokeColor.copy(alpha = 0.09f),
                 radius = ring4Radius,
                 center = center,
                 style = Stroke(width = ringStroke),
@@ -307,7 +307,7 @@ private fun OrbitalIconBadge(
                 brush = Brush.verticalGradient(listOf(BadgeLightTop, BadgeLightBottom)),
                 shape = CircleShape,
             )
-            .border(0.75.dp, BadgeBorder, CircleShape),
+            .border(1.dp, BadgeBorder, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         content()
@@ -393,13 +393,13 @@ private fun DrawScope.drawDollarGlyph(color: Color) {
     drawPath(curve, color = color, style = stroke)
 }
 
-@Preview(name = "Orbital illustration", showBackground = true, backgroundColor = 0xFF070A13)
+@Preview(name = "Orbital illustration", showBackground = true, backgroundColor = 0xFFF7F9FD)
 @Composable
 private fun OnboardingOrbitalIllustrationPreview() {
     Box(
         Modifier
             .size(width = 393.dp, height = 470.dp)
-            .background(Color(0xFF070A13)),
+            .background(Color(0xFFF7F9FD)),
     ) {
         OnboardingOrbitalIllustration(Modifier.fillMaxSize())
     }

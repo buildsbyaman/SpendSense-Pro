@@ -1261,6 +1261,73 @@ class HomeDashboardTest {
         }
     }
 
+    @Test
+    fun systemBackFromThemeColorsReturnsToProfileAndThenHome() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val databaseName = "theme-colors-back-test-${UUID.randomUUID()}.db"
+        val store = LedgerStore(context, databaseName)
+
+        try {
+            compose.setContent {
+                var settings by remember { mutableStateOf(ProfileSettings()) }
+                AppPredictiveBackHost {
+                    SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                        CompositionLocalProvider(
+                            LocalDashboardDark provides false,
+                            LocalDisplayRefreshRateMode provides settings.refreshRate,
+                        ) {
+                            SpendSenseHome(
+                                store = store,
+                                profileName = "Aman",
+                                profileSettings = settings,
+                                onRename = {},
+                                onProfileSettingsChange = {
+                                    settings = it
+                                    true
+                                },
+                                onRestoredProfileSettingsChange = { settings = it },
+                                showNewUserGuide = false,
+                            )
+                        }
+                    }
+                }
+            }
+
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Hello, Aman").fetchSemanticsNodes().isNotEmpty()
+            }
+
+            compose.onNodeWithContentDescription("Open profile").performClick()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Profile.").fetchSemanticsNodes().isNotEmpty()
+            }
+
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText("Theme colors"))
+            compose.onNodeWithText("Theme colors").performClick()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Apply colors").fetchSemanticsNodes().isNotEmpty()
+            }
+
+            androidx.test.espresso.Espresso.pressBack()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Profile.").fetchSemanticsNodes().isNotEmpty() &&
+                    compose.onAllNodesWithText("Apply colors").fetchSemanticsNodes().isEmpty()
+            }
+            compose.onNodeWithText("Profile.").assertIsDisplayed()
+
+            androidx.test.espresso.Espresso.pressBack()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("Hello, Aman").fetchSemanticsNodes().isNotEmpty() &&
+                    compose.onAllNodesWithText("Profile.").fetchSemanticsNodes().isEmpty()
+            }
+            compose.onNodeWithText("Hello, Aman").assertIsDisplayed()
+        } finally {
+            compose.waitForIdle()
+            store.close()
+            context.deleteDatabase(databaseName)
+        }
+    }
+
     private fun tab(label: String) = compose.onNode(hasText(label) and hasClickAction())
 
     private fun swipeSection(toNextTab: Boolean) {

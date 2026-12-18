@@ -31,31 +31,31 @@ import com.buildsbyaman.spendsense.ui.components.rememberPressScale
 import com.buildsbyaman.spendsense.ui.components.rememberReducedMotion
 import com.buildsbyaman.spendsense.ui.theme.OnboardingFont
 
-internal val OnboardingNavyBase = Color(0xFF070A13)
-internal val OnboardingUpperGlowCore = Color(0xFF102252)
-internal val OnboardingUpperGlowMid = Color(0xFF0B1739)
-internal val OnboardingUpperGlowEdge = Color(0xFF080E22)
-internal val OnboardingBottomGlowCore = Color(0xFF0E2461)
-internal val OnboardingBottomGlowEdge = Color(0xFF0A163A)
+internal val OnboardingNavyBase = Color(0xFFF7F9FD)
+internal val OnboardingUpperGlowCore = Color(0xFFD8E5FF)
+internal val OnboardingUpperGlowMid = Color(0xFFE8F0FF)
+internal val OnboardingUpperGlowEdge = Color(0xFFF2F6FF)
+internal val OnboardingBottomGlowCore = Color(0xFFDCE7FF)
+internal val OnboardingBottomGlowEdge = Color(0xFFEDF2FF)
 
-internal val OnboardingHeadlineInk = Color(0xFFF6F8FC)
-internal val OnboardingCopyInk = Color(0xFF969DAF)
+internal val OnboardingHeadlineInk = Color(0xFF0E1322)
+internal val OnboardingCopyInk = Color(0xFF5D667B)
 internal val OnboardingPrimaryBlue = Color(0xFF075BFF)
-internal val OnboardingRestoreMuted = Color(0xFF8C94A8)
-internal val OnboardingRestoreBright = Color(0xFFE4EAFA)
+internal val OnboardingRestoreMuted = Color(0xFF646E84)
+internal val OnboardingRestoreBright = Color(0xFF0E1322)
 
-internal val OnboardingOrbitalRingColor = Color(0xFF7E97CF)
-internal val OnboardingOrbitalHaloColor = Color(0xFF8AA4DE)
-internal val OnboardingAvatarFill = Color(0xFF162344)
-internal val OnboardingAvatarBorder = Color(0xFF7B95D1).copy(alpha = 0.28f)
-internal val OnboardingAvatarIconTint = Color(0xFFDCE6FF)
+internal val OnboardingOrbitalRingColor = Color(0xFF4B68A8)
+internal val OnboardingOrbitalHaloColor = Color(0xFF3E5DA1)
+internal val OnboardingAvatarFill = Color(0xFFE7EEFF)
+internal val OnboardingAvatarBorder = Color(0xFF3B66D6).copy(alpha = 0.24f)
+internal val OnboardingAvatarIconTint = Color(0xFF075BFF)
 
-internal val OnboardingFieldContainer = Color(0xFF0D1324)
-internal val OnboardingFieldContainerFocused = Color(0xFF10182E)
-internal val OnboardingFieldBorder = OnboardingOrbitalRingColor.copy(alpha = 0.24f)
-internal val OnboardingDisabledButtonContainer = Color(0xFF141C32)
-internal val OnboardingDisabledButtonContent = Color(0xFF7D87A3)
-internal val OnboardingValidationInk = Color(0xFFE7958A)
+internal val OnboardingFieldContainer = Color(0xFFFFFFFF)
+internal val OnboardingFieldContainerFocused = Color(0xFFFFFFFF)
+internal val OnboardingFieldBorder = Color(0xFFCFD8EA)
+internal val OnboardingDisabledButtonContainer = Color(0xFFE6EBF5)
+internal val OnboardingDisabledButtonContent = Color(0xFF7D869C)
+internal val OnboardingValidationInk = Color(0xFFC93B32)
 
 internal val OnboardingHorizontalPadding = 22.dp
 internal val OnboardingMaxContentWidth = 460.dp
@@ -70,23 +70,23 @@ internal fun Modifier.onboardingDarkBackground(
     if (w <= 0f || h <= 0f) return@drawBehind
     val maxDim = maxOf(w, h)
 
-    // Restrained deep-blue radial glow behind the orbital focal area.
+    // Soft sky-blue radial bloom behind the orbital focal area.
     drawRect(
         brush = Brush.radialGradient(
-            0.00f to OnboardingUpperGlowCore.copy(alpha = 0.62f),
-            0.42f to OnboardingUpperGlowMid.copy(alpha = 0.34f),
-            0.78f to OnboardingUpperGlowEdge.copy(alpha = 0.12f),
+            0.00f to OnboardingUpperGlowCore.copy(alpha = 0.72f),
+            0.42f to OnboardingUpperGlowMid.copy(alpha = 0.46f),
+            0.78f to OnboardingUpperGlowEdge.copy(alpha = 0.18f),
             1.00f to Color.Transparent,
             center = Offset(x = w * 0.50f, y = h * upperGlowCenterYFraction),
             radius = maxDim * upperGlowRadiusFraction,
         ),
     )
 
-    // Subtle deep-blue glow near the bottom action area.
+    // Gentle cool-blue glow near the bottom action area.
     drawRect(
         brush = Brush.radialGradient(
-            0.00f to OnboardingBottomGlowCore.copy(alpha = 0.42f),
-            0.55f to OnboardingBottomGlowEdge.copy(alpha = 0.18f),
+            0.00f to OnboardingBottomGlowCore.copy(alpha = 0.48f),
+            0.55f to OnboardingBottomGlowEdge.copy(alpha = 0.22f),
             1.00f to Color.Transparent,
             center = Offset(x = w * 0.50f, y = h * 0.96f),
             radius = maxDim * 0.44f,

@@ -421,6 +421,9 @@ internal fun SpendSenseHome(
             dataSource?.copy(monthStartDay = profileSettings.monthStartDay)
         }
         if (data == null) {
+            if (onCancelWelcomeRestore != null) {
+                BackHandler(onBack = onCancelWelcomeRestore)
+            }
             HomeLedgerLoading(content.padding(bottom = navBarBottomInset), loadError) { reload++ }
             return@Scaffold
         }
@@ -548,6 +551,15 @@ internal fun SpendSenseHome(
                         else -> false
                     }
                     if (needsFullLedger && ledger == null) {
+                        if (stage !is HomeRootStage.Destination) {
+                            BackHandler {
+                                if (stage == HomeRootStage.Restore && onCancelWelcomeRestore != null) {
+                                    onCancelWelcomeRestore()
+                                } else {
+                                    profileRoute = null
+                                }
+                            }
+                        }
                         HomeLedgerLoading(
                             modifier = Modifier.fillMaxSize().background(DashboardCanvas)
                                 .padding(insets).consumeWindowInsets(insets),

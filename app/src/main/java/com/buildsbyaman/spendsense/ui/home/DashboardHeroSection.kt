@@ -67,6 +67,7 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardHeroSoftTint
 import com.buildsbyaman.spendsense.ui.theme.DashboardHeroUpperBloom
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardLavender
+import com.buildsbyaman.spendsense.ui.theme.LocalDashboardDark
 import com.buildsbyaman.spendsense.ui.theme.dashboardType
 import com.buildsbyaman.spendsense.ui.theme.dashboardTypeStyle
 import kotlin.math.roundToInt
@@ -119,7 +120,8 @@ internal fun DashboardHeroSection(
         label = "heroPointerLightStrength",
     )
 
-    val heroTopColor = DashboardCanvas
+    val isDark = LocalDashboardDark.current
+    val heroTopColor = if (isDark) DashboardCanvas else Color.White
     val softLavender = DashboardHeroSoftTint
     val midTint = DashboardLavender
     val bottomTint = DashboardHeroBottomTint
@@ -163,18 +165,33 @@ internal fun DashboardHeroSection(
                 val maxDim = maxOf(w, h)
 
                 drawRect(
-                    brush = Brush.verticalGradient(
-                        0.00f to heroTopColor,
-                        0.08f to lerp(heroTopColor, softLavender, 0.06f),
-                        0.18f to lerp(heroTopColor, softLavender, 0.22f),
-                        0.30f to lerp(heroTopColor, softLavender, 0.50f),
-                        0.44f to lerp(heroTopColor, softLavender, 0.80f),
-                        0.58f to softLavender,
-                        0.78f to midTint,
-                        1.00f to bottomTint,
-                        startY = 0f,
-                        endY = h,
-                    ),
+                    brush = if (isDark) {
+                        Brush.verticalGradient(
+                            0.00f to heroTopColor,
+                            0.08f to lerp(heroTopColor, softLavender, 0.06f),
+                            0.18f to lerp(heroTopColor, softLavender, 0.22f),
+                            0.30f to lerp(heroTopColor, softLavender, 0.50f),
+                            0.44f to lerp(heroTopColor, softLavender, 0.80f),
+                            0.58f to softLavender,
+                            0.78f to midTint,
+                            1.00f to bottomTint,
+                            startY = 0f,
+                            endY = h,
+                        )
+                    } else {
+                        Brush.verticalGradient(
+                            0.00f to heroTopColor,
+                            0.10f to lerp(heroTopColor, softLavender, 0.06f),
+                            0.20f to lerp(heroTopColor, softLavender, 0.22f),
+                            0.32f to lerp(heroTopColor, softLavender, 0.50f),
+                            0.46f to lerp(heroTopColor, softLavender, 0.80f),
+                            0.60f to softLavender,
+                            0.80f to midTint,
+                            1.00f to bottomTint,
+                            startY = 0f,
+                            endY = h,
+                        )
+                    },
                 )
 
                 drawRect(
@@ -219,18 +236,33 @@ internal fun DashboardHeroSection(
 
                 // Feather top edge smoothly into heroTopColor with an ease-in-out falloff so there is no crease near the top menu.
                 drawRect(
-                    brush = Brush.verticalGradient(
-                        0.00f to heroTopColor,
-                        0.06f to heroTopColor.copy(alpha = 0.96f),
-                        0.14f to heroTopColor.copy(alpha = 0.85f),
-                        0.24f to heroTopColor.copy(alpha = 0.65f),
-                        0.36f to heroTopColor.copy(alpha = 0.40f),
-                        0.48f to heroTopColor.copy(alpha = 0.18f),
-                        0.58f to heroTopColor.copy(alpha = 0.05f),
-                        0.66f to heroTopColor.copy(alpha = 0f),
-                        startY = 0f,
-                        endY = h,
-                    ),
+                    brush = if (isDark) {
+                        Brush.verticalGradient(
+                            0.00f to heroTopColor,
+                            0.06f to heroTopColor.copy(alpha = 0.96f),
+                            0.14f to heroTopColor.copy(alpha = 0.85f),
+                            0.24f to heroTopColor.copy(alpha = 0.65f),
+                            0.36f to heroTopColor.copy(alpha = 0.40f),
+                            0.48f to heroTopColor.copy(alpha = 0.18f),
+                            0.58f to heroTopColor.copy(alpha = 0.05f),
+                            0.66f to heroTopColor.copy(alpha = 0f),
+                            startY = 0f,
+                            endY = h,
+                        )
+                    } else {
+                        Brush.verticalGradient(
+                            0.00f to heroTopColor,
+                            0.08f to heroTopColor,
+                            0.16f to heroTopColor.copy(alpha = 0.94f),
+                            0.26f to heroTopColor.copy(alpha = 0.76f),
+                            0.38f to heroTopColor.copy(alpha = 0.50f),
+                            0.50f to heroTopColor.copy(alpha = 0.24f),
+                            0.60f to heroTopColor.copy(alpha = 0.07f),
+                            0.70f to heroTopColor.copy(alpha = 0f),
+                            startY = 0f,
+                            endY = h,
+                        )
+                    },
                 )
             },
     ) {

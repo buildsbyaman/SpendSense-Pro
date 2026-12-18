@@ -78,7 +78,7 @@ class ThemeColorsTest {
     }
 
     @Test
-    fun defaultProfileAppearanceIsDark() {
-        assertEquals(ProfileAppearance.Dark, ProfileSettings().appearance)
+    fun defaultProfileAppearanceIsLight() {
+        assertEquals(ProfileAppearance.Light, ProfileSettings().appearance)
     }
 }

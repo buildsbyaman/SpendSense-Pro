@@ -336,15 +336,18 @@ internal fun AppGuideOverlay(
         val safeBottomPx = viewportHeightPx - with(density) { safeInsets.calculateBottomPadding().toPx() }
         val cardGapPx = with(density) { 16.dp.toPx() }
         val edgePadPx = with(density) { 12.dp.toPx() }
+        val ringEdgeInsetPx = with(density) { 4.dp.toPx() }
 
         fun resolveTargetRect(anchorBounds: GuideAnchorBounds?): Rect? =
             anchorBounds?.rectInRoot?.let { rect ->
                 val shifted = rect.translate(-overlayOrigin)
+                val maxRight = (viewportWidthPx - ringEdgeInsetPx).coerceAtLeast(ringEdgeInsetPx)
+                val maxBottom = (viewportHeightPx - ringEdgeInsetPx).coerceAtLeast(ringEdgeInsetPx)
                 Rect(
-                    left = shifted.left.coerceIn(0f, viewportWidthPx),
-                    top = shifted.top.coerceIn(0f, viewportHeightPx),
-                    right = shifted.right.coerceIn(0f, viewportWidthPx),
-                    bottom = shifted.bottom.coerceIn(0f, viewportHeightPx),
+                    left = shifted.left.coerceIn(ringEdgeInsetPx, maxRight),
+                    top = shifted.top.coerceIn(ringEdgeInsetPx, maxBottom),
+                    right = shifted.right.coerceIn(ringEdgeInsetPx, maxRight),
+                    bottom = shifted.bottom.coerceIn(ringEdgeInsetPx, maxBottom),
                 ).takeIf { it.width > 4f && it.height > 4f }
             }
 

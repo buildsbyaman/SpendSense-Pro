@@ -10,12 +10,15 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -53,7 +56,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -90,6 +93,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -101,9 +106,10 @@ import com.buildsbyaman.spendsense.ui.components.AppBackHandler as BackHandler
 import com.buildsbyaman.spendsense.ui.components.CropImageDialog
 import com.buildsbyaman.spendsense.ui.components.HomeGlyph
 import com.buildsbyaman.spendsense.ui.components.HomeIcon
+import com.buildsbyaman.spendsense.ui.components.NavTransitionSpringDamping
+import com.buildsbyaman.spendsense.ui.components.NavTransitionSpringStiffness
 import com.buildsbyaman.spendsense.ui.components.TopSuccessToastHost
 import com.buildsbyaman.spendsense.ui.components.TopToastMessage
-import com.buildsbyaman.spendsense.ui.components.applePushContentTransform
 import com.buildsbyaman.spendsense.ui.components.rememberPressScale
 import com.buildsbyaman.spendsense.ui.components.rememberProfileAvatar
 import com.buildsbyaman.spendsense.ui.components.rememberReducedMotion
@@ -116,11 +122,12 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 private val EntranceEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 private const val MaxProfileNameLength = 80
 
-private val OnboardingDarkColorScheme = darkColorScheme(
+private val OnboardingLightColorScheme = lightColorScheme(
     primary = OnboardingPrimaryBlue,
     onPrimary = Color.White,
     background = OnboardingNavyBase,
@@ -176,7 +183,7 @@ internal fun OnboardingFlow(
     }
 
     MaterialTheme(
-        colorScheme = OnboardingDarkColorScheme,
+        colorScheme = OnboardingLightColorScheme,
         typography = Typography,
     ) {
         Box(modifier.fillMaxSize().background(OnboardingNavyBase)) {
@@ -219,14 +226,36 @@ internal fun OnboardingFlow(
                 targetState = showPersonalization,
                 modifier = Modifier.fillMaxSize().matchAppRefreshRate(),
                 transitionSpec = {
-                    applePushContentTransform(
-                        isPush = targetState,
-                        layoutDirection = layoutDirection,
-                        reducedMotion = reducedMotion,
-                        incomingRatio = if (targetState) 0.30f else 0.14f,
-                        outgoingRatio = if (targetState) 0.14f else 0.30f,
-                        clip = true,
-                    )
+                    if (reducedMotion) {
+                        (EnterTransition.None togetherWith ExitTransition.None)
+                            .using(SizeTransform(clip = true))
+                    } else {
+                        val slideSpec = spring<IntOffset>(
+                            dampingRatio = NavTransitionSpringDamping,
+                            stiffness = NavTransitionSpringStiffness,
+                            visibilityThreshold = IntOffset.VisibilityThreshold,
+                        )
+                        val isPush = targetState
+                        val layoutSign = if (layoutDirection == LayoutDirection.Rtl) -1 else 1
+                        val dirSign = (if (isPush) 1 else -1) * layoutSign
+                        val enter = if (isPush) {
+                            slideInHorizontally(slideSpec) { fullWidth -> dirSign * fullWidth }
+                        } else {
+                            slideInHorizontally(slideSpec) { fullWidth ->
+                                (dirSign * fullWidth * 0.24f).roundToInt()
+                            }
+                        }
+                        val exit = if (isPush) {
+                            slideOutHorizontally(slideSpec) { fullWidth ->
+                                (-dirSign * fullWidth * 0.24f).roundToInt()
+                            }
+                        } else {
+                            slideOutHorizontally(slideSpec) { fullWidth -> -dirSign * fullWidth }
+                        }
+                        (enter togetherWith exit).apply {
+                            targetContentZIndex = if (isPush) 1f else 0f
+                        }.using(SizeTransform(clip = true))
+                    }
                 },
                 label = "OnboardingStepTransition",
             ) { onPersonalization ->
@@ -315,7 +344,7 @@ internal fun PersonalizationScreen(
     BackHandler(onBack = handleBack)
 
     MaterialTheme(
-        colorScheme = OnboardingDarkColorScheme,
+        colorScheme = OnboardingLightColorScheme,
         typography = Typography,
     ) {
         Box(
@@ -917,7 +946,7 @@ private fun PersonalizationEntrance(
     }
 }
 
-@Preview(name = "Personalization empty", widthDp = 393, heightDp = 852, showBackground = true, backgroundColor = 0xFF070A13)
+@Preview(name = "Personalization empty", widthDp = 393, heightDp = 852, showBackground = true, backgroundColor = 0xFFF7F9FD)
 @Composable
 private fun PersonalizationEmptyPreview() {
     SpendsenseTheme(darkTheme = false, dynamicColor = false) {
@@ -929,7 +958,7 @@ private fun PersonalizationEmptyPreview() {
     }
 }
 
-@Preview(name = "Personalization filled", widthDp = 393, heightDp = 852, showBackground = true, backgroundColor = 0xFF070A13)
+@Preview(name = "Personalization filled", widthDp = 393, heightDp = 852, showBackground = true, backgroundColor = 0xFFF7F9FD)
 @Composable
 private fun PersonalizationFilledPreview() {
     SpendsenseTheme(darkTheme = false, dynamicColor = false) {
@@ -942,7 +971,7 @@ private fun PersonalizationFilledPreview() {
     }
 }
 
-@Preview(name = "Personalization compact", widthDp = 360, heightDp = 640, showBackground = true, backgroundColor = 0xFF070A13)
+@Preview(name = "Personalization compact", widthDp = 360, heightDp = 640, showBackground = true, backgroundColor = 0xFFF7F9FD)
 @Composable
 private fun PersonalizationCompactPreview() {
     SpendsenseTheme(darkTheme = false, dynamicColor = false) {
@@ -954,7 +983,7 @@ private fun PersonalizationCompactPreview() {
     }
 }
 
-@Preview(name = "Personalization large font", widthDp = 393, heightDp = 852, fontScale = 1.3f, showBackground = true, backgroundColor = 0xFF070A13)
+@Preview(name = "Personalization large font", widthDp = 393, heightDp = 852, fontScale = 1.3f, showBackground = true, backgroundColor = 0xFFF7F9FD)
 @Composable
 private fun PersonalizationLargeFontPreview() {
     SpendsenseTheme(darkTheme = false, dynamicColor = false) {

@@ -107,8 +107,18 @@ internal fun PreviewingBackHandler(preview: BackPreview?, enabled: Boolean, onBa
             }
         },
         onBackCompleted = {
-            rollback[0]?.cancel()
-            preview?.reset(token)
+            if (motionReduced || preview?.owner != token || preview.progress <= 0f) {
+                rollback[0]?.cancel()
+                preview?.reset(token)
+            } else {
+                rollback[0]?.cancel()
+                rollback[0] = scope.launch {
+                    animate(preview.progress, 0f, animationSpec = tween(150)) { value, _ ->
+                        if (preview.owner == token) preview.progress = value
+                    }
+                    preview.reset(token)
+                }
+            }
             onBack()
         },
     )

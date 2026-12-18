@@ -1,5 +1,6 @@
 package com.buildsbyaman.spendsense.ui.profile
 
+import com.buildsbyaman.spendsense.ui.components.AppBackHandler as BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -272,12 +273,18 @@ internal fun ThemeColorsScreen(
         effectivePrimaryArgb != null ||
         effectiveSecondaryArgb != null
     val invalidHex = hexInput.length < 6 || parseColorHex6OrNull(hexInput) == null
+    val handleBack = {
+        focusManager.clearFocus()
+        onBack()
+    }
+
+    BackHandler(onBack = handleBack)
 
     Box(modifier.fillMaxSize().background(DashboardCanvas), contentAlignment = Alignment.TopCenter) {
         Column(modifier = Modifier.widthIn(max = 560.dp).fillMaxSize()) {
             LedgerEditorHeader(
                 title = "Theme colors",
-                onBack = onBack,
+                onBack = handleBack,
                 enabled = true,
                 trailing = {
                     TextButton(

@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -338,6 +339,41 @@ class OnboardingPersonalizationTest {
         org.junit.Assert.assertTrue(
             "Expected shared onboarding electric blue #075BFF in Continue button",
             hasElectricBlueContinueButton,
+        )
+    }
+
+    @Test
+    fun returningFromNameEntryKeepsGetStartedButtonAtSameBounds() {
+        compose.setContent {
+            var showPersonalization by remember { mutableStateOf(false) }
+            AppPredictiveBackHost {
+                SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                    OnboardingFlow(
+                        showPersonalization = showPersonalization,
+                        onGetStarted = { showPersonalization = true },
+                        onBackFromPersonalization = { showPersonalization = false },
+                        onCompletePersonalization = { _, _ -> },
+                        onRestore = {},
+                    )
+                }
+            }
+        }
+
+        compose.waitForIdle()
+        val initialGetStartedBounds = compose.onNodeWithText("Get Started").assertIsDisplayed().getUnclippedBoundsInRoot()
+
+        compose.onNodeWithText("Get Started").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("Aman")
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+
+        assertEquals(
+            initialGetStartedBounds,
+            compose.onNodeWithText("Get Started").assertIsDisplayed().getUnclippedBoundsInRoot(),
         )
     }
 }
