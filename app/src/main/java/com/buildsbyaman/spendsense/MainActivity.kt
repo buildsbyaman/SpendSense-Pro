@@ -221,7 +221,8 @@ class MainActivity : ComponentActivity() {
                 }
                 SideEffect {
                     val transparent = android.graphics.Color.TRANSPARENT
-                    val bars = if (dark && (profileName != null || welcomeRestore || locked)) {
+                    val onDarkOnboarding = profileName == null && !welcomeRestore && !locked
+                    val bars = if (onDarkOnboarding || (dark && (profileName != null || welcomeRestore || locked))) {
                         SystemBarStyle.dark(transparent)
                     } else {
                         SystemBarStyle.light(transparent, transparent)

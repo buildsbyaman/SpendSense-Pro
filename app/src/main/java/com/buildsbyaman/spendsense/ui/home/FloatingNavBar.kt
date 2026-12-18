@@ -87,6 +87,7 @@ import com.buildsbyaman.spendsense.ui.components.HomeIcon
 import com.buildsbyaman.spendsense.ui.components.NavTransitionSpringDamping
 import com.buildsbyaman.spendsense.ui.components.NavTransitionSpringStiffness
 import com.buildsbyaman.spendsense.ui.components.rememberReducedMotion
+import com.buildsbyaman.spendsense.ui.guide.guideAnchor
 import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
 import com.buildsbyaman.spendsense.ui.theme.DashboardLavender
@@ -387,11 +388,21 @@ internal fun FloatingGlassNavBar(
                         { (1f - (indicatorAnim.value - index).absoluteValue).coerceIn(0f, 1f) }
                     }
                     val isSelected = destination == active && !isDragging
+                    val tabAnchor = destination.guideAnchor
                     FloatingNavTab(
                         destination = destination,
                         selected = isSelected,
                         emphasisProvider = emphasisProvider,
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .then(
+                                if (tabAnchor != null) {
+                                    Modifier.guideAnchor(tabAnchor, cornerRadiusDp = 28f, paddingDp = 2f)
+                                } else {
+                                    Modifier
+                                },
+                            ),
                         onClick = { onSelect(destination) },
                     )
                 }

@@ -111,64 +111,74 @@ class AppGuideTest {
                 }
             }
 
-            compose.onNodeWithText("Let's get started").assertIsDisplayed().performClick()
+            compose.onNodeWithText("Get Started").assertIsDisplayed().performClick()
             compose.waitForIdle()
             compose.onNode(hasSetTextAction()).performTextInput("Aman")
             compose.onNodeWithText("Continue").performClick()
 
             // Step 1: Home Hero
             compose.waitUntil(timeoutMillis = 5_000) {
-                compose.onAllNodesWithText("1 of 9 · Home").fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText("1 of 10 · Home").fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText("Your live financial overview").assertIsDisplayed()
             compose.onNodeWithText("How to use").assertIsDisplayed()
 
             // Step 2: Quick add
             compose.onNodeWithText("Next").performClick()
-            compose.onNodeWithText("2 of 9 · Quick add").assertIsDisplayed()
+            compose.onNodeWithText("2 of 10 · Quick add").assertIsDisplayed()
             compose.onNodeWithText("Log activity in seconds").assertIsDisplayed()
 
             // Step 3: Analytics
             compose.onNodeWithText("Next").performClick()
-            compose.onNodeWithText("3 of 9 · Analytics").assertIsDisplayed()
+            compose.onNodeWithText("3 of 10 · Analytics").assertIsDisplayed()
 
             // Step 4: Budgets
             compose.onNodeWithText("Next").performClick()
-            compose.onNodeWithText("4 of 9 · Budgets").assertIsDisplayed()
+            compose.onNodeWithText("4 of 10 · Budgets").assertIsDisplayed()
 
             // Step 5: Subscriptions
             compose.onNodeWithText("Next").performClick()
-            compose.onNodeWithText("5 of 9 · Subscriptions").assertIsDisplayed()
+            compose.onNodeWithText("5 of 10 · Subscriptions").assertIsDisplayed()
 
             // Step 6: Categories
             compose.onNodeWithText("Next").performClick()
-            compose.onNodeWithText("6 of 9 · Categories").assertIsDisplayed()
+            compose.onNodeWithText("6 of 10 · Categories").assertIsDisplayed()
 
             // Step 7: Wallets
             compose.onNodeWithText("Next").performClick()
             compose.waitUntil(timeoutMillis = 5_000) {
-                compose.onAllNodesWithText("7 of 9 · Wallets").fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText("7 of 10 · Wallets").fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText("Wallets.").assertIsDisplayed()
+            compose.onNodeWithText("Open via Wallets below. Tap + to add one.").assertIsDisplayed()
 
             // Step 8: History
             compose.onNodeWithText("Next").performClick()
             compose.waitUntil(timeoutMillis = 5_000) {
-                compose.onAllNodesWithText("8 of 9 · History").fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText("8 of 10 · History").fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText("History.").assertIsDisplayed()
+            compose.onNodeWithText("Open via History below. Tap filter or any row.").assertIsDisplayed()
 
-            // Step 9: Profile
+            // Step 9: Open Profile (shows top-right avatar entry point on Home)
             compose.onNodeWithText("Next").performClick()
             compose.waitUntil(timeoutMillis = 5_000) {
-                compose.onAllNodesWithText("9 of 9 · Profile").fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText("9 of 10 · Open Profile").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Hello, Aman").assertIsDisplayed()
+            compose.onNodeWithText("Open Profile & settings").assertIsDisplayed()
+
+            // Step 10: Profile
+            compose.onNodeWithText("Next").performClick()
+            compose.waitUntil(timeoutMillis = 5_000) {
+                compose.onAllNodesWithText("10 of 10 · Profile").fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText("Profile.").assertIsDisplayed()
             compose.onNodeWithText("Themes, reminders & backups").assertIsDisplayed()
 
             // Step backward works
             compose.onNodeWithText("Back").performClick()
-            compose.onNodeWithText("8 of 9 · History").assertIsDisplayed()
+            compose.onNodeWithText("9 of 10 · Open Profile").assertIsDisplayed()
 
             // Advance to final step and finish
             compose.onNodeWithText("Next").performClick()
@@ -176,7 +186,7 @@ class AppGuideTest {
             compose.waitForIdle()
 
             assertTrue(guideDismissed)
-            compose.onNodeWithText("9 of 9 · Profile").assertDoesNotExist()
+            compose.onNodeWithText("10 of 10 · Profile").assertDoesNotExist()
             compose.onNodeWithText("Hello, Aman").assertIsDisplayed()
         } finally {
             compose.waitForIdle()
@@ -220,7 +230,7 @@ class AppGuideTest {
             compose.waitUntil(timeoutMillis = 5_000) {
                 compose.onAllNodesWithText("Hello, Aman").fetchSemanticsNodes().isNotEmpty()
             }
-            compose.onNodeWithText("1 of 9 · Home").assertDoesNotExist()
+            compose.onNodeWithText("1 of 10 · Home").assertDoesNotExist()
 
             // Open Profile
             compose.onNodeWithContentDescription("Open profile").performClick()
@@ -241,11 +251,11 @@ class AppGuideTest {
             compose.onNodeWithText("Take interactive UI tour").performClick()
 
             compose.waitUntil(timeoutMillis = 5_000) {
-                compose.onAllNodesWithText("1 of 9 · Home").fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText("1 of 10 · Home").fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText("Skip").performClick()
             compose.waitForIdle()
-            compose.onNodeWithText("1 of 9 · Home").assertDoesNotExist()
+            compose.onNodeWithText("1 of 10 · Home").assertDoesNotExist()
             compose.onNodeWithText("Hello, Aman").assertIsDisplayed()
         } finally {
             compose.waitForIdle()

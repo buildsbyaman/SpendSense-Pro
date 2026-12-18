@@ -30,10 +30,14 @@ import com.buildsbyaman.spendsense.ui.theme.DashboardOrange
 
 internal val LocalFloatingNavClearance = compositionLocalOf { 0.dp }
 
-internal enum class HomeDestination(val label: String, val glyph: HomeGlyph) {
+internal enum class HomeDestination(
+    val label: String,
+    val glyph: HomeGlyph,
+    val guideAnchor: GuideAnchor? = null,
+) {
     Home("Home", HomeGlyph.Home),
-    History("History", HomeGlyph.History),
-    Wallets("Wallets", HomeGlyph.Wallet),
+    History("History", HomeGlyph.History, GuideAnchor.NavHistory),
+    Wallets("Wallets", HomeGlyph.Wallet, GuideAnchor.NavWallets),
     Profile("Profile", HomeGlyph.Profile),
 }
 

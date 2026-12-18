@@ -57,15 +57,20 @@ class OnboardingPersonalizationTest {
             }
         }
 
-        compose.onNodeWithContentDescription("Step 1 of 2").assertIsDisplayed()
-        compose.onNodeWithText("Let's get started").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Take Control of\nYour Money").assertIsDisplayed()
+        compose.onNodeWithText("Track your spending, monitor your balance — all in one secure place.").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Step 1 of 2").assertDoesNotExist()
+        compose.onNodeWithText("Get Started").assertIsDisplayed().performClick()
         compose.waitForIdle()
 
         compose.onNodeWithText("Let's make it yours.").assertIsDisplayed()
-        compose.onNodeWithText("Give your private finance space a personal touch.").assertIsDisplayed()
+        compose.onNodeWithText("Give your private finance space a personal touch.").assertDoesNotExist()
+        compose.onNodeWithText("Add photo").assertIsDisplayed()
+        compose.onNodeWithText("Optional").assertIsDisplayed()
         compose.onNodeWithText("What should we call you?").assertIsDisplayed()
+        compose.onNodeWithText("Your name").assertIsDisplayed()
         compose.onNodeWithText("Used to personalize SpendSense Pro.").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Step 2 of 2").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Step 2 of 2").assertDoesNotExist()
         compose.onNodeWithText("Your home screen").assertDoesNotExist()
         compose.onNodeWithText("Hello, there").assertDoesNotExist()
 
@@ -76,16 +81,16 @@ class OnboardingPersonalizationTest {
         compose.onNodeWithText("Continue").assertIsNotEnabled()
 
         compose.onNode(hasSetTextAction()).performTextInput("Aman")
-        compose.onNodeWithText("A").assertIsDisplayed()
+        compose.onNodeWithText("A").assertDoesNotExist()
         compose.onNodeWithText("Continue").assertIsEnabled()
 
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForIdle()
         assertFalse(showingPersonalization)
-        compose.onNodeWithContentDescription("Step 1 of 2").assertIsDisplayed()
-        compose.onNodeWithText("Let's get started").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Step 1 of 2").assertDoesNotExist()
+        compose.onNodeWithText("Get Started").assertIsDisplayed()
 
-        compose.onNodeWithText("Let's get started").performClick()
+        compose.onNodeWithText("Get Started").performClick()
         compose.waitForIdle()
         compose.onNode(hasSetTextAction()).performTextInput("  Aman  ")
         compose.onNodeWithText("Continue").assertIsEnabled().performClick()
@@ -152,7 +157,7 @@ class OnboardingPersonalizationTest {
                 }
             }
 
-            compose.onNodeWithText("Let's get started").assertIsDisplayed()
+            compose.onNodeWithText("Get Started").assertIsDisplayed()
             compose.onNodeWithText("Already have a backup?", substring = true).performClick()
 
             compose.waitUntil(timeoutMillis = 5_000) {
@@ -162,9 +167,9 @@ class OnboardingPersonalizationTest {
 
             compose.onNodeWithContentDescription("Back").performClick()
             compose.waitForIdle()
-            compose.onNodeWithText("Let's get started").assertIsDisplayed()
+            compose.onNodeWithText("Get Started").assertIsDisplayed()
 
-            compose.onNodeWithText("Let's get started").performClick()
+            compose.onNodeWithText("Get Started").performClick()
             compose.waitForIdle()
             compose.onNode(hasSetTextAction()).performTextInput("Aman")
             compose.onNodeWithText("Continue").assertIsEnabled().performClick()
@@ -254,7 +259,7 @@ class OnboardingPersonalizationTest {
 
             androidx.test.espresso.Espresso.pressBack()
             compose.waitForIdle()
-            compose.onNodeWithText("Let's get started").assertIsDisplayed().performClick()
+            compose.onNodeWithText("Get Started").assertIsDisplayed().performClick()
             compose.waitForIdle()
             compose.onNode(hasSetTextAction()).performTextInput("Aman")
             compose.onNodeWithText("Continue").assertIsEnabled().performClick()
@@ -305,25 +310,18 @@ class OnboardingPersonalizationTest {
         }
 
         compose.waitForIdle()
-        val sliderImage = compose.onNodeWithText("Let's get started").captureToImage()
-        val sliderPixels = IntArray(sliderImage.width * sliderImage.height)
-        sliderImage.readPixels(sliderPixels)
-        val hasEmeraldSliderHandle = sliderPixels.any { argb ->
+        val getStartedImage = compose.onNodeWithText("Get Started").captureToImage()
+        val getStartedPixels = IntArray(getStartedImage.width * getStartedImage.height)
+        getStartedImage.readPixels(getStartedPixels)
+        val hasWelcomeElectricBlue = getStartedPixels.any { argb ->
             val r = (argb ushr 16) and 0xFF
             val g = (argb ushr 8) and 0xFF
             val b = argb and 0xFF
-            r < 30 && g in 130..170 && b in 85..125
+            r < 25 && g in 75..110 && b > 235
         }
-        val hasLegacyOrange = sliderPixels.any { argb ->
-            val r = (argb ushr 16) and 0xFF
-            val g = (argb ushr 8) and 0xFF
-            val b = argb and 0xFF
-            r > 230 && g in 95..125 && b < 70
-        }
-        org.junit.Assert.assertTrue("Expected custom secondary accent in StartSlider handle", hasEmeraldSliderHandle)
-        assertFalse("Unexpected legacy orange color in StartSlider handle", hasLegacyOrange)
+        org.junit.Assert.assertTrue("Expected electric blue #075BFF in Get Started button", hasWelcomeElectricBlue)
 
-        compose.onNodeWithText("Let's get started").performClick()
+        compose.onNodeWithText("Get Started").performClick()
         compose.waitForIdle()
         compose.onNode(hasSetTextAction()).performTextInput("Aman")
         compose.waitForIdle()
@@ -331,13 +329,16 @@ class OnboardingPersonalizationTest {
         val continueImage = compose.onNodeWithText("Continue").captureToImage()
         val continuePixels = IntArray(continueImage.width * continueImage.height)
         continueImage.readPixels(continuePixels)
-        val hasEmeraldContinueButton = continuePixels.any { argb ->
+        val hasElectricBlueContinueButton = continuePixels.any { argb ->
             val r = (argb ushr 16) and 0xFF
             val g = (argb ushr 8) and 0xFF
             val b = argb and 0xFF
-            r < 30 && g in 130..170 && b in 85..125
+            r < 25 && g in 75..110 && b > 235
         }
-        org.junit.Assert.assertTrue("Expected custom secondary accent in Continue button", hasEmeraldContinueButton)
+        org.junit.Assert.assertTrue(
+            "Expected shared onboarding electric blue #075BFF in Continue button",
+            hasElectricBlueContinueButton,
+        )
     }
 }
 

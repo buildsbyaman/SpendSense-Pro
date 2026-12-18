@@ -2,6 +2,8 @@ package com.buildsbyaman.spendsense.ui.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.buildsbyaman.spendsense.preferences.ProfileAppearance
+import com.buildsbyaman.spendsense.preferences.ProfileSettings
 import com.buildsbyaman.spendsense.ui.profile.CuratedThemePalettes
 import com.buildsbyaman.spendsense.ui.profile.formatColorHex6
 import com.buildsbyaman.spendsense.ui.profile.matchingCuratedThemePalette
@@ -73,5 +75,10 @@ class ThemeColorsTest {
         assertEquals(DashboardNegative, negativeBalanceColor(-37_700L, Color.White))
         assertEquals(Color.Black, negativeBalanceColor(0L, Color.Black))
         assertEquals(Color.White, negativeBalanceColor(100L, Color.White))
+    }
+
+    @Test
+    fun defaultProfileAppearanceIsDark() {
+        assertEquals(ProfileAppearance.Dark, ProfileSettings().appearance)
     }
 }

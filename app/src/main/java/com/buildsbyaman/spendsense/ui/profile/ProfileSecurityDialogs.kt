@@ -305,19 +305,19 @@ private fun HelpFeedbackDialogContent(
                 Text("Basic guides", style = dashboardType(13, medium = true, color = DashboardMuted))
                 HelpGuideItem(
                     title = "1. Set up wallets",
-                    description = "Open Wallets to add bank, cash, or card accounts with opening balances."
+                    description = "Add bank, cash, or card accounts in Wallets."
                 )
                 HelpGuideItem(
                     title = "2. Track activity",
-                    description = "Tap + to record income, expenses, or transfers between wallets."
+                    description = "Tap + to log income, expenses, or transfers."
                 )
                 HelpGuideItem(
                     title = "3. Review & edit",
-                    description = "Use History and Analytics to inspect totals or tap any entry to edit."
+                    description = "Check Analytics or tap any History row to edit."
                 )
                 HelpGuideItem(
                     title = "4. Backup & restore",
-                    description = "Save an encrypted full backup in Profile and keep its password for Restore."
+                    description = "Save an encrypted backup in Profile for easy restore."
                 )
                 if (onStartGuide != null) {
                     Spacer(Modifier.height(2.dp))

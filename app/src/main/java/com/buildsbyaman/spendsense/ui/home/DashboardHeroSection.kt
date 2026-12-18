@@ -328,6 +328,7 @@ private fun DashboardHeader(
         Box(
             modifier = Modifier
                 .size(48.dp)
+                .guideAnchor(GuideAnchor.ProfileButton, isCircle = true, paddingDp = 4f)
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onOpenProfile)
                 .semantics { contentDescription = "Open profile" },

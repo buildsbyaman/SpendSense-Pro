@@ -95,6 +95,9 @@ import kotlin.math.abs
 internal enum class GuideAnchor {
     HomeHero,
     AddTransactionButton,
+    NavHistory,
+    NavWallets,
+    ProfileButton,
     TabAnalytics,
     TabBudgets,
     TabSubscriptions,
@@ -178,12 +181,13 @@ internal enum class AppGuideStep(
     val destination: HomeDestination,
     val homeTab: HomeSectionTab?,
     val anchor: GuideAnchor,
+    val secondaryAnchor: GuideAnchor? = null,
 ) {
     HomeHero(
         sectionLabel = "Home",
         title = "Your live financial overview",
-        description = "See your total balance across all wallets at a glance. Totals update automatically whenever you add, edit, or delete activity.",
-        howToUse = "Swipe up to collapse this card as you browse, or tap your avatar in the top-right corner anytime to open Profile & settings.",
+        description = "Live balance across all your wallets.",
+        howToUse = "Swipe up to collapse. Tap Home below anytime.",
         glyph = HomeGlyph.Home,
         destination = HomeDestination.Home,
         homeTab = HomeSectionTab.Analytics,
@@ -192,8 +196,8 @@ internal enum class AppGuideStep(
     QuickAdd(
         sectionLabel = "Quick add",
         title = "Log activity in seconds",
-        description = "Record expenses, income, or transfers between wallets from any of the main tabs.",
-        howToUse = "Tap the + button anytime. If you don’t have a wallet yet, SpendSense Pro guides you to create your first wallet automatically.",
+        description = "Add expenses, income, or wallet transfers anywhere.",
+        howToUse = "Tap + anytime to log or create a wallet.",
         glyph = HomeGlyph.Add,
         destination = HomeDestination.Home,
         homeTab = HomeSectionTab.Analytics,
@@ -202,8 +206,8 @@ internal enum class AppGuideStep(
     Analytics(
         sectionLabel = "Analytics",
         title = "Understand where money goes",
-        description = "Compare monthly or all-time income, expenses, and net flow with category breakdowns and Line or Bar trend charts.",
-        howToUse = "Use the filters to switch months or wallets, or tap any category slice to jump straight to its matching History transactions.",
+        description = "View income, spending, and category trends.",
+        howToUse = "Tap Analytics above. Tap a slice for History.",
         glyph = HomeGlyph.Analytics,
         destination = HomeDestination.Home,
         homeTab = HomeSectionTab.Analytics,
@@ -212,8 +216,8 @@ internal enum class AppGuideStep(
     Budgets(
         sectionLabel = "Budgets",
         title = "Track category spending limits",
-        description = "Set monthly recurring or custom-date budgets for expense categories and monitor live progress as you spend.",
-        howToUse = "Tap + Add budget to choose a category and limit. Categories automatically highlight when you approach or cross your limit.",
+        description = "Set category limits and track progress.",
+        howToUse = "Tap Budgets above, then + Add budget.",
         glyph = HomeGlyph.Budget,
         destination = HomeDestination.Home,
         homeTab = HomeSectionTab.Budgets,
@@ -222,8 +226,8 @@ internal enum class AppGuideStep(
     Subscriptions(
         sectionLabel = "Subscriptions",
         title = "Plan recurring bills",
-        description = "Keep weekly, monthly, quarterly, or yearly bills in one place with upcoming billing dates and a monthly-equivalent total.",
-        howToUse = "Subscriptions are planning records and never auto-charge wallets. Pause or resume plans anytime, and log real payments via +.",
+        description = "Track recurring bills and upcoming due dates.",
+        howToUse = "Tap Subscriptions above. Log payments via +.",
         glyph = HomeGlyph.Subscriptions,
         destination = HomeDestination.Home,
         homeTab = HomeSectionTab.Subscriptions,
@@ -232,8 +236,8 @@ internal enum class AppGuideStep(
     Categories(
         sectionLabel = "Categories",
         title = "Tailor categories & priority",
-        description = "Customize expense and income categories with icons, colors, and independent ordering.",
-        howToUse = "Create custom categories, tap Reorder to drag your favorites to the top, or hide built-in categories you don’t need.",
+        description = "Customize category icons, colors, and order.",
+        howToUse = "Tap Categories above to edit or reorder.",
         glyph = HomeGlyph.Categories,
         destination = HomeDestination.Home,
         homeTab = HomeSectionTab.Categories,
@@ -242,28 +246,40 @@ internal enum class AppGuideStep(
     Wallets(
         sectionLabel = "Wallets",
         title = "Manage accounts & cards",
-        description = "Track Bank, Card, Digital, and Cash balances together. Your top wallet is preselected when logging new transactions.",
-        howToUse = "Tap + here to add a wallet, reorder cards to set your default, or store encrypted card digits with statement & payment due dates.",
+        description = "Track Bank, Card, Digital, and Cash balances.",
+        howToUse = "Open via Wallets below. Tap + to add one.",
         glyph = HomeGlyph.Wallet,
         destination = HomeDestination.Wallets,
         homeTab = null,
-        anchor = GuideAnchor.WalletsHeaderActions,
+        anchor = GuideAnchor.NavWallets,
+        secondaryAnchor = GuideAnchor.WalletsHeaderActions,
     ),
     History(
         sectionLabel = "History",
         title = "Search, filter & edit activity",
-        description = "Browse every transaction grouped by day, or slice your ledger by date range, type, category, wallet, or spend size.",
-        howToUse = "Tap the filter button to search and combine filters, or tap any transaction row to edit, inspect details, or delete it.",
+        description = "Browse daily entries by type, wallet, or dates.",
+        howToUse = "Open via History below. Tap filter or any row.",
         glyph = HomeGlyph.History,
         destination = HomeDestination.History,
         homeTab = null,
-        anchor = GuideAnchor.HistoryFilterAction,
+        anchor = GuideAnchor.NavHistory,
+        secondaryAnchor = GuideAnchor.HistoryFilterAction,
+    ),
+    ProfileAccess(
+        sectionLabel = "Open Profile",
+        title = "Open Profile & settings",
+        description = "Tap your top-right avatar on Home anytime.",
+        howToUse = "Tap Next to preview Profile.",
+        glyph = HomeGlyph.Profile,
+        destination = HomeDestination.Home,
+        homeTab = HomeSectionTab.Analytics,
+        anchor = GuideAnchor.ProfileButton,
     ),
     Profile(
         sectionLabel = "Profile",
         title = "Themes, reminders & backups",
-        description = "Personalize Theme colors, Light/Dark appearance, Currency conversion, Start of month, Reminders, and App lock.",
-        howToUse = "SpendSense Pro works 100% offline. Use Backup to export CSV/JSON or save an encrypted full backup, and replay this tour anytime under About.",
+        description = "Customize theme, currency, reminders, and app lock.",
+        howToUse = "100% offline. Export or restore backups here.",
         glyph = HomeGlyph.Compass,
         destination = HomeDestination.Profile,
         homeTab = null,
@@ -296,6 +312,7 @@ internal fun AppGuideOverlay(
 
     var overlayOrigin by remember { mutableStateOf(Offset.Zero) }
     val rawAnchor = anchorRegistry.bounds[step.anchor]
+    val rawSecondaryAnchor = step.secondaryAnchor?.let { anchorRegistry.bounds[it] }
     val safeInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).asPaddingValues()
 
     BoxWithConstraints(
@@ -320,8 +337,8 @@ internal fun AppGuideOverlay(
         val cardGapPx = with(density) { 16.dp.toPx() }
         val edgePadPx = with(density) { 12.dp.toPx() }
 
-        val targetRect = remember(rawAnchor, overlayOrigin, viewportWidthPx, viewportHeightPx) {
-            rawAnchor?.rectInRoot?.let { rect ->
+        fun resolveTargetRect(anchorBounds: GuideAnchorBounds?): Rect? =
+            anchorBounds?.rectInRoot?.let { rect ->
                 val shifted = rect.translate(-overlayOrigin)
                 Rect(
                     left = shifted.left.coerceIn(0f, viewportWidthPx),
@@ -330,6 +347,12 @@ internal fun AppGuideOverlay(
                     bottom = shifted.bottom.coerceIn(0f, viewportHeightPx),
                 ).takeIf { it.width > 4f && it.height > 4f }
             }
+
+        val targetRect = remember(rawAnchor, overlayOrigin, viewportWidthPx, viewportHeightPx) {
+            resolveTargetRect(rawAnchor)
+        }
+        val secondaryTargetRect = remember(rawSecondaryAnchor, overlayOrigin, viewportWidthPx, viewportHeightPx) {
+            resolveTargetRect(rawSecondaryAnchor)
         }
 
         val fallbackRect = remember(viewportWidthPx, viewportHeightPx) {
@@ -342,6 +365,8 @@ internal fun AppGuideOverlay(
         }
         val activeRect = targetRect ?: fallbackRect
         val hasTarget = targetRect != null
+        val activeSecondaryRect = secondaryTargetRect ?: fallbackRect
+        val hasSecondaryTarget = secondaryTargetRect != null
 
         val animSpec = if (reducedMotion) {
             snap<Float>()
@@ -366,6 +391,24 @@ internal fun AppGuideOverlay(
         }
         val animCorner by animateFloatAsState(targetCornerPx, animSpec, label = "guideCorner")
 
+        val animSecLeft by animateFloatAsState(activeSecondaryRect.left, animSpec, label = "guideSecLeft")
+        val animSecTop by animateFloatAsState(activeSecondaryRect.top, animSpec, label = "guideSecTop")
+        val animSecRight by animateFloatAsState(activeSecondaryRect.right, animSpec, label = "guideSecRight")
+        val animSecBottom by animateFloatAsState(activeSecondaryRect.bottom, animSpec, label = "guideSecBottom")
+        val animSecAlpha by animateFloatAsState(
+            targetValue = if (hasSecondaryTarget) 1f else 0f,
+            animationSpec = animSpec,
+            label = "guideSecAlpha",
+        )
+        val secondaryCornerPx = with(density) {
+            if (rawSecondaryAnchor?.isCircle == true) {
+                maxOf(activeSecondaryRect.width, activeSecondaryRect.height) / 2f
+            } else {
+                (rawSecondaryAnchor?.cornerRadiusDp ?: 20f).dp.toPx()
+            }
+        }
+        val animSecCorner by animateFloatAsState(secondaryCornerPx, animSpec, label = "guideSecCorner")
+
         val scrimColor = Color.Black.copy(alpha = if (dark) 0.76f else 0.64f)
         val accentRing = DashboardOrange
         val secondaryHalo = DashboardLavender
@@ -376,6 +419,32 @@ internal fun AppGuideOverlay(
                 .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen),
         ) {
             drawRect(color = scrimColor)
+            if (animSecAlpha > 0.01f && animSecRight > animSecLeft + 2f && animSecBottom > animSecTop + 2f) {
+                val topLeft = Offset(animSecLeft, animSecTop)
+                val rectSize = Size(animSecRight - animSecLeft, animSecBottom - animSecTop)
+                val radius = CornerRadius(animSecCorner, animSecCorner)
+                drawRoundRect(
+                    color = Color.Transparent,
+                    topLeft = topLeft,
+                    size = rectSize,
+                    cornerRadius = radius,
+                    blendMode = BlendMode.Clear,
+                )
+                drawRoundRect(
+                    color = secondaryHalo.copy(alpha = 0.42f * animSecAlpha),
+                    topLeft = topLeft,
+                    size = rectSize,
+                    cornerRadius = radius,
+                    style = Stroke(width = 4.dp.toPx()),
+                )
+                drawRoundRect(
+                    color = accentRing.copy(alpha = 0.78f * animSecAlpha),
+                    topLeft = topLeft,
+                    size = rectSize,
+                    cornerRadius = radius,
+                    style = Stroke(width = 1.5.dp.toPx()),
+                )
+            }
             if (animSpotlightAlpha > 0.01f && animRight > animLeft + 2f && animBottom > animTop + 2f) {
                 val topLeft = Offset(animLeft, animTop)
                 val rectSize = Size(animRight - animLeft, animBottom - animTop)
@@ -426,6 +495,16 @@ internal fun AppGuideOverlay(
             null
         }
 
+        val secondaryTopClearancePx = if (
+            placeAboveTarget != null &&
+            secondaryTargetRect != null &&
+            secondaryTargetRect.bottom + cardGapPx < placeAboveTarget.top - with(density) { 180.dp.toPx() }
+        ) {
+            secondaryTargetRect.bottom + cardGapPx
+        } else {
+            safeTopPx + edgePadPx
+        }
+
         val cardAlignment = when {
             placeBelowTarget != null -> Alignment.TopCenter
             placeAboveTarget != null -> Alignment.BottomCenter
@@ -434,6 +513,7 @@ internal fun AppGuideOverlay(
         val topPaddingDp = with(density) {
             when {
                 placeBelowTarget != null -> (placeBelowTarget.bottom + cardGapPx).coerceAtLeast(safeTopPx + edgePadPx).toDp()
+                placeAboveTarget != null -> secondaryTopClearancePx.coerceAtLeast(safeTopPx + edgePadPx).toDp()
                 else -> (safeTopPx + edgePadPx).toDp()
             }
         }
@@ -448,7 +528,7 @@ internal fun AppGuideOverlay(
             when {
                 placeBelowTarget != null -> (safeBottomPx - (placeBelowTarget.bottom + cardGapPx) - edgePadPx)
                     .coerceAtLeast(180.dp.toPx()).toDp()
-                placeAboveTarget != null -> (placeAboveTarget.top - cardGapPx - safeTopPx - edgePadPx)
+                placeAboveTarget != null -> (placeAboveTarget.top - cardGapPx - secondaryTopClearancePx)
                     .coerceAtLeast(180.dp.toPx()).toDp()
                 else -> (safeBottomPx - safeTopPx - edgePadPx * 2).coerceAtLeast(220.dp.toPx()).toDp()
             }

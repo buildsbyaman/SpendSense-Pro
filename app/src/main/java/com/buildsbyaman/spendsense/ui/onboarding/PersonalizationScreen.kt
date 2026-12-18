@@ -4,40 +4,12 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import com.buildsbyaman.spendsense.preferences.deleteProfileAvatar
-import com.buildsbyaman.spendsense.preferences.saveProfileAvatar
-import com.buildsbyaman.spendsense.preferences.saveCustomCroppedAvatar
-import com.buildsbyaman.spendsense.ui.components.CropImageDialog
-import com.buildsbyaman.spendsense.ui.components.TopSuccessToastHost
-import com.buildsbyaman.spendsense.ui.components.TopToastMessage
-import androidx.compose.ui.zIndex
-import com.buildsbyaman.spendsense.ui.components.rememberProfileAvatar
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import com.buildsbyaman.spendsense.ui.components.AppBackHandler as BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -46,6 +18,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -75,80 +48,88 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import com.buildsbyaman.spendsense.R
 import com.buildsbyaman.spendsense.platform.matchAppRefreshRate
+import com.buildsbyaman.spendsense.preferences.deleteProfileAvatar
+import com.buildsbyaman.spendsense.preferences.saveCustomCroppedAvatar
+import com.buildsbyaman.spendsense.ui.components.AppBackHandler as BackHandler
+import com.buildsbyaman.spendsense.ui.components.CropImageDialog
+import com.buildsbyaman.spendsense.ui.components.HomeGlyph
+import com.buildsbyaman.spendsense.ui.components.HomeIcon
+import com.buildsbyaman.spendsense.ui.components.TopSuccessToastHost
+import com.buildsbyaman.spendsense.ui.components.TopToastMessage
 import com.buildsbyaman.spendsense.ui.components.applePushContentTransform
 import com.buildsbyaman.spendsense.ui.components.rememberPressScale
+import com.buildsbyaman.spendsense.ui.components.rememberProfileAvatar
 import com.buildsbyaman.spendsense.ui.components.rememberReducedMotion
-import com.buildsbyaman.spendsense.ui.theme.LightInk
-import com.buildsbyaman.spendsense.ui.theme.LocalDashboardTheme
-import com.buildsbyaman.spendsense.ui.theme.OnboardingDisabledContainer
-import com.buildsbyaman.spendsense.ui.theme.OnboardingDisabledContent
-import com.buildsbyaman.spendsense.ui.theme.OnboardingFieldBorder
 import com.buildsbyaman.spendsense.ui.theme.OnboardingFont
-import com.buildsbyaman.spendsense.R
-import com.buildsbyaman.spendsense.ui.theme.OnboardingHeadline
-import com.buildsbyaman.spendsense.ui.theme.OnboardingMuted
-import com.buildsbyaman.spendsense.ui.theme.OnboardingPaper
 import com.buildsbyaman.spendsense.ui.theme.SpendsenseTheme
+import com.buildsbyaman.spendsense.ui.theme.Typography
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-private val Paper = OnboardingPaper
-private val Muted = OnboardingMuted
-private val DisabledContainer = OnboardingDisabledContainer
-private val DisabledContent = OnboardingDisabledContent
-private val FieldUnfocusedBorder = OnboardingFieldBorder
 private val EntranceEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 private const val MaxProfileNameLength = 80
+
+private val OnboardingDarkColorScheme = darkColorScheme(
+    primary = OnboardingPrimaryBlue,
+    onPrimary = Color.White,
+    background = OnboardingNavyBase,
+    onBackground = OnboardingHeadlineInk,
+    surface = OnboardingFieldContainer,
+    onSurface = OnboardingHeadlineInk,
+    onSurfaceVariant = OnboardingCopyInk,
+    outline = OnboardingFieldBorder,
+)
 
 @Composable
 internal fun OnboardingFlow(
@@ -161,8 +142,6 @@ internal fun OnboardingFlow(
 ) {
     val reducedMotion = rememberReducedMotion()
     val layoutDirection = LocalLayoutDirection.current
-    val focusManager = LocalFocusManager.current
-    val keyboard = LocalSoftwareKeyboardController.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var draftAvatarFile by rememberSaveable { mutableStateOf<String?>(null) }
@@ -196,110 +175,97 @@ internal fun OnboardingFlow(
         }
     }
 
-    val handleBackFromTopBar = {
-        focusManager.clearFocus(force = true)
-        keyboard?.hide()
-        if (!savingPhoto) onBackFromPersonalization()
-    }
-
-    Box(modifier.fillMaxSize().background(Paper)) {
-        if (stagingCropUri != null) {
-            CropImageDialog(
-                uri = stagingCropUri!!,
-                busy = savingPhoto,
-                onDismiss = { stagingCropUri = null },
-                onCrop = { scale, panX, panY ->
-                    val uriToCrop = stagingCropUri!!
-                    stagingCropUri = null
-                    savingPhoto = true
-                    photoError = null
-                    scope.launch {
-                        var stagedPhoto: String? = null
-                        try {
-                            withContext(NonCancellable) { stagedPhoto = saveCustomCroppedAvatar(context, uriToCrop, scale, panX, panY) }
-                            ensureActive()
-                            val previous = draftAvatarFile
-                            draftAvatarFile = stagedPhoto
-                            stagedPhoto = null
-                            withContext(NonCancellable + Dispatchers.IO) { deleteProfileAvatar(context, previous) }
-                            showToast("Profile photo saved")
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            photoError = "Couldn’t crop that photo. Choose a different image."
-                        } finally {
-                            withContext(NonCancellable + Dispatchers.IO) { deleteProfileAvatar(context, stagedPhoto) }
-                            savingPhoto = false
+    MaterialTheme(
+        colorScheme = OnboardingDarkColorScheme,
+        typography = Typography,
+    ) {
+        Box(modifier.fillMaxSize().background(OnboardingNavyBase)) {
+            if (stagingCropUri != null) {
+                CropImageDialog(
+                    uri = stagingCropUri!!,
+                    busy = savingPhoto,
+                    onDismiss = { stagingCropUri = null },
+                    onCrop = { scale, panX, panY ->
+                        val uriToCrop = stagingCropUri!!
+                        stagingCropUri = null
+                        savingPhoto = true
+                        photoError = null
+                        scope.launch {
+                            var stagedPhoto: String? = null
+                            try {
+                                withContext(NonCancellable) {
+                                    stagedPhoto = saveCustomCroppedAvatar(context, uriToCrop, scale, panX, panY)
+                                }
+                                ensureActive()
+                                val previous = draftAvatarFile
+                                draftAvatarFile = stagedPhoto
+                                stagedPhoto = null
+                                withContext(NonCancellable + Dispatchers.IO) { deleteProfileAvatar(context, previous) }
+                                showToast("Profile photo saved")
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                photoError = "Couldn’t crop that photo. Choose a different image."
+                            } finally {
+                                withContext(NonCancellable + Dispatchers.IO) { deleteProfileAvatar(context, stagedPhoto) }
+                                savingPhoto = false
+                            }
                         }
-                    }
-                }
-            )
-        }
-
-        AnimatedContent(
-            targetState = showPersonalization,
-            modifier = Modifier.fillMaxSize().matchAppRefreshRate(),
-            transitionSpec = {
-                applePushContentTransform(
-                    isPush = targetState,
-                    layoutDirection = layoutDirection,
-                    reducedMotion = reducedMotion,
-                    incomingRatio = if (targetState) 0.30f else 0.14f,
-                    outgoingRatio = if (targetState) 0.14f else 0.30f,
-                    clip = true,
-                )
-            },
-            label = "OnboardingStepTransition",
-        ) { onPersonalization ->
-            if (onPersonalization) {
-                PersonalizationScreen(
-                    onBack = { if (!savingPhoto) onBackFromPersonalization() },
-                    onContinue = { name -> onCompletePersonalization(name, draftAvatarFile) },
-                    showTopBar = false,
-                    avatarBitmap = avatarBitmap,
-                    onPickPhoto = {
-                        photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
-                    onRemovePhoto = if (draftAvatarFile == null) null else ::removeDraftPhoto,
-                    savingPhoto = savingPhoto,
-                    photoError = photoError,
-                )
-            } else {
-                OnboardingScreen(
-                    onGetStarted = onGetStarted,
-                    onRestore = {
-                        removeDraftPhoto()
-                        onRestore()
-                    },
-                    animateEntrance = !hasVisitedPersonalization,
                 )
             }
+
+            AnimatedContent(
+                targetState = showPersonalization,
+                modifier = Modifier.fillMaxSize().matchAppRefreshRate(),
+                transitionSpec = {
+                    applePushContentTransform(
+                        isPush = targetState,
+                        layoutDirection = layoutDirection,
+                        reducedMotion = reducedMotion,
+                        incomingRatio = if (targetState) 0.30f else 0.14f,
+                        outgoingRatio = if (targetState) 0.14f else 0.30f,
+                        clip = true,
+                    )
+                },
+                label = "OnboardingStepTransition",
+            ) { onPersonalization ->
+                if (onPersonalization) {
+                    PersonalizationScreen(
+                        onBack = { if (!savingPhoto) onBackFromPersonalization() },
+                        onContinue = { name -> onCompletePersonalization(name, draftAvatarFile) },
+                        avatarBitmap = avatarBitmap,
+                        onPickPhoto = {
+                            photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        onRemovePhoto = if (draftAvatarFile == null) null else ::removeDraftPhoto,
+                        savingPhoto = savingPhoto,
+                        photoError = photoError,
+                    )
+                } else {
+                    OnboardingScreen(
+                        onGetStarted = onGetStarted,
+                        onRestore = {
+                            removeDraftPhoto()
+                            onRestore()
+                        },
+                        animateEntrance = !hasVisitedPersonalization,
+                    )
+                }
+            }
+
+            TopSuccessToastHost(
+                toast = activeToast,
+                onDismiss = { activeToast = null },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    )
+                    .padding(top = 8.dp)
+                    .zIndex(10f),
+            )
         }
-
-        TopSuccessToastHost(
-            toast = activeToast,
-            onDismiss = { activeToast = null },
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                )
-                .padding(top = 8.dp)
-                .zIndex(10f),
-        )
-
-        OnboardingTopBar(
-            step = if (showPersonalization) 2 else 1,
-            reducedMotion = reducedMotion,
-            onBack = handleBackFromTopBar,
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                )
-                .widthIn(max = 460.dp)
-                .fillMaxWidth(),
-        )
     }
 }
 
@@ -309,25 +275,25 @@ internal fun PersonalizationScreen(
     onContinue: (String) -> Unit,
     modifier: Modifier = Modifier,
     initialDraftName: String = "",
-    showTopBar: Boolean = true,
+    @Suppress("UNUSED_PARAMETER") showTopBar: Boolean = true,
     avatarBitmap: ImageBitmap? = null,
     onPickPhoto: (() -> Unit)? = null,
     onRemovePhoto: (() -> Unit)? = null,
     savingPhoto: Boolean = false,
     photoError: String? = null,
 ) {
-    val theme = LocalDashboardTheme.current
     val reducedMotion = rememberReducedMotion()
-    val haptic = LocalHapticFeedback.current
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
     var draftName by rememberSaveable { mutableStateOf(initialDraftName) }
+    var hasEditedName by rememberSaveable { mutableStateOf(false) }
+    var showEmptyError by remember { mutableStateOf(false) }
     var submitted by remember { mutableStateOf(false) }
 
     val trimmedName = draftName.trim()
     val canContinue = trimmedName.isNotEmpty() && !savingPhoto
-    val firstInitial = trimmedName.firstOrNull()?.uppercaseChar()?.toString()
+    val showValidationError = showEmptyError || (hasEditedName && trimmedName.isEmpty())
 
     val handleBack = {
         focusManager.clearFocus(force = true)
@@ -338,202 +304,169 @@ internal fun PersonalizationScreen(
     val submit = {
         if (canContinue && !submitted) {
             submitted = true
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
             focusManager.clearFocus(force = true)
             keyboard?.hide()
             onContinue(trimmedName)
+        } else if (trimmedName.isEmpty()) {
+            showEmptyError = true
         }
     }
 
     BackHandler(onBack = handleBack)
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Paper)
-            .drawBehind {
-                val w = size.width
-                val h = size.height
-                if (w <= 0f || h <= 0f) return@drawBehind
-                val maxDim = maxOf(w, h)
-                // Atmospheric primary-tinted glow near the upper section fading seamlessly into Paper.
-                drawRect(
-                    brush = Brush.radialGradient(
-                        0.00f to theme.lightPrimarySurface.copy(alpha = 0.56f),
-                        0.36f to theme.lightHeroSoftTint.copy(alpha = 0.42f),
-                        0.72f to theme.lightHeroSoftTint.copy(alpha = 0.16f),
-                        1.00f to Color.Transparent,
-                        center = Offset(x = w * 0.50f, y = h * 0.15f),
-                        radius = maxDim * 0.66f,
-                    ),
-                )
-                drawRect(
-                    brush = Brush.radialGradient(
-                        0.00f to Color.White.copy(alpha = 0.42f),
-                        1.00f to Color.Transparent,
-                        center = Offset(x = w * 0.24f, y = h * 0.08f),
-                        radius = maxDim * 0.42f,
-                    ),
-                )
-            },
+    MaterialTheme(
+        colorScheme = OnboardingDarkColorScheme,
+        typography = Typography,
     ) {
-        Column(
-            modifier = Modifier
+        Box(
+            modifier = modifier
                 .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .onboardingDarkBackground(
+                    upperGlowCenterYFraction = 0.22f,
+                    upperGlowRadiusFraction = 0.48f,
+                ),
         ) {
-            if (showTopBar) {
-                OnboardingTopBar(
-                    step = 2,
-                    reducedMotion = reducedMotion,
-                    onBack = handleBack,
-                    modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
-                )
-            } else {
-                Spacer(Modifier.height(60.dp))
-            }
-
-            BoxWithConstraints(
+            Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.TopCenter,
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                val viewport = maxHeight
-                val scrollState = rememberScrollState()
-                Column(
+                PersonalizationBackBar(
+                    onBack = handleBack,
                     modifier = Modifier
-                        .widthIn(max = 460.dp)
-                        .fillMaxWidth()
-                        .verticalScroll(scrollState)
-                        .heightIn(min = viewport)
-                        .padding(horizontal = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.SpaceBetween,
+                        .widthIn(max = OnboardingMaxContentWidth)
+                        .fillMaxWidth(),
+                )
+
+                BoxWithConstraints(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.TopCenter,
                 ) {
+                    val viewport = maxHeight
+                    val scrollState = rememberScrollState()
+                    val isCompactHeight = viewport < 520.dp
+
                     Column(
                         modifier = Modifier
+                            .widthIn(max = OnboardingMaxContentWidth)
                             .fillMaxWidth()
-                            .padding(top = 24.dp),
+                            .verticalScroll(scrollState)
+                            .heightIn(min = viewport)
+                            .padding(horizontal = OnboardingHorizontalPadding),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        PersonalizationEntrance(
-                            delayMillis = 60,
-                            reducedMotion = reducedMotion,
-                            includeScale = true,
-                        ) {
-                            PersonalizationAvatar(
-                                firstInitial = firstInitial,
-                                reducedMotion = reducedMotion,
-                                bitmap = avatarBitmap,
-                            )
-                        }
-
-                        if (onPickPhoto != null) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(
-                                    onClick = onPickPhoto,
-                                    enabled = !savingPhoto && !submitted,
-                                ) {
-                                    Text(
-                                        when {
-                                            savingPhoto -> "Loading photo…"
-                                            onRemovePhoto != null -> "Change photo"
-                                            else -> "Add photo"
-                                        },
-                                        color = Muted,
-                                        fontFamily = OnboardingFont,
-                                    )
-                                }
-                                if (onRemovePhoto != null) {
-                                    TextButton(onClick = onRemovePhoto, enabled = !savingPhoto && !submitted) {
-                                        Text("Remove photo", color = Muted, fontFamily = OnboardingFont)
-                                    }
-                                }
-                            }
-                        }
-                        photoError?.let { message -> Text(message, color = Muted, fontFamily = OnboardingFont) }
-
-                        Spacer(Modifier.height(26.dp))
-
-                        PersonalizationEntrance(
-                            delayMillis = 120,
-                            reducedMotion = reducedMotion,
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Text(
-                                    text = buildAnnotatedString {
-                                        append("Let's make ")
-                                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                                            append("it yours.")
-                                        }
-                                    },
-                                    style = OnboardingHeadline.copy(
-                                        fontSize = 32.sp,
-                                        lineHeight = 40.sp,
-                                        letterSpacing = (-0.8).sp,
-                                        textAlign = TextAlign.Center,
-                                    ),
-                                    color = Color.Black,
-                                    modifier = Modifier.semantics { heading() },
-                                )
-                                Spacer(Modifier.height(10.dp))
-                                Text(
-                                    text = "Give your private finance space a personal touch.",
-                                    style = TextStyle(
-                                        color = Muted,
-                                        fontFamily = OnboardingFont,
-                                        fontWeight = FontWeight.Normal,
-                                        fontSize = 15.sp,
-                                        lineHeight = 22.sp,
-                                        textAlign = TextAlign.Center,
-                                    ),
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.height(32.dp))
-
-                        PersonalizationEntrance(
-                            delayMillis = 180,
-                            reducedMotion = reducedMotion,
-                        ) {
-                            val focusRequester = remember { FocusRequester() }
-                            LaunchedEffect(Unit) {
-                                delay(150)
-                                focusRequester.requestFocus()
-                            }
-                            PersonalizationNameField(
-                                value = draftName,
-                                onValueChange = { draftName = it.take(MaxProfileNameLength) },
-                                enabled = !submitted,
-                                onDone = submit,
-                                focusRequester = focusRequester,
-                            )
-                        }
-                    }
-
-                    PersonalizationEntrance(
-                        delayMillis = 220,
-                        reducedMotion = reducedMotion,
+                        verticalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 28.dp, bottom = 20.dp),
+                                .padding(top = if (isCompactHeight) 4.dp else 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            PrivacyNotice()
-                            Spacer(Modifier.height(14.dp))
-                            ContinueButton(
-                                enabled = canContinue && !submitted,
+                            PersonalizationEntrance(
+                                delayMillis = 50,
                                 reducedMotion = reducedMotion,
-                                onClick = submit,
-                            )
+                                includeScale = true,
+                            ) {
+                                PersonalizationAvatarControl(
+                                    bitmap = avatarBitmap,
+                                    reducedMotion = reducedMotion,
+                                    savingPhoto = savingPhoto,
+                                    hasPhoto = onRemovePhoto != null,
+                                    enabled = !savingPhoto && !submitted,
+                                    onPickPhoto = onPickPhoto,
+                                )
+                            }
+
+                            if (onPickPhoto != null) {
+                                Spacer(Modifier.height(6.dp))
+                                PersonalizationPhotoActions(
+                                    savingPhoto = savingPhoto,
+                                    enabled = !savingPhoto && !submitted,
+                                    onPickPhoto = onPickPhoto,
+                                    onRemovePhoto = onRemovePhoto,
+                                )
+                            }
+
+                            photoError?.let { message ->
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = message,
+                                    style = TextStyle(
+                                        color = OnboardingValidationInk,
+                                        fontFamily = OnboardingFont,
+                                        fontSynthesis = FontSynthesis.None,
+                                        fontSize = 13.sp,
+                                        lineHeight = 18.sp,
+                                        textAlign = TextAlign.Center,
+                                    ),
+                                )
+                            }
+
+                            Spacer(Modifier.height(if (isCompactHeight) 14.dp else 20.dp))
+
+                            PersonalizationEntrance(
+                                delayMillis = 100,
+                                reducedMotion = reducedMotion,
+                            ) {
+                                Text(
+                                    text = "Let's make it yours.",
+                                    style = TextStyle(
+                                        color = OnboardingHeadlineInk,
+                                        fontFamily = OnboardingFont,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSynthesis = FontSynthesis.None,
+                                        fontSize = 32.sp,
+                                        lineHeight = 38.sp,
+                                        letterSpacing = (-1.0).sp,
+                                        textAlign = TextAlign.Center,
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .semantics { heading() },
+                                )
+                            }
+
+                            Spacer(Modifier.height(if (isCompactHeight) 20.dp else 28.dp))
+
+                            PersonalizationEntrance(
+                                delayMillis = 150,
+                                reducedMotion = reducedMotion,
+                            ) {
+                                PersonalizationNameFieldSection(
+                                    value = draftName,
+                                    onValueChange = { next ->
+                                        draftName = next.take(MaxProfileNameLength)
+                                        hasEditedName = true
+                                        if (draftName.trim().isNotEmpty()) showEmptyError = false
+                                    },
+                                    enabled = !submitted,
+                                    isError = showValidationError,
+                                    onDone = submit,
+                                )
+                            }
+                        }
+
+                        PersonalizationEntrance(
+                            delayMillis = 190,
+                            reducedMotion = reducedMotion,
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 18.dp, bottom = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                PrivacyNotice()
+                                Spacer(Modifier.height(14.dp))
+                                OnboardingPrimaryButton(
+                                    text = "Continue",
+                                    enabled = canContinue && !submitted,
+                                    onClick = submit,
+                                )
+                            }
                         }
                     }
                 }
@@ -543,232 +476,277 @@ internal fun PersonalizationScreen(
 }
 
 @Composable
-private fun OnboardingTopBar(
-    step: Int,
-    reducedMotion: Boolean,
+private fun PersonalizationBackBar(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val backInteraction = remember { MutableInteractionSource() }
     val backScale = rememberPressScale(backInteraction, pressedScale = 0.92f)
-    val showBack = step > 1
 
     Row(
         modifier = modifier
-            .padding(start = 12.dp, end = 24.dp, top = 8.dp, bottom = 4.dp)
+            .padding(start = 10.dp, end = OnboardingHorizontalPadding, top = 4.dp)
             .heightIn(min = 48.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier
+                .size(48.dp)
+                .graphicsLayer {
+                    scaleX = backScale
+                    scaleY = backScale
+                }
+                .clip(CircleShape)
+                .clickable(
+                    interactionSource = backInteraction,
+                    indication = ripple(
+                        bounded = true,
+                        radius = 24.dp,
+                        color = OnboardingHeadlineInk.copy(alpha = 0.30f),
+                    ),
+                    role = Role.Button,
+                    onClick = onBack,
+                )
+                .semantics { contentDescription = "Back" },
             contentAlignment = Alignment.Center,
         ) {
-            androidx.compose.animation.AnimatedVisibility(
-                visible = showBack,
-                enter = if (reducedMotion) {
-                    EnterTransition.None
-                } else {
-                    fadeIn(tween(durationMillis = 220, delayMillis = 60)) +
-                        scaleIn(
-                            initialScale = 0.86f,
-                            animationSpec = spring(dampingRatio = 0.88f, stiffness = 400f),
-                        )
+            HomeIcon(
+                glyph = HomeGlyph.Back,
+                color = OnboardingHeadlineInk,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PersonalizationAvatarControl(
+    bitmap: ImageBitmap?,
+    reducedMotion: Boolean,
+    savingPhoto: Boolean,
+    hasPhoto: Boolean,
+    enabled: Boolean,
+    onPickPhoto: (() -> Unit)?,
+) {
+    val avatarSize = 84.dp
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressScale = if (onPickPhoto != null && enabled) {
+        rememberPressScale(interactionSource, pressedScale = 0.95f)
+    } else {
+        1f
+    }
+
+    Box(
+        modifier = Modifier.size(124.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        // Quiet orbital motif: subtle blue radial glow + two low-opacity halos matching Screen 1.
+        Canvas(
+            modifier = Modifier
+                .fillMaxSize()
+                .clearAndSetSemantics {},
+        ) {
+            val avatarRadius = avatarSize.toPx() / 2f
+            val haloStroke = 1.dp.toPx()
+
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0.00f to OnboardingUpperGlowCore.copy(alpha = 0.50f),
+                    0.65f to OnboardingUpperGlowMid.copy(alpha = 0.18f),
+                    1.00f to Color.Transparent,
+                    center = center,
+                    radius = size.minDimension * 0.56f,
+                ),
+            )
+            drawCircle(
+                color = OnboardingOrbitalHaloColor.copy(alpha = 0.16f),
+                radius = avatarRadius + 9.dp.toPx(),
+                center = center,
+                style = Stroke(width = haloStroke),
+            )
+            drawCircle(
+                color = OnboardingOrbitalRingColor.copy(alpha = 0.10f),
+                radius = avatarRadius + 20.dp.toPx(),
+                center = center,
+                style = Stroke(width = haloStroke),
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .size(avatarSize)
+                .graphicsLayer {
+                    scaleX = pressScale
+                    scaleY = pressScale
                 },
-                exit = if (reducedMotion) {
-                    ExitTransition.None
-                } else {
-                    fadeOut(tween(durationMillis = 150)) +
-                        scaleOut(
-                            targetScale = 0.86f,
-                            animationSpec = tween(durationMillis = 150),
-                        )
-                },
+            contentAlignment = Alignment.Center,
+        ) {
+            val actionLabel = when {
+                savingPhoto -> "Loading photo"
+                hasPhoto -> "Change photo"
+                else -> "Add photo, optional"
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .background(OnboardingAvatarFill, CircleShape)
+                    .border(1.dp, OnboardingAvatarBorder, CircleShape)
+                    .then(
+                        if (onPickPhoto != null) {
+                            Modifier
+                                .clickable(
+                                    interactionSource = interactionSource,
+                                    indication = ripple(
+                                        bounded = true,
+                                        color = OnboardingHeadlineInk.copy(alpha = 0.28f),
+                                    ),
+                                    enabled = enabled,
+                                    role = Role.Button,
+                                    onClick = onPickPhoto,
+                                )
+                                .semantics { contentDescription = actionLabel }
+                        } else {
+                            Modifier
+                        },
+                    ),
+                contentAlignment = Alignment.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .graphicsLayer {
-                            scaleX = backScale
-                            scaleY = backScale
+                AnimatedContent(
+                    targetState = bitmap,
+                    transitionSpec = {
+                        if (reducedMotion) {
+                            (EnterTransition.None togetherWith ExitTransition.None)
+                                .using(SizeTransform(clip = false))
+                        } else {
+                            val enter = fadeIn(tween(durationMillis = 200)) +
+                                scaleIn(
+                                    initialScale = 0.86f,
+                                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 400f),
+                                )
+                            val exit = fadeOut(tween(durationMillis = 130)) +
+                                scaleOut(
+                                    targetScale = 0.86f,
+                                    animationSpec = tween(durationMillis = 130),
+                                )
+                            (enter togetherWith exit).using(SizeTransform(clip = false))
                         }
-                        .clip(CircleShape)
-                        .clickable(
-                            interactionSource = backInteraction,
-                            indication = ripple(bounded = true, radius = 24.dp),
-                            role = Role.Button,
-                            onClick = onBack,
+                    },
+                    label = "PersonalizationAvatarContent",
+                ) { selectedBitmap ->
+                    if (selectedBitmap != null) {
+                        Image(
+                            bitmap = selectedBitmap,
+                            contentDescription = "Selected profile photo",
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
                         )
-                        .semantics { contentDescription = "Back" },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Canvas(Modifier.size(20.dp)) {
-                        val unit = size.minDimension / 24f
-                        val strokeWidth = 1.85f * unit
-                        drawLine(
-                            color = Color.Black,
-                            start = Offset(19f * unit, 12f * unit),
-                            end = Offset(5.5f * unit, 12f * unit),
-                            strokeWidth = strokeWidth,
-                            cap = StrokeCap.Round,
-                        )
-                        drawLine(
-                            color = Color.Black,
-                            start = Offset(11.5f * unit, 6f * unit),
-                            end = Offset(5.5f * unit, 12f * unit),
-                            strokeWidth = strokeWidth,
-                            cap = StrokeCap.Round,
-                        )
-                        drawLine(
-                            color = Color.Black,
-                            start = Offset(11.5f * unit, 18f * unit),
-                            end = Offset(5.5f * unit, 12f * unit),
-                            strokeWidth = strokeWidth,
-                            cap = StrokeCap.Round,
+                    } else {
+                        HomeIcon(
+                            glyph = HomeGlyph.Profile,
+                            color = OnboardingAvatarIconTint,
+                            modifier = Modifier.size(36.dp),
                         )
                     }
                 }
             }
-        }
 
-        OnboardingStepIndicator(
-            step = step,
-            reducedMotion = reducedMotion,
-        )
+            if (onPickPhoto != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(26.dp)
+                        .background(OnboardingPrimaryBlue, CircleShape)
+                        .border(2.dp, OnboardingNavyBase, CircleShape)
+                        .clearAndSetSemantics {},
+                    contentAlignment = Alignment.Center,
+                ) {
+                    HomeIcon(
+                        glyph = HomeGlyph.Camera,
+                        color = Color.White,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
 @Composable
-private fun OnboardingStepIndicator(
-    step: Int,
-    reducedMotion: Boolean,
-    modifier: Modifier = Modifier,
+private fun PersonalizationPhotoActions(
+    savingPhoto: Boolean,
+    enabled: Boolean,
+    onPickPhoto: () -> Unit,
+    onRemovePhoto: (() -> Unit)?,
 ) {
-    val widthSpec = if (reducedMotion) snap() else spring<Dp>(dampingRatio = 0.86f, stiffness = 360f)
-    val colorSpec = if (reducedMotion) snap() else tween<Color>(durationMillis = 280)
-
-    val step1Width by animateDpAsState(
-        targetValue = if (step == 1) 24.dp else 14.dp,
-        animationSpec = widthSpec,
-        label = "OnboardingStep1Width",
-    )
-    val step2Width by animateDpAsState(
-        targetValue = if (step == 2) 24.dp else 14.dp,
-        animationSpec = widthSpec,
-        label = "OnboardingStep2Width",
-    )
-    val step1Color by animateColorAsState(
-        targetValue = if (step == 1) Color.Black else Color.Black.copy(alpha = 0.16f),
-        animationSpec = colorSpec,
-        label = "OnboardingStep1Color",
-    )
-    val step2Color by animateColorAsState(
-        targetValue = if (step == 2) Color.Black else Color.Black.copy(alpha = 0.16f),
-        animationSpec = colorSpec,
-        label = "OnboardingStep2Color",
-    )
-
-    Row(
-        modifier = modifier.semantics(mergeDescendants = true) {
-            contentDescription = "Step $step of 2"
-        },
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(width = step1Width, height = 5.dp)
-                .background(step1Color, CircleShape),
-        )
-        Box(
-            Modifier
-                .size(width = step2Width, height = 5.dp)
-                .background(step2Color, CircleShape),
-        )
-    }
-}
-
-@Composable
-private fun PersonalizationAvatar(
-    firstInitial: String?,
-    reducedMotion: Boolean,
-    bitmap: ImageBitmap? = null,
-) {
-    val theme = LocalDashboardTheme.current
-    val containerColor by animateColorAsState(
-        targetValue = if (firstInitial != null) theme.lightPrimarySurface else theme.lightHeroSoftTint,
-        animationSpec = if (reducedMotion) snap() else tween(durationMillis = 260),
-        label = "AvatarFill",
-    )
-
-    Box(
-        modifier = Modifier
-            .size(92.dp)
-            .clip(CircleShape)
-            .background(containerColor, CircleShape)
-            .border(1.dp, Color.White.copy(alpha = 0.72f), CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (bitmap != null) {
-            Image(bitmap, contentDescription = "Selected profile photo", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            return@Box
-        }
-        AnimatedContent(
-            targetState = firstInitial,
-            transitionSpec = {
-                if (reducedMotion) {
-                    (EnterTransition.None togetherWith ExitTransition.None)
-                        .using(SizeTransform(clip = false))
-                } else {
-                    val enter = fadeIn(tween(durationMillis = 200)) +
-                        scaleIn(
-                            initialScale = 0.72f,
-                            animationSpec = spring(dampingRatio = 0.80f, stiffness = 420f),
-                        )
-                    val exit = fadeOut(tween(durationMillis = 130)) +
-                        scaleOut(
-                            targetScale = 0.72f,
-                            animationSpec = tween(durationMillis = 130),
-                        )
-                    (enter togetherWith exit).using(SizeTransform(clip = false))
-                }
-            },
-            label = "AvatarContent",
-        ) { initial ->
-            if (initial == null) {
-                Canvas(Modifier.size(34.dp)) {
-                    val unit = size.minDimension / 24f
-                    val stroke = Stroke(
-                        width = 1.6f * unit,
-                        cap = StrokeCap.Round,
-                        join = StrokeJoin.Round,
-                    )
-                    drawCircle(
-                        color = Color.Black,
-                        radius = 3.5f * unit,
-                        center = Offset(12f * unit, 8f * unit),
-                        style = stroke,
-                    )
-                    drawArc(
-                        color = Color.Black,
-                        startAngle = 195f,
-                        sweepAngle = 150f,
-                        useCenter = false,
-                        topLeft = Offset(5f * unit, 14f * unit),
-                        size = Size(14f * unit, 10f * unit),
-                        style = stroke,
-                    )
-                }
-            } else {
+    if (onRemovePhoto == null) {
+        TextButton(
+            onClick = onPickPhoto,
+            enabled = enabled,
+            modifier = Modifier.heightIn(min = 48.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = initial,
+                    text = if (savingPhoto) "Loading photo…" else "Add photo",
                     style = TextStyle(
-                        color = Color.Black,
+                        color = OnboardingRestoreBright,
                         fontFamily = OnboardingFont,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         fontSynthesis = FontSynthesis.None,
-                        fontSize = 34.sp,
-                        lineHeight = 38.sp,
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp,
+                    ),
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "Optional",
+                    style = TextStyle(
+                        color = OnboardingCopyInk,
+                        fontFamily = OnboardingFont,
+                        fontWeight = FontWeight.Normal,
+                        fontSynthesis = FontSynthesis.None,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                    ),
+                )
+            }
+        }
+    } else {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(
+                onClick = onPickPhoto,
+                enabled = enabled,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(
+                    text = if (savingPhoto) "Loading photo…" else "Change photo",
+                    style = TextStyle(
+                        color = OnboardingRestoreBright,
+                        fontFamily = OnboardingFont,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSynthesis = FontSynthesis.None,
+                        fontSize = 14.sp,
+                    ),
+                )
+            }
+            TextButton(
+                onClick = onRemovePhoto,
+                enabled = enabled,
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(
+                    text = "Remove photo",
+                    style = TextStyle(
+                        color = OnboardingCopyInk,
+                        fontFamily = OnboardingFont,
+                        fontWeight = FontWeight.Normal,
+                        fontSynthesis = FontSynthesis.None,
+                        fontSize = 14.sp,
                     ),
                 )
             }
@@ -777,61 +755,103 @@ private fun PersonalizationAvatar(
 }
 
 @Composable
-private fun PersonalizationNameField(
+private fun PersonalizationNameFieldSection(
     value: String,
     onValueChange: (String) -> Unit,
     enabled: Boolean,
+    isError: Boolean,
     onDone: () -> Unit,
-    focusRequester: FocusRequester = remember { FocusRequester() },
 ) {
-    val accent = LocalDashboardTheme.current.secondaryAccent
-    val label = "What should we call you?"
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        modifier = Modifier
-            .fillMaxWidth()
-            .focusRequester(focusRequester),
-        enabled = enabled,
-        singleLine = true,
-        shape = RoundedCornerShape(18.dp),
-        label = {
-            Text(
-                text = label,
-                style = TextStyle(
-                    fontFamily = OnboardingFont,
-                    fontWeight = FontWeight.Normal,
-                    fontSize = 14.sp,
-                ),
-            )
-        },
-        textStyle = TextStyle(
-            color = Color.Black,
-            fontFamily = OnboardingFont,
-            fontWeight = FontWeight.Medium,
-            fontSynthesis = FontSynthesis.None,
-            fontSize = 17.sp,
-            letterSpacing = 0.sp,
-        ),
-        keyboardOptions = KeyboardOptions(
-            capitalization = KeyboardCapitalization.Words,
-            imeAction = ImeAction.Done,
-        ),
-        keyboardActions = KeyboardActions(onDone = { onDone() }),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedTextColor = Color.Black,
-            unfocusedTextColor = Color.Black,
-            disabledTextColor = Color.Black.copy(alpha = 0.6f),
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = Color.White.copy(alpha = 0.88f),
-            disabledContainerColor = Color.White.copy(alpha = 0.7f),
-            focusedBorderColor = Color.Black,
-            unfocusedBorderColor = FieldUnfocusedBorder,
-            cursorColor = accent,
-            focusedLabelColor = Color.Black,
-            unfocusedLabelColor = Muted,
-        ),
-    )
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.Start,
+    ) {
+        Text(
+            text = "What should we call you?",
+            style = TextStyle(
+                color = OnboardingRestoreBright,
+                fontFamily = OnboardingFont,
+                fontWeight = FontWeight.Medium,
+                fontSynthesis = FontSynthesis.None,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+            ),
+        )
+        Spacer(Modifier.height(8.dp))
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            enabled = enabled,
+            singleLine = true,
+            isError = isError,
+            shape = RoundedCornerShape(16.dp),
+            placeholder = {
+                Text(
+                    text = "Your name",
+                    style = TextStyle(
+                        color = OnboardingCopyInk.copy(alpha = 0.72f),
+                        fontFamily = OnboardingFont,
+                        fontWeight = FontWeight.Normal,
+                        fontSynthesis = FontSynthesis.None,
+                        fontSize = 16.sp,
+                        lineHeight = 22.sp,
+                    ),
+                )
+            },
+            textStyle = TextStyle(
+                color = OnboardingHeadlineInk,
+                fontFamily = OnboardingFont,
+                fontWeight = FontWeight.Medium,
+                fontSynthesis = FontSynthesis.None,
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
+                letterSpacing = 0.sp,
+            ),
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedTextColor = OnboardingHeadlineInk,
+                unfocusedTextColor = OnboardingHeadlineInk,
+                disabledTextColor = OnboardingHeadlineInk.copy(alpha = 0.6f),
+                errorTextColor = OnboardingHeadlineInk,
+                focusedContainerColor = OnboardingFieldContainerFocused,
+                unfocusedContainerColor = OnboardingFieldContainer,
+                disabledContainerColor = OnboardingFieldContainer.copy(alpha = 0.65f),
+                errorContainerColor = OnboardingFieldContainer,
+                focusedBorderColor = OnboardingPrimaryBlue,
+                unfocusedBorderColor = OnboardingFieldBorder,
+                disabledBorderColor = OnboardingFieldBorder.copy(alpha = 0.5f),
+                errorBorderColor = OnboardingValidationInk,
+                cursorColor = OnboardingPrimaryBlue,
+                errorCursorColor = OnboardingValidationInk,
+            ),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 20.dp)
+                .padding(top = 6.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (isError) {
+                Text(
+                    text = "Please enter your name to continue.",
+                    style = TextStyle(
+                        color = OnboardingValidationInk,
+                        fontFamily = OnboardingFont,
+                        fontWeight = FontWeight.Normal,
+                        fontSynthesis = FontSynthesis.None,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                    ),
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -840,117 +860,22 @@ private fun PrivacyNotice() {
         horizontalArrangement = Arrangement.spacedBy(7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Canvas(Modifier.size(13.dp)) {
-            val unit = size.minDimension / 24f
-            val stroke = Stroke(1.7f * unit, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            drawRoundRect(
-                color = Muted,
-                topLeft = Offset(4.5f * unit, 10f * unit),
-                size = Size(15f * unit, 10.5f * unit),
-                cornerRadius = CornerRadius(2.5f * unit),
-                style = stroke,
-            )
-            drawArc(
-                color = Muted,
-                startAngle = 180f,
-                sweepAngle = 180f,
-                useCenter = false,
-                topLeft = Offset(7.5f * unit, 3.5f * unit),
-                size = Size(9f * unit, 11f * unit),
-                style = stroke,
-            )
-        }
+        HomeIcon(
+            glyph = HomeGlyph.Lock,
+            color = OnboardingCopyInk,
+            modifier = Modifier.size(13.dp),
+        )
         Text(
             text = stringResource(R.string.onboarding_name_explanation),
             style = TextStyle(
-                color = Muted,
+                color = OnboardingCopyInk,
                 fontFamily = OnboardingFont,
                 fontWeight = FontWeight.Normal,
+                fontSynthesis = FontSynthesis.None,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
             ),
         )
-    }
-}
-
-@Composable
-private fun ContinueButton(
-    enabled: Boolean,
-    reducedMotion: Boolean,
-    onClick: () -> Unit,
-) {
-    val accent = LocalDashboardTheme.current.secondaryAccent
-    val onAccent = if (accent.luminance() > 0.52f) LightInk else Color.White
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressScale = if (enabled) rememberPressScale(interactionSource, pressedScale = 0.975f) else 1f
-    val containerColor by animateColorAsState(
-        targetValue = if (enabled) accent else DisabledContainer,
-        animationSpec = if (reducedMotion) snap() else tween(durationMillis = 220),
-        label = "ContinueContainerColor",
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (enabled) onAccent else DisabledContent,
-        animationSpec = if (reducedMotion) snap() else tween(durationMillis = 220),
-        label = "ContinueContentColor",
-    )
-
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        interactionSource = interactionSource,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 58.dp)
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            },
-        shape = CircleShape,
-        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-            disabledContainerColor = containerColor,
-            disabledContentColor = contentColor,
-        ),
-        elevation = ButtonDefaults.buttonElevation(
-            defaultElevation = 0.dp,
-            pressedElevation = 0.dp,
-            disabledElevation = 0.dp,
-        ),
-    ) {
-        val activeColor = LocalContentColor.current
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = "Continue",
-                style = TextStyle(
-                    color = activeColor,
-                    fontFamily = OnboardingFont,
-                    fontWeight = FontWeight.Bold,
-                    fontSynthesis = FontSynthesis.None,
-                    fontSize = 16.sp,
-                    lineHeight = 20.sp,
-                ),
-            )
-            Canvas(Modifier.size(18.dp)) {
-                val tip = Offset(size.width * 0.84f, center.y)
-                val wing = size.width * 0.28f
-                val strokeWidth = 1.9.dp.toPx()
-                drawLine(activeColor, Offset(size.width * 0.16f, center.y), tip, strokeWidth, StrokeCap.Round)
-                for (direction in listOf(-1, 1)) {
-                    drawLine(
-                        activeColor,
-                        tip,
-                        tip + Offset(-wing, wing * direction),
-                        strokeWidth,
-                        StrokeCap.Round,
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -992,18 +917,19 @@ private fun PersonalizationEntrance(
     }
 }
 
-@Preview(name = "Personalization empty", showBackground = true, backgroundColor = 0xFFFAF8F5)
+@Preview(name = "Personalization empty", widthDp = 393, heightDp = 852, showBackground = true, backgroundColor = 0xFF070A13)
 @Composable
 private fun PersonalizationEmptyPreview() {
     SpendsenseTheme(darkTheme = false, dynamicColor = false) {
         PersonalizationScreen(
             onBack = {},
             onContinue = {},
+            onPickPhoto = {},
         )
     }
 }
 
-@Preview(name = "Personalization filled", showBackground = true, backgroundColor = 0xFFFAF8F5)
+@Preview(name = "Personalization filled", widthDp = 393, heightDp = 852, showBackground = true, backgroundColor = 0xFF070A13)
 @Composable
 private fun PersonalizationFilledPreview() {
     SpendsenseTheme(darkTheme = false, dynamicColor = false) {
@@ -1011,6 +937,31 @@ private fun PersonalizationFilledPreview() {
             onBack = {},
             onContinue = {},
             initialDraftName = "Aman",
+            onPickPhoto = {},
+        )
+    }
+}
+
+@Preview(name = "Personalization compact", widthDp = 360, heightDp = 640, showBackground = true, backgroundColor = 0xFF070A13)
+@Composable
+private fun PersonalizationCompactPreview() {
+    SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+        PersonalizationScreen(
+            onBack = {},
+            onContinue = {},
+            onPickPhoto = {},
+        )
+    }
+}
+
+@Preview(name = "Personalization large font", widthDp = 393, heightDp = 852, fontScale = 1.3f, showBackground = true, backgroundColor = 0xFF070A13)
+@Composable
+private fun PersonalizationLargeFontPreview() {
+    SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+        PersonalizationScreen(
+            onBack = {},
+            onContinue = {},
+            onPickPhoto = {},
         )
     }
 }
