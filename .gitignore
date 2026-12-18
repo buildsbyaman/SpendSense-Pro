@@ -51,3 +51,8 @@ desktop.ini
 
 # Local-only files
 skills/
+
+# Local Vercel configuration
+.env*
+.vercel/
+/site-dist/

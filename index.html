@@ -492,8 +492,130 @@
         }
       }
 
-      .hero-title {
+      .hero-heading {
         grid-column: 1 / -1;
+      }
+
+      .hero-contribute,
+      #support button {
+        font-family: inherit;
+        cursor: pointer;
+      }
+
+      #support {
+        margin: auto;
+        width: min(29rem, 92vw);
+        padding: clamp(20px, 5vw, 36px);
+        background: var(--bg);
+        color: var(--fg);
+        border: 1px solid var(--border);
+      }
+
+      #support::backdrop {
+        background: rgba(24, 21, 26, 0.55);
+      }
+      #support header,
+      .presets {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      #support h2 {
+        flex: 1;
+        font: 500 1.75rem/1.2 var(--font-sans);
+        letter-spacing: -0.025em;
+      }
+      #support p {
+        color: var(--secondary);
+        margin-top: 12px;
+      }
+      #support button,
+      #support input {
+        background: transparent;
+        color: inherit;
+        border: 1px solid var(--border);
+        border-radius: 1px;
+        min-height: 44px;
+        font: inherit;
+      }
+      #support button {
+        flex: 1;
+      }
+      #support header button {
+        flex: 0 0 44px;
+        border: none;
+        font-size: 26px;
+      }
+      #support form {
+        margin-top: 24px;
+      }
+      #support input {
+        display: block;
+        width: 100%;
+        margin: 8px 0 12px;
+        padding: 10px;
+        font-size: 22px;
+      }
+      #support button:hover,
+      #support [aria-pressed="true"],
+      #support [type="submit"] {
+        background: var(--fg);
+        color: var(--bg);
+        border-color: var(--fg);
+      }
+      #support [type="submit"] {
+        width: 100%;
+        min-height: 52px;
+        margin-top: 24px;
+      }
+      #support :focus-visible {
+        outline: 2px solid var(--color-focus-ring);
+        outline-offset: 2px;
+      }
+      #support :disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      #support [role="status"]:empty {
+        display: none;
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        #support[open] {
+          animation: blurFadeIn 0.3s var(--ease-out-expo);
+        }
+      }
+
+      .hero-contribute {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--spacing-6);
+        margin-top: var(--spacing-6);
+        padding: 0 var(--spacing-6);
+        min-height: clamp(52px, 4vw, 64px);
+        background: var(--fg);
+        color: var(--bg);
+        border: 1px solid var(--fg);
+        border-radius: 1px;
+        font-size: clamp(18px, 1.3vw, 22px);
+        font-weight: 500;
+        text-decoration: none;
+        transition:
+          background-color 0.25s ease,
+          color 0.25s ease;
+      }
+
+      .hero-contribute:hover,
+      .hero-contribute:focus-visible {
+        background: var(--bg);
+        color: var(--fg);
+      }
+
+      .hero-contribute:focus-visible {
+        outline: 2px solid var(--color-focus-ring);
+        outline-offset: 4px;
+      }
+
+      .hero-title {
         width: 100%;
         font-size: clamp(3rem, 12vw, 5.25rem);
         font-weight: 500;
@@ -1421,10 +1543,33 @@
 
     <!-- ── Hero Section ───────────────────────────────────────────────────────── -->
     <section class="hero-section" aria-label="Introduction">
-      <h1 class="hero-title">
-        <span class="hero-last">SpendSense</span>
-        <span class="hero-first">Pro</span>
-      </h1>
+      <div class="hero-heading">
+        <h1 class="hero-title">
+          <span class="hero-last">SpendSense</span>
+          <span class="hero-first">Pro</span>
+        </h1>
+        <button
+          type="button"
+          class="hero-contribute"
+          aria-haspopup="dialog"
+          aria-controls="support"
+        >
+          Contribute
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 20 20"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M4 16 16 4M5 4h11v11"
+              stroke="currentColor"
+              stroke-width="1.7"
+            />
+          </svg>
+        </button>
+      </div>
 
       <div class="hero-subtitle-wrap">
         <div>
@@ -1746,6 +1891,189 @@
     </footer>
 
     <!-- ── Scripts: Theme Toggle, Mobile Menu, Reveal Observer, Smooth Scroll ── -->
+    <dialog id="support" aria-labelledby="support-title">
+      <header>
+        <h2 id="support-title">Support SpendSense Pro</h2>
+        <button type="button" aria-label="Close">×</button>
+      </header>
+      <p>Help fund new features, bug fixes and ongoing maintenance.</p>
+      <form>
+        <label for="amount">One-time contribution (₹)</label>
+        <input
+          id="amount"
+          type="number"
+          inputmode="decimal"
+          min="10"
+          step="0.01"
+          required
+          autofocus
+        />
+        <div class="presets">
+          <button type="button" value="50">₹50</button>
+          <button type="button" value="100">₹100</button>
+          <button type="button" value="250">₹250</button>
+          <button type="button" value="500">₹500</button>
+        </div>
+        <button type="submit">Continue to Razorpay →</button>
+      </form>
+      <p role="status"></p>
+    </dialog>
+
+    <script>
+      (() => {
+        const dialog = document.querySelector("#support");
+        const form = dialog.querySelector("form");
+        const input = form.querySelector("input");
+        const presets = form.querySelectorAll(".presets button");
+        const submit = form.querySelector('[type="submit"]');
+        const status = dialog.querySelector('[role="status"]');
+        const trigger = document.querySelector(".hero-contribute");
+        let confirmed = false;
+        trigger.onclick = () => {
+          if (confirmed) {
+            confirmed = false;
+            form.reset();
+            input.oninput();
+            form.hidden = false;
+            busy(false);
+            status.textContent = "";
+          }
+          dialog.showModal();
+        };
+        dialog.querySelector("header button").onclick = () => dialog.close();
+        input.oninput = () => {
+          input.setCustomValidity("");
+          presets.forEach((button) =>
+            button.setAttribute("aria-pressed", +button.value === +input.value),
+          );
+        };
+        presets.forEach((button) => {
+          button.onclick = () => {
+            input.value = button.value;
+            input.oninput();
+          };
+        });
+
+        function loadCheckout() {
+          if (window.Razorpay) return Promise.resolve();
+          return new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://checkout.razorpay.com/v1/checkout.js";
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.appendChild(script);
+          });
+        }
+
+        async function request(body, signal) {
+          const response = await fetch("/api/contribution", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+            signal,
+          });
+          if (!response.ok) throw new Error("Payment request failed");
+          return response.json();
+        }
+
+        function busy(active) {
+          form
+            .querySelectorAll("input, button")
+            .forEach((control) => (control.disabled = active));
+        }
+
+        form.onsubmit = async (event) => {
+          event.preventDefault();
+          if (submit.disabled) return;
+          const amount = Math.round(input.valueAsNumber * 100);
+          if (
+            !Number.isSafeInteger(amount) ||
+            amount < 1000 ||
+            amount / 100 !== input.valueAsNumber
+          ) {
+            input.setCustomValidity(
+              "Enter at least ₹10 with up to two decimal places.",
+            );
+            return input.reportValidity();
+          }
+          busy(true);
+          status.textContent = "Opening checkout…";
+          const controller = new AbortController();
+          const cancel = () => controller.abort();
+          dialog.addEventListener("close", cancel);
+          try {
+            await loadCheckout();
+            if (!dialog.open || controller.signal.aborted) {
+              busy(false);
+              return;
+            }
+            const { key, orderId, token } = await request(
+              { action: "create", amount },
+              controller.signal,
+            );
+            if (!dialog.open || controller.signal.aborted) {
+              busy(false);
+              return;
+            }
+            let paid = false;
+            const checkout = new Razorpay({
+              key,
+              order_id: orderId,
+              amount,
+              currency: "INR",
+              name: "SpendSense Pro",
+              description: "Development and maintenance",
+              theme: { color: "#242126" },
+              hidden: { contact: true, email: true },
+              modal: {
+                ondismiss() {
+                  if (paid) return;
+                  busy(false);
+                  status.textContent = "";
+                  dialog.showModal();
+                },
+              },
+              async handler(result) {
+                paid = true;
+                form.hidden = true;
+                status.textContent = "Checking payment…";
+                dialog.showModal();
+                try {
+                  const confirmation = await request({
+                    action: "verify",
+                    orderId,
+                    token,
+                    amount,
+                    paymentId: result.razorpay_payment_id,
+                    signature: result.razorpay_signature,
+                  });
+                  if (!confirmation.verified) throw new Error();
+                  status.textContent =
+                    "Payment confirmed. Thank you for supporting SpendSense Pro!";
+                  confirmed = true;
+                } catch {
+                  status.textContent =
+                    "Payment unconfirmed. Check your bank before paying again. Reference: " +
+                    result.razorpay_payment_id;
+                }
+              },
+            });
+            dialog.removeEventListener("close", cancel);
+            dialog.close();
+            checkout.open();
+          } catch {
+            if (!controller.signal.aborted) {
+              dialog.showModal();
+              status.textContent = "Checkout couldn’t open. Please try again.";
+            }
+            busy(false);
+          } finally {
+            dialog.removeEventListener("close", cancel);
+          }
+        };
+      })();
+    </script>
+
     <script>
       (function () {
         // 1. Current Year
