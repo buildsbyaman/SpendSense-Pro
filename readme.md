@@ -33,26 +33,34 @@
 <table>
   <tr>
     <td align="center">
-      <img src="brand/readme/wallets.svg" width="100" alt=""><br>
-      <strong>Wallets and transactions</strong><br>
-      Track income, expenses, and transfers across cash, cards, and bank accounts.
+      <br>
+      <img src="brand/readme/wallets.svg" width="100" alt=""><br><br>
+      <strong>Wallets and transactions</strong>
+      <p>Track income, expenses, and transfers across cash, cards, and bank accounts.</p>
+      <br>
     </td>
     <td align="center">
-      <img src="brand/readme/trends.svg" width="100" alt=""><br>
-      <strong>Spending analytics</strong><br>
-      Compare spending over time and see which categories take up the most.
+      <br>
+      <img src="brand/readme/trends.svg" width="100" alt=""><br><br>
+      <strong>Spending analytics</strong>
+      <p>Compare spending over time and see which categories take up the most.</p>
+      <br>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="brand/readme/budgets.svg" width="100" alt=""><br>
-      <strong>Category budgets</strong><br>
-      Set monthly or custom spending limits and see what’s left.
+      <br>
+      <img src="brand/readme/budgets.svg" width="100" alt=""><br><br>
+      <strong>Category budgets</strong>
+      <p>Set monthly or custom spending limits and see what’s left.</p>
+      <br>
     </td>
     <td align="center">
-      <img src="brand/readme/subscriptions.svg" width="100" alt=""><br>
-      <strong>Subscription tracking</strong><br>
-      See upcoming billing dates and what recurring plans cost per month.
+      <br>
+      <img src="brand/readme/subscriptions.svg" width="100" alt=""><br><br>
+      <strong>Subscription tracking</strong>
+      <p>See upcoming billing dates and what recurring plans cost per month.</p>
+      <br>
     </td>
   </tr>
 </table>
