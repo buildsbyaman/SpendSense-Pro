@@ -114,9 +114,6 @@ internal fun ProfileScreen(
     val ink = DashboardInk
     val muted = ink.copy(alpha = 0.68f)
     val border = ink.copy(alpha = 0.16f)
-    val version = remember(context) {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-    }
     var action by rememberSaveable { mutableStateOf<ProfileAction?>(null) }
     var deleteAllDialogOpen by rememberSaveable { mutableStateOf(false) }
     var developerUnlocked by remember {
@@ -345,57 +342,53 @@ internal fun ProfileScreen(
                 ) {
                     HorizontalDivider(color = border)
                     Spacer(Modifier.height(28.dp))
-                    Text("SpendSense Pro.", style = dashboardType(18, true, ink))
-                    if (version.isNotBlank()) {
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = "Version $version",
-                            modifier = Modifier
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                ) {
-                                    val nowMs = System.currentTimeMillis()
-                                    if (developerUnlocked) {
-                                        if (nowMs - unlockedAtMs > 1_200L) {
-                                            if (!isPreview) {
-                                                DemoDataSupport.setDeveloperUnlocked(context, false)
-                                            }
-                                            developerUnlocked = false
-                                            versionTapCount = 0
-                                            onSavedToast("Demo toggle hidden")
+                    Text(
+                        text = "SpendSense Pro.",
+                        modifier = Modifier
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                val nowMs = System.currentTimeMillis()
+                                if (developerUnlocked) {
+                                    if (nowMs - unlockedAtMs > 1_200L) {
+                                        if (!isPreview) {
+                                            DemoDataSupport.setDeveloperUnlocked(context, false)
                                         }
+                                        developerUnlocked = false
+                                        versionTapCount = 0
+                                        onSavedToast("Demo toggle hidden")
+                                    }
+                                } else {
+                                    val nextCount = if (nowMs - lastVersionTapAt <= 2_500L) {
+                                        versionTapCount + 1
                                     } else {
-                                        val nextCount = if (nowMs - lastVersionTapAt <= 2_500L) {
-                                            versionTapCount + 1
-                                        } else {
-                                            1
+                                        1
+                                    }
+                                    lastVersionTapAt = nowMs
+                                    if (nextCount >= 5) {
+                                        versionTapCount = 0
+                                        unlockedAtMs = nowMs
+                                        if (!isPreview) {
+                                            DemoDataSupport.setDeveloperUnlocked(context, true)
                                         }
-                                        lastVersionTapAt = nowMs
-                                        if (nextCount >= 5) {
-                                            versionTapCount = 0
-                                            unlockedAtMs = nowMs
-                                            if (!isPreview) {
-                                                DemoDataSupport.setDeveloperUnlocked(context, true)
-                                            }
-                                            developerUnlocked = true
-                                            onSavedToast("Demo toggle unlocked in Help & feedback")
-                                        } else {
-                                            versionTapCount = nextCount
-                                        }
+                                        developerUnlocked = true
+                                        onSavedToast("Demo toggle unlocked in Help & feedback")
+                                    } else {
+                                        versionTapCount = nextCount
                                     }
                                 }
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                            style = dashboardType(15, color = muted),
+                            }
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                        style = dashboardType(18, true, ink)
+                    )
+                    if (!developerUnlocked && versionTapCount in 3..4) {
+                        val remaining = 5 - versionTapCount
+                        val stepLabel = if (remaining == 1) "step" else "steps"
+                        Text(
+                            "$remaining more $stepLabel",
+                            style = dashboardType(11, color = muted),
                         )
-                        if (!developerUnlocked && versionTapCount in 3..4) {
-                            val remaining = 5 - versionTapCount
-                            val stepLabel = if (remaining == 1) "step" else "steps"
-                            Text(
-                                "$remaining more $stepLabel",
-                                style = dashboardType(11, color = muted),
-                            )
-                        }
                     }
                     Spacer(Modifier.height(8.dp))
                 }
