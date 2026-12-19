@@ -1,6 +1,14 @@
 package com.buildsbyaman.spendsense.ui.profile
 
 import android.provider.Settings
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,11 +20,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.buildsbyaman.spendsense.R
+import com.buildsbyaman.spendsense.support.SupportReminders
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +46,9 @@ import com.buildsbyaman.spendsense.platform.isDeviceLockConfigured
 import com.buildsbyaman.spendsense.ui.components.HomeGlyph
 import com.buildsbyaman.spendsense.ui.components.HomeIcon
 import com.buildsbyaman.spendsense.ui.components.SpendSenseDialog
+import com.buildsbyaman.spendsense.ui.components.TopSuccessToastHost
+import com.buildsbyaman.spendsense.ui.components.TopToastMessage
+import com.buildsbyaman.spendsense.ui.components.rememberReducedMotion
 import com.buildsbyaman.spendsense.ui.theme.DashboardBorder
 import com.buildsbyaman.spendsense.ui.theme.DashboardCanvas
 import com.buildsbyaman.spendsense.ui.theme.DashboardInk
@@ -255,143 +272,186 @@ private fun HelpFeedbackDialogContent(
     onDismiss: () -> Unit,
     onOpenFeedback: () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 24.dp)
-            .widthIn(max = 420.dp),
-        shape = RoundedCornerShape(26.dp),
-        color = DashboardCanvas,
-        border = BorderStroke(1.dp, DashboardBorder),
-        shadowElevation = 16.dp
-    ) {
-        val contentInset = 24.dp
-        Column(
+    var reminderToast by remember { mutableStateOf<TopToastMessage?>(null) }
+    var nextToastId by remember { mutableLongStateOf(0L) }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Surface(
             modifier = Modifier
-                .padding(vertical = contentInset)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .widthIn(max = 420.dp),
+            shape = RoundedCornerShape(26.dp),
+            color = DashboardCanvas,
+            border = BorderStroke(1.dp, DashboardBorder),
+            shadowElevation = 16.dp
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = contentInset),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            val contentInset = 24.dp
+            Column(
+                modifier = Modifier
+                    .padding(vertical = contentInset)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(18.dp)
             ) {
-                Box(
-                    Modifier
-                        .size(44.dp)
-                        .background(DashboardSurface, CircleShape),
-                    contentAlignment = Alignment.Center
+                Row(
+                    modifier = Modifier.padding(horizontal = contentInset),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    HomeIcon(HomeGlyph.Help, DashboardInk, Modifier.size(20.dp))
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(
+                        Modifier.size(44.dp).background(DashboardSurface, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        HomeIcon(HomeGlyph.Help, DashboardInk, Modifier.size(20.dp))
+                    }
                     Text(
                         "Help & feedback",
                         modifier = Modifier.semantics { heading() },
-                        style = dashboardType(22, medium = true)
-                    )
-                    Text(
-                        "Basic guides & Play Store feedback",
-                        style = dashboardType(13, color = DashboardMuted)
+                        style = dashboardType(22, medium = true),
                     )
                 }
-            }
 
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = contentInset),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text("Basic guides", style = dashboardType(13, medium = true, color = DashboardMuted))
-                HelpGuideItem(
-                    title = "1. Set up wallets",
-                    description = "Add bank, cash, or card accounts in Wallets."
-                )
-                HelpGuideItem(
-                    title = "2. Track activity",
-                    description = "Tap + to log income, expenses, or transfers."
-                )
-                HelpGuideItem(
-                    title = "3. Review & edit",
-                    description = "Check Analytics or tap any History row to edit."
-                )
-                HelpGuideItem(
-                    title = "4. Backup & restore",
-                    description = "Save an encrypted backup in Profile for easy restore."
-                )
-                if (onStartGuide != null) {
-                    Spacer(Modifier.height(2.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(DashboardSurface)
-                            .clickable(role = Role.Button, onClick = onStartGuide)
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = contentInset),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (onStartGuide != null) {
+                        HelpActionRow(
+                            title = "Take interactive UI tour",
+                            onClick = onStartGuide,
+                        )
+                    }
+
+                    var guidesExpanded by rememberSaveable { mutableStateOf(false) }
+                    val reducedMotion = rememberReducedMotion()
+                    val targetRotation = if (guidesExpanded) -90f else 90f
+                    val animatedRotation by animateFloatAsState(targetRotation, label = "Guide chevron")
+                    val guidesState = stringResource(
+                        if (guidesExpanded) R.string.help_guides_expanded else R.string.help_guides_collapsed,
+                    )
+                    Column(
+                        Modifier.fillMaxWidth()
+                            .border(1.dp, DashboardBorder, RoundedCornerShape(16.dp)),
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .background(DashboardCanvas, CircleShape),
-                            contentAlignment = Alignment.Center,
+                        HelpActionRow(
+                            title = "Basic guides",
+                            chevronRotation = if (reducedMotion) targetRotation else animatedRotation,
+                            modifier = Modifier.semantics { stateDescription = guidesState },
+                            onClick = { guidesExpanded = !guidesExpanded },
+                        )
+                        AnimatedVisibility(
+                            visible = guidesExpanded,
+                            enter = if (reducedMotion) EnterTransition.None else expandVertically() + fadeIn(),
+                            exit = if (reducedMotion) ExitTransition.None else shrinkVertically() + fadeOut(),
                         ) {
-                            HomeIcon(HomeGlyph.Compass, DashboardInk, Modifier.size(18.dp))
+                            Column {
+                                HorizontalDivider(Modifier.padding(horizontal = 14.dp), color = DashboardBorder)
+                                Column(
+                                    Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    HelpGuideItem("Set up wallets", "Add bank, cash, or card accounts in Wallets.")
+                                    HelpGuideItem("Track activity", "Tap + to log income, expenses, or transfers.")
+                                    HelpGuideItem("Review & edit", "Check Analytics or tap any History row to edit.")
+                                    HelpGuideItem("Backup & restore", "Save an encrypted backup from your profile.")
+                                }
+                                }
                         }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text("Take interactive UI tour", style = dashboardType(14, medium = true))
-                            Text(
-                                "Walk through Home, Wallets, History & Profile",
-                                style = dashboardType(12, color = DashboardMuted),
-                            )
-                        }
-                        HomeIcon(HomeGlyph.Chevron, DashboardMuted, Modifier.size(16.dp))
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = contentInset),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    HorizontalDivider(color = DashboardBorder)
+                    val context = LocalContext.current
+                    ProfileToggleRow(
+                        title = stringResource(R.string.support_reminders_enabled),
+                        subtitle = stringResource(R.string.support_reminders_description),
+                        ink = DashboardInk,
+                        muted = DashboardMuted,
+                        checked = SupportReminders.enabled,
+                        labelPrefix = "SupportReminders",
+                        onToggle = {
+                            val enabled = !SupportReminders.enabled
+                            SupportReminders.setEnabled(context, enabled)
+                            val message = if (enabled) R.string.support_reminders_on else R.string.support_reminders_off
+                            reminderToast = TopToastMessage(nextToastId++, context.getString(message))
+                        },
+                    )
+                }
+
+                if (developerUnlocked && ledger != null) {
+                    HorizontalDivider(Modifier.padding(horizontal = contentInset), color = DashboardBorder)
+                    InlineDemoDataToggle(
+                        ledger = ledger,
+                        onLedgerUpdated = onLedgerUpdated,
+                        onStatusMessage = onStatusMessage,
+                        ink = DashboardInk,
+                        muted = DashboardMuted,
+                        border = DashboardBorder,
+                        modifier = Modifier.padding(horizontal = contentInset - DemoDataToggleContentInset),
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = contentInset),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 50.dp)
+                            .clip(CircleShape)
+                            .background(DashboardInk.copy(alpha = 0.06f))
+                            .clickable(role = Role.Button, onClick = onDismiss),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Close", style = dashboardType(14, medium = true))
+                    }
+                    Button(
+                        onClick = onOpenFeedback,
+                        modifier = Modifier.weight(1f).heightIn(min = 50.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = DashboardInk,
+                            contentColor = DashboardCanvas
+                        )
+                    ) {
+                        Text(
+                            stringResource(R.string.help_play_store_feedback),
+                            style = dashboardType(14, medium = true, color = Color.Unspecified),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        )
                     }
                 }
             }
-
-            if (developerUnlocked && ledger != null) {
-                HorizontalDivider(Modifier.padding(horizontal = contentInset), color = DashboardBorder)
-                InlineDemoDataToggle(
-                    ledger = ledger,
-                    onLedgerUpdated = onLedgerUpdated,
-                    onStatusMessage = onStatusMessage,
-                    ink = DashboardInk,
-                    muted = DashboardMuted,
-                    border = DashboardBorder,
-                    modifier = Modifier.padding(horizontal = contentInset - DemoDataToggleContentInset),
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = contentInset),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 50.dp)
-                        .clip(CircleShape)
-                        .background(DashboardInk.copy(alpha = 0.06f))
-                        .clickable(role = Role.Button, onClick = onDismiss),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Close", style = dashboardType(14, medium = true))
-                }
-                Button(
-                    onClick = onOpenFeedback,
-                    modifier = Modifier.weight(1f).heightIn(min = 50.dp),
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = DashboardInk,
-                        contentColor = DashboardCanvas
-                    )
-                ) {
-                    Text("Play Store", style = dashboardType(14, medium = true, color = Color.Unspecified))
-                }
-            }
         }
+        TopSuccessToastHost(
+            toast = reminderToast,
+            onDismiss = { reminderToast = null },
+            modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 20.dp),
+        )
+    }
+}
+
+@Composable
+private fun HelpActionRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    chevronRotation: Float = 0f,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(title, Modifier.weight(1f), style = dashboardType(15, medium = true))
+        HomeIcon(HomeGlyph.Chevron, DashboardMuted, Modifier.size(16.dp).rotate(chevronRotation))
     }
 }
 

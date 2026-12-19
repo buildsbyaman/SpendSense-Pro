@@ -13,6 +13,16 @@ class ReminderSettingsTest {
     private val zone = ZoneId.of("Asia/Kolkata")
 
     @Test
+    fun schedulerReportsFailureInsteadOfPretendingAlarmWasInstalled() {
+        assertEquals(ReminderScheduleResult.Failed, attemptReminderSchedule { throw SecurityException() })
+        assertEquals(ReminderScheduleResult.Failed, attemptReminderSchedule { throw IllegalStateException() })
+        assertEquals(ReminderScheduleResult.NoAlarm, attemptReminderSchedule { ReminderScheduleResult.NoAlarm })
+        assertEquals(ReminderScheduleResult.Kept, attemptReminderSchedule { ReminderScheduleResult.Kept })
+        assertEquals(ReminderScheduleResult.Scheduled, attemptReminderSchedule { ReminderScheduleResult.Scheduled })
+    }
+
+
+    @Test
     fun dailyReminderSchedulesTodayWhenBeforeTargetTime() {
         val settings = ReminderSettings(
             enabled = true,

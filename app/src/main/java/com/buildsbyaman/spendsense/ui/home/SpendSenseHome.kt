@@ -36,6 +36,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.ui.draw.blur
+import com.buildsbyaman.spendsense.support.ReminderPrompt
+import com.buildsbyaman.spendsense.support.SupportReminders
+import com.buildsbyaman.spendsense.support.PlaySupportRepository
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -76,14 +85,13 @@ import com.buildsbyaman.spendsense.finance.TransactionType
 import com.buildsbyaman.spendsense.finance.WalletType
 import com.buildsbyaman.spendsense.finance.entryPage
 import com.buildsbyaman.spendsense.notifications.ReminderPreferences
-import com.buildsbyaman.spendsense.notifications.cancelReminder
 import com.buildsbyaman.spendsense.platform.matchAppRefreshRate
 import com.buildsbyaman.spendsense.platform.AppEntry
 import com.buildsbyaman.spendsense.preferences.ProfileSettings
-import com.buildsbyaman.spendsense.preferences.deleteAllProfileAvatars
 import com.buildsbyaman.spendsense.ui.backup.ExportScreen
 import com.buildsbyaman.spendsense.ui.backup.RestoreScreen
 import com.buildsbyaman.spendsense.ui.backup.applyRestoredBackup
+import com.buildsbyaman.spendsense.ui.backup.resetLocalData
 import com.buildsbyaman.spendsense.ui.components.LedgerReportIndicator
 import com.buildsbyaman.spendsense.ui.components.LedgerReportState
 import com.buildsbyaman.spendsense.ui.components.LoadingSkeleton
@@ -145,6 +153,7 @@ internal fun SpendSenseHome(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val undoSnackbars = remember { SnackbarHostState() }
     var ledger by remember { mutableStateOf<Ledger?>(null) }
     var startupOverview by remember { mutableStateOf<Ledger?>(null) }
     var dataVersion by remember { mutableLongStateOf(0L) }
@@ -190,14 +199,17 @@ internal fun SpendSenseHome(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     var handledAutoLogVersion by remember { mutableLongStateOf(store.autoLogVersion.value) }
+    val autoLogVersion by store.autoLogVersion.collectAsState()
+    var resumeRefresh by remember { mutableIntStateOf(0) }
     val requiresFullLedger = screen == HomeDestination.Profile || profileRoute != null
     LaunchedEffect(store, reload) {
         loadError = false
         if (ledger != null) return@LaunchedEffect
         try {
             store.syncDueSubscriptions()
-            handledAutoLogVersion = store.autoLogVersion.value
+            val refreshedVersion = store.autoLogVersion.value
             startupOverview = store.loadOverview()
+            handledAutoLogVersion = refreshedVersion
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -214,19 +226,12 @@ internal fun SpendSenseHome(
                     scope.launch {
                         try {
                             store.syncDueSubscriptions()
-                            val latestAutoLogVersion = store.autoLogVersion.value
-                            if (latestAutoLogVersion != handledAutoLogVersion) {
-                                handledAutoLogVersion = latestAutoLogVersion
-                                startupOverview = store.loadOverview()
-                                if (ledger != null) {
-                                    ledger = store.load()
-                                }
-                                dataVersion++
-                            }
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {
+                            // Keep the existing overview available.
                         }
+                        resumeRefresh++
                     }
                 }
             }
@@ -235,7 +240,25 @@ internal fun SpendSenseHome(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val hasOverview = startupOverview != null
-    LaunchedEffect(store, reload, requiresFullLedger, hasOverview) {
+    LaunchedEffect(store, autoLogVersion, dataVersion, saving, hasOverview, resumeRefresh) {
+        if (!hasOverview || saving || autoLogVersion == handledAutoLogVersion) return@LaunchedEffect
+        val version = dataVersion
+        try {
+            val fullLedger = if (ledger != null) store.load() else null
+            val overview = fullLedger ?: store.loadOverview()
+            if (version == dataVersion && !saving) {
+                startupOverview = overview
+                if (fullLedger != null) ledger = fullLedger
+                handledAutoLogVersion = autoLogVersion
+                dataVersion++
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Keep the version pending so the next resume can retry it.
+        }
+    }
+    LaunchedEffect(store, reload, requiresFullLedger, hasOverview, dataVersion) {
         if (!requiresFullLedger || !hasOverview || ledger != null) return@LaunchedEffect
         loadError = false
         val versionAtStart = dataVersion
@@ -369,6 +392,7 @@ internal fun SpendSenseHome(
     fun update(
         nextEditor: Editor? = null,
         successMessage: String? = null,
+        overviewOnly: Boolean = false,
         operation: suspend () -> Ledger,
     ) {
         if (saving) return
@@ -376,7 +400,13 @@ internal fun SpendSenseHome(
         editorError = null
         scope.launch {
             try {
-                ledger = operation()
+                val changed = operation()
+                if (overviewOnly) {
+                    startupOverview = changed
+                    ledger = null
+                } else {
+                    ledger = changed
+                }
                 dataVersion++
                 addTransactionAfterWallet = nextEditor == Editor.Wallet && addTransactionAfterWallet
                 if (nextEditor == null) {
@@ -390,11 +420,21 @@ internal fun SpendSenseHome(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                editorError = "Couldn’t save the change. Please try again."
+                val message = "Couldn’t save the change. Please try again."
+                editorError = message
+                if (editor == null && screen != HomeDestination.Wallets) {
+                    undoSnackbars.currentSnackbarData?.dismiss()
+                    scope.launch { undoSnackbars.showSnackbar(message) }
+                }
             } finally {
                 saving = false
             }
         }
+    }
+
+    val canUseOverview = !requiresFullLedger
+    fun updateOverview(nextEditor: Editor? = null, successMessage: String? = null, operation: suspend () -> Ledger) {
+        update(nextEditor, successMessage, canUseOverview, operation)
     }
 
     val showFloatingNav = screen in PrimaryDestinations && !filteredHistory
@@ -402,7 +442,30 @@ internal fun SpendSenseHome(
     val navBarBottomInset = WindowInsets.navigationBars.union(WindowInsets.displayCutout)
         .asPaddingValues().calculateBottomPadding()
 
+    var showSupport by rememberSaveable { mutableStateOf(false) }
+    val billingState by remember(context) { PlaySupportRepository.get(context).state }.collectAsState()
+    val reminderEligible = remember(SupportReminders.visible) { SupportReminders.eligible(context) }
+    val showReminder = reminderEligible && SupportReminders.visible && billingState.purchasesChecked &&
+        !billingState.busy && !billingState.pendingPurchase && overviewReady && screen == HomeDestination.Home &&
+        editor == null && !hasProfileSubScreen && guideStepIndex == null && pendingEntry == null && !saving
+    LaunchedEffect(showReminder) {
+        if (showReminder) SupportReminders.shown(context)
+    }
+    ReminderPrompt(
+        visible = showReminder || showSupport,
+        onOptOut = { SupportReminders.setEnabled(context, false) },
+        onSupport = {
+            SupportReminders.dismiss()
+            showSupport = true
+        },
+        onDismiss = {
+            if (showSupport) showSupport = false else SupportReminders.dismiss()
+        },
+        checkout = showSupport,
+    )
+
     Scaffold(
+        modifier = if (showReminder) Modifier.blur(12.dp) else Modifier,
         contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
         containerColor = DashboardCanvas,
         contentColor = DashboardInk,
@@ -433,7 +496,21 @@ internal fun SpendSenseHome(
             openedTransaction = transaction
             edit(Editor.Transaction, transaction.id)
         }
-        val deleteTransaction = { transaction: Transaction -> update { store.deleteTransaction(transaction.id) } }
+        val deleteTransaction: (Transaction) -> Unit = { transaction ->
+            updateOverview {
+                val (changedLedger, deleted) = store.deleteTransactionWithUndo(transaction.id, includeTransactions = !canUseOverview)
+                undoSnackbars.currentSnackbarData?.dismiss()
+                scope.launch {
+                    val result = undoSnackbars.showSnackbar(
+                        "Transaction deleted", actionLabel = "Undo", duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        updateOverview(successMessage = "Transaction restored") { store.undoTransactionDeletion(deleted, includeTransactions = !canUseOverview) }
+                    }
+                }
+                changedLedger
+            }
+        }
         val currentNavKey = ScreenNavKey(destination = screen, filteredHistory = filteredHistory)
         val currentStage = profileRoute?.stage ?: when {
             editor == Editor.Transaction && data.wallets.isNotEmpty() -> HomeRootStage.TransactionEditor(
@@ -704,11 +781,14 @@ internal fun SpendSenseHome(
                                     onBack = closeTransactionEditor,
                                     onSave = {
                                         val msg = if (effectiveTransaction == null) "Transaction saved" else "Transaction updated"
-                                        update(successMessage = msg) { store.saveTransaction(it) }
+                                        val overviewOnly = canUseOverview
+                                        update(successMessage = msg, overviewOnly = overviewOnly) {
+                                            store.saveTransaction(it, includeTransactions = !overviewOnly)
+                                        }
                                     },
                                     onDelete = {
                                         effectiveTransaction?.let { entry ->
-                                            update { store.deleteTransaction(entry.id) }
+                                            deleteTransaction(entry)
                                         }
                                     },
                                     modifier = Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets),
@@ -748,8 +828,8 @@ internal fun SpendSenseHome(
                                                 else -> Editor.Transaction
                                             }
                                             val msg = if (wallet == null) "Wallet saved" else "Wallet updated"
-                                            update(nextEditor, successMessage = msg) {
-                                                store.saveWallet(walletToSave, number)
+                                            updateOverview(nextEditor, successMessage = msg) {
+                                                store.saveWallet(walletToSave, number, includeTransactions = !canUseOverview)
                                             }
                                         },
                                     )
@@ -820,40 +900,40 @@ internal fun SpendSenseHome(
                                                 },
                                                 onSaveCategory = { existingName, type, name, iconKey, colorArgb ->
                                                     val msg = if (existingName == null) "Category saved" else "Category updated"
-                                                    update(successMessage = msg) {
-                                                        store.saveCategory(existingName, type, name, iconKey, colorArgb)
+                                                    updateOverview(successMessage = msg) {
+                                                        store.saveCategory(existingName, type, name, iconKey, colorArgb, includeTransactions = !canUseOverview)
                                                     }
                                                 },
                                                 onDeleteCategory = { type, name ->
-                                                    update { store.deleteCategory(type, name) }
+                                                    updateOverview { store.deleteCategory(type, name, includeTransactions = !canUseOverview) }
                                                 },
                                                 onRestoreDefaultCategories = { type ->
-                                                    update(successMessage = "Default categories restored") {
-                                                        store.restoreHiddenCategories(type)
+                                                    updateOverview(successMessage = "Default categories restored") {
+                                                        store.restoreHiddenCategories(type, includeTransactions = !canUseOverview)
                                                     }
                                                 },
                                                 onSaveCategoryOrder = { type, orderedNames ->
-                                                    update(successMessage = "Category order saved") {
-                                                        store.saveCategoryOrder(type, orderedNames)
+                                                    updateOverview(successMessage = "Category order saved") {
+                                                        store.saveCategoryOrder(type, orderedNames, includeTransactions = !canUseOverview)
                                                     }
                                                 },
                                                 onClearCategoryOrder = { type ->
-                                                    update { store.clearCategoryOrder(type) }
+                                                    updateOverview { store.clearCategoryOrder(type, includeTransactions = !canUseOverview) }
                                                 },
                                                 onSaveBudget = { budget ->
                                                     val msg = if (budget.id == 0L) "Budget saved" else "Budget updated"
-                                                    update(successMessage = msg) { store.saveBudget(budget) }
+                                                    updateOverview(successMessage = msg) { store.saveBudget(budget, includeTransactions = !canUseOverview) }
                                                 },
-                                                onDeleteBudget = { id -> update { store.deleteBudget(id) } },
+                                                onDeleteBudget = { id -> updateOverview { store.deleteBudget(id, includeTransactions = !canUseOverview) } },
                                                 onSaveSubscription = { subscription ->
                                                     val msg = if (subscription.id == 0L) {
                                                         "Subscription saved"
                                                     } else {
                                                         "Subscription updated"
                                                     }
-                                                    update(successMessage = msg) { store.saveSubscription(subscription) }
+                                                    updateOverview(successMessage = msg) { store.saveSubscription(subscription, includeTransactions = !canUseOverview) }
                                                 },
-                                                onDeleteSubscription = { id -> update { store.deleteSubscription(id) } },
+                                                onDeleteSubscription = { id -> updateOverview { store.deleteSubscription(id, includeTransactions = !canUseOverview) } },
                                                 forceHeroExpanded = activeGuideStep == AppGuideStep.HomeHero,
                                             )
                                         }
@@ -888,11 +968,14 @@ internal fun SpendSenseHome(
                                             expandWalletsOnScroll = profileSettings.expandWalletsOnScroll,
                                             onAddWallet = { edit(Editor.Wallet) },
                                             onEditWallet = { wallet -> edit(Editor.Wallet, wallet.id) },
-                                            onDeleteWallet = { wallet -> update { store.deleteWallet(wallet.id) } },
+                                            onDeleteWallet = { wallet -> updateOverview { store.deleteWallet(wallet.id, includeTransactions = !canUseOverview) } },
+                                            onMoveSubscriptionsAndDelete = { wallet, replacement ->
+                                                updateOverview { store.deleteWallet(wallet.id, replacement, includeTransactions = !canUseOverview) }
+                                            },
                                             loadTransactionCount = store::countWalletTransactions,
                                             onSaveOrder = { orderedIds ->
-                                                update(successMessage = "Wallet order saved") {
-                                                    store.saveWalletOrder(orderedIds)
+                                                updateOverview(successMessage = "Wallet order saved") {
+                                                    store.saveWalletOrder(orderedIds, includeTransactions = !canUseOverview)
                                                 }
                                             },
                                         )
@@ -915,11 +998,9 @@ internal fun SpendSenseHome(
                                                 dataVersion++
                                             },
                                             onDeleteAllData = {
-                                                store.deleteAllData()
-                                                cancelReminder(context)
-                                                ReminderPreferences.clear(context)
-                                                deleteAllProfileAvatars(context)
-                                                DemoDataSupport.clearState(context)
+                                                undoSnackbars.currentSnackbarData?.dismiss()
+                                                resetLocalData(context, store)
+                                                onAllDataDeleted()
                                                 onAllDataDeleted()
                                             },
                                             onSavedToast = ::showSuccessToast,
@@ -961,6 +1042,13 @@ internal fun SpendSenseHome(
                     modifier = Modifier.zIndex(9f),
                 )
             }
+
+            SnackbarHost(
+                hostState = undoSnackbars,
+                modifier = Modifier.align(Alignment.BottomCenter)
+                    .padding(bottom = navBarBottomInset + if (showFloatingNav) 82.dp else 8.dp)
+                    .zIndex(10f),
+            )
 
             TopSuccessToastHost(
                 toast = activeToast,

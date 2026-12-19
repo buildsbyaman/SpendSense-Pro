@@ -76,6 +76,22 @@ class FinancialAlertsTest {
     }
 
     @Test
+    fun weeklySubscriptionUsesTargetDateEvenAcrossEarlierOccurrences() {
+        for (leadDays in 1..14) {
+            val due = today.plusDays(leadDays.toLong())
+            val weekly = Subscription(3, "Music", 199, "Bills", SubscriptionCycle.Weekly, due.minusWeeks(3))
+            val reminders = ReminderSettings(enabled = true, subscriptionAlerts = true, subscriptionDaysBefore = leadDays)
+            fun keys(subscription: Subscription) =
+                financialAlertKeys(ledger.copy(subscriptions = listOf(subscription)), reminders, now)
+
+            assertEquals(due.toString(), keys(weekly)[FinancialAlert.Subscription])
+            assertTrue(keys(weekly.copy(endDate = due.minusDays(1))).isEmpty())
+            assertTrue(keys(weekly.copy(active = false)).isEmpty())
+            assertTrue(keys(weekly.copy(startDate = due.minusWeeks(3).plusDays(1))).isEmpty())
+        }
+    }
+
+    @Test
     fun cardBillingAlertsSupportBillOnlyDueOnlyAndBothWithSeparateDaysBefore() {
         val card = Wallet(
             id = 7,

@@ -1,6 +1,7 @@
 package com.buildsbyaman.spendsense.ui.categories
 
 import com.buildsbyaman.spendsense.ui.components.AppBackHandler as BackHandler
+import com.buildsbyaman.spendsense.ui.components.rememberDraftDismiss
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -1002,6 +1003,12 @@ private fun CategoryEditorDialogContent(
     var name by rememberSaveable(existingName) { mutableStateOf(existingName.orEmpty()) }
     var selectedIconKey by rememberSaveable(existingName, initialIconKey) { mutableStateOf(initialIconKey) }
     var selectedColorArgb by rememberSaveable(existingName, initialColorArgb) { mutableLongStateOf(initialColorArgb) }
+    val requestDismiss = rememberDraftDismiss(
+        dirty = name != existingName.orEmpty() || type != initialType ||
+            selectedIconKey != initialIconKey || selectedColorArgb != initialColorArgb,
+        enabled = !saving,
+        onDismiss = onDismiss,
+    )
 
     val trimmed = name.trim()
     val duplicate = remember(ledger, type, trimmed, existingName) {
@@ -1195,7 +1202,7 @@ private fun CategoryEditorDialogContent(
                         .heightIn(min = 48.dp)
                         .clip(CircleShape)
                         .background(DashboardInk.copy(alpha = 0.06f))
-                        .clickable(enabled = !saving, role = Role.Button, onClick = onDismiss),
+                        .clickable(enabled = !saving, role = Role.Button, onClick = requestDismiss),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text("Cancel", style = dashboardType(14, medium = true))

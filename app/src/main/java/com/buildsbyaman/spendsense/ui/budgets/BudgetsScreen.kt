@@ -498,7 +498,7 @@ internal fun LazyListScope.budgetsSectionItems(
         )
     }
 
-    if (awaitingReport && reportState != null) {
+    if (awaitingReport) {
         item(key = "budgets-loading", contentType = "status") {
             LedgerReportIndicator(reportState) {
                 LoadingRowsSkeleton("Loading budgets", Modifier.padding(horizontal = 10.dp, vertical = 8.dp))

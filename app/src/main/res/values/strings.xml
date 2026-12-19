@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">SpendSense</string>
-    <string name="onboarding_offline_explanation">Track your finances without an internet connection.</string>
     <string name="onboarding_name_explanation">Used to personalize SpendSense Pro.</string>
     <string name="onboarding_success">Your profile is ready!</string>
     <string name="delete_all_data_success">All data deleted.</string>
@@ -8,4 +7,30 @@
     <string name="shortcut_income">Add Income</string>
     <string name="shortcut_transfer">Transfer Money</string>
     <string name="shortcut_wallets">View Wallets</string>
+    <string name="support_title">Support SpendSense</string>
+    <string name="support_intro">SpendSense is free for everyone. If it helps you, you can support ongoing development with a one-time payment through Google Play. All features stay the same.</string>
+    <string name="support_loading">Loading prices from Google Play…</string>
+    <string name="support_missing">Some prices could not be loaded from Google Play.</string>
+    <string name="support_retry">Try again</string>
+    <string name="support_close">Close</string>
+    <string name="support_cancelled">Purchase cancelled.</string>
+    <string name="support_pending">Payment is pending. Google Play will confirm it when complete.</string>
+    <string name="support_thanks">Thank you for supporting SpendSense!</string>
+    <string name="support_owned">Checking your previous payment with Google Play…</string>
+    <string name="support_retrying">Could not reach Google Play. Retrying…</string>
+    <string name="support_unavailable">Google Play purchases are unavailable right now.</string>
+    <string name="support_configuration">Support payments are unavailable for this version of SpendSense.</string>
+    <string name="support_failed">Could not confirm purchase status. Check Google Play before paying again.</string>
+    <string name="support_processing">Waiting for Google Play…</string>
+    <string name="support_reminder_heading">Enjoying SpendSense?</string>
+    <string name="support_reminder_body">SpendSense is free for everyone. Your optional support helps me keep improving it.</string>
+    <string name="support_reminder_later">Maybe later</string>
+    <string name="support_reminder_opt_out">Don’t remind me again</string>
+    <string name="support_reminders_enabled">Support reminders</string>
+    <string name="support_reminders_on">Support reminders turned on</string>
+    <string name="support_reminders_off">Support reminders turned off</string>
+    <string name="support_reminders_description">At most once a week</string>
+    <string name="help_guides_expanded">Expanded</string>
+    <string name="help_guides_collapsed">Collapsed</string>
+    <string name="help_play_store_feedback">Play Store feedback</string>
 </resources>

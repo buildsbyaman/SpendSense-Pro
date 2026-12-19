@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import android.provider.Settings
 import com.buildsbyaman.spendsense.ui.components.AppBackHandler as BackHandler
+import com.buildsbyaman.spendsense.ui.components.rememberDraftDismiss
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -94,6 +95,7 @@ import org.json.JSONArray
 import com.buildsbyaman.spendsense.notifications.nextAlarmAt
 import com.buildsbyaman.spendsense.notifications.hasNotificationPermission
 import com.buildsbyaman.spendsense.notifications.scheduleReminder
+import com.buildsbyaman.spendsense.notifications.ReminderScheduleResult
 import com.buildsbyaman.spendsense.notifications.showReminderNotification
 import com.buildsbyaman.spendsense.ui.components.HomeGlyph
 import com.buildsbyaman.spendsense.ui.components.HomeIcon
@@ -122,6 +124,7 @@ import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import androidx.compose.ui.platform.LocalConfiguration
 import java.util.Locale
 
 private enum class PendingPermissionPurpose { Save, Test }
@@ -224,13 +227,15 @@ internal fun NotificationSettingsScreen(
         ).normalized()
     }
 
-    val nextTrigger = remember(draft) { draft.nextAlarmAt(ZonedDateTime.now()) }
+    var observedTime by remember { mutableStateOf(ZonedDateTime.now()) }
+    val nextTrigger = remember(draft, observedTime) { draft.nextAlarmAt(observedTime) }
 
     if (!isPreview) {
         DisposableEffect(lifecycleOwner, context) {
             val observer = LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
                     permissionGranted = hasNotificationPermission(context)
+                    observedTime = ZonedDateTime.now()
                 }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
@@ -247,15 +252,17 @@ internal fun NotificationSettingsScreen(
     }
 
     fun applyAndSave(target: ReminderSettings) {
-        ensureReminderChannels(context)
         ReminderPreferences.save(context, target)
-        if (target.enabled) {
-            scheduleReminder(context, target)
+        val applied = if (target.enabled) {
+            ensureReminderChannels(context) &&
+                scheduleReminder(context, target) != ReminderScheduleResult.Failed
         } else {
             cancelReminder(context)
         }
         onSettingsSaved(target)
-        onBack()
+        if (applied) onBack() else {
+            statusMessage = "Settings saved. Android couldn’t update reminders. Reopen SpendSense to retry."
+        }
     }
 
     fun sendTestNotification(target: ReminderSettings) {
@@ -292,16 +299,16 @@ internal fun NotificationSettingsScreen(
         }
     }
 
+    val hasChanges = draft != initialSettings.normalized()
+    val requestBack = rememberDraftDismiss(dirty = hasChanges, onDismiss = onBack)
     BackHandler {
         when {
             editingReminder != null -> editingReminder = null
             activePicker != null -> activePicker = null
             statusMessage != null -> statusMessage = null
-            else -> onBack()
+            else -> requestBack()
         }
     }
-
-    val hasChanges = draft != initialSettings.normalized()
 
     Box(
         modifier = modifier
@@ -323,7 +330,7 @@ internal fun NotificationSettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                TransactionIconButton(HomeGlyph.Back, "Back", onBack)
+                TransactionIconButton(HomeGlyph.Back, "Back", requestBack)
                 Text(
                     "Notifications.",
                     modifier = Modifier.weight(1f).semantics { heading() },
@@ -1396,7 +1403,7 @@ private fun ReminderRepeatDialog(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Text(
-                                        day.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+                                        day.getDisplayName(TextStyle.SHORT, LocalConfiguration.current.locales[0]),
                                         style = dashboardType(
                                             13,
                                             medium = selected,

@@ -2,6 +2,7 @@ package com.buildsbyaman.spendsense.notifications
 
 import android.content.Context
 import androidx.core.content.edit
+import com.buildsbyaman.spendsense.preferences.commitChanges
 import com.buildsbyaman.spendsense.finance.TransactionReminder
 import com.buildsbyaman.spendsense.finance.readTransactionReminders
 import com.buildsbyaman.spendsense.finance.toReminderJson
@@ -185,6 +186,7 @@ internal object ReminderPreferences {
 
     fun save(context: Context, settings: ReminderSettings, durable: Boolean = false) {
         val safe = settings.normalized()
+        val resetDelivery = durable || load(context) != safe
         val editor = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
         with(editor) {
             putBoolean(KEY_ENABLED, safe.enabled)
@@ -210,12 +212,17 @@ internal object ReminderPreferences {
         } else {
             editor.apply()
         }
+        if (resetDelivery) resetReminderDelivery(context.applicationContext, durable)
     }
 
-    fun clear(context: Context) {
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit {
-            clear()
+    fun clear(context: Context, durable: Boolean = false) {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (durable) {
+            check(prefs.commitChanges { clear() }) { "Couldn’t clear reminder settings." }
+        } else {
+            prefs.edit { clear() }
         }
+        resetReminderDelivery(context.applicationContext, durable)
     }
 }
 

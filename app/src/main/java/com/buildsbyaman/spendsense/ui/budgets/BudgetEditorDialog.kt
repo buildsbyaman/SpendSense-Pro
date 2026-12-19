@@ -59,6 +59,7 @@ import com.buildsbyaman.spendsense.finance.Budget
 import com.buildsbyaman.spendsense.finance.Ledger
 import com.buildsbyaman.spendsense.finance.TransactionType
 import com.buildsbyaman.spendsense.ui.components.HomeGlyph
+import com.buildsbyaman.spendsense.ui.components.rememberDraftDismiss
 import com.buildsbyaman.spendsense.ui.components.HomeIcon
 import com.buildsbyaman.spendsense.ui.components.LedgerDatePickerDialog
 import com.buildsbyaman.spendsense.ui.components.SpendSenseDialog
@@ -146,6 +147,15 @@ internal fun BudgetEditorDialogContent(
     var dateField by rememberSaveable { mutableStateOf<BudgetDateField?>(null) }
 
     val startDate = LocalDate.ofEpochDay(startEpochDay)
+    val requestDismiss = rememberDraftDismiss(
+        dirty = category != (existing?.category ?: categories.singleOrNull()) ||
+            amount != existing?.let { ledger.amountForEditor(it.amount) }.orEmpty() ||
+            repeatsMonthly != (existing?.repeatsMonthly ?: true) ||
+            startEpochDay != (existing?.startDate ?: periodStart).toEpochDay() ||
+            endEpochDay != existing?.endDate?.toEpochDay() || showOptionalEnd != (existing?.endDate != null),
+        enabled = !saving,
+        onDismiss = onDismiss,
+    )
     val endDate = endEpochDay?.let(LocalDate::ofEpochDay)
     val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     val decimalSeparator = remember { DecimalFormatSymbols.getInstance().decimalSeparator }
@@ -390,7 +400,7 @@ internal fun BudgetEditorDialogContent(
                         .heightIn(min = 48.dp)
                         .clip(CircleShape)
                         .background(DashboardInk.copy(alpha = 0.06f))
-                        .clickable(enabled = !saving, role = Role.Button, onClick = onDismiss),
+                        .clickable(enabled = !saving, role = Role.Button, onClick = requestDismiss),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text("Cancel", style = dashboardType(14, medium = true))

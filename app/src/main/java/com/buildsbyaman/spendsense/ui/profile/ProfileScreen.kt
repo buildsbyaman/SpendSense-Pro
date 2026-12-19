@@ -2,6 +2,7 @@ package com.buildsbyaman.spendsense.ui.profile
 
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.Settings
 import com.buildsbyaman.spendsense.preferences.saveCustomCroppedAvatar
 import com.buildsbyaman.spendsense.ui.components.CropImageDialog
@@ -19,6 +20,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.res.stringResource
+import com.buildsbyaman.spendsense.R
+import com.buildsbyaman.spendsense.support.SupportDialog
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,6 +81,7 @@ private enum class ProfileAction(val title: String, val glyph: HomeGlyph) {
     Restore("Restore", HomeGlyph.Database),
     Lock("App lock", HomeGlyph.Lock),
     Guide("App guide", HomeGlyph.Compass),
+    Support("", HomeGlyph.Money),
     Help("Help & feedback", HomeGlyph.Help),
     Privacy("Privacy policy", HomeGlyph.Shield)
 }
@@ -88,6 +93,7 @@ internal fun ProfileScreen(
     settings: ProfileSettings,
     onRename: (String) -> Unit,
     onSettingsChange: (ProfileSettings) -> Boolean,
+    modifier: Modifier = Modifier,
     onAuthenticateAppLock: (Boolean, (Boolean, String?) -> Unit) -> Unit = { _, done -> done(true, null) },
     onOpenCurrency: () -> Unit,
     onOpenThemeColors: () -> Unit = {},
@@ -100,7 +106,6 @@ internal fun ProfileScreen(
     onSavedToast: (String) -> Unit = {},
     reminderSummary: String? = null,
     onBack: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
@@ -155,12 +160,12 @@ internal fun ProfileScreen(
 
     fun openPlayStoreFeedback() {
         val packageId = context.packageName
-        val marketIntent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageId"))
+        val marketIntent = Intent(Intent.ACTION_VIEW, "market://details?id=$packageId".toUri())
         try {
             context.startActivity(marketIntent)
         } catch (_: android.content.ActivityNotFoundException) {
             launchExternal(
-                Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$packageId"))
+                Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=$packageId".toUri())
             )
         }
     }
@@ -174,7 +179,7 @@ internal fun ProfileScreen(
             ProfileAction.Restore -> onOpenRestore()
             ProfileAction.Guide -> onOpenGuide()
             ProfileAction.Privacy -> launchExternal(
-                Intent(Intent.ACTION_VIEW, Uri.parse("https://spendsense.buildsbyaman.in/privacy.html"))
+                Intent(Intent.ACTION_VIEW, "https://spendsense.buildsbyaman.in/privacy.html".toUri())
             )
             else -> action = row
         }
@@ -317,6 +322,8 @@ internal fun ProfileScreen(
             item {
                 ProfileSection("About", muted, border) {
                     ProfileRow(ProfileAction.Guide, ink, muted, "Interactive tour", true, ::open)
+                    ProfileRow(ProfileAction.Support, ink, muted, enabled = true, onOpen = ::open)
+
                     ProfileRow(ProfileAction.Help, ink, muted, enabled = true, onOpen = ::open)
                     ProfileRow(ProfileAction.Privacy, ink, muted, enabled = true, onOpen = ::open)
                 }
@@ -404,6 +411,7 @@ internal fun ProfileScreen(
             it == ProfileAction.RefreshRate ||
             it == ProfileAction.Month ||
             it == ProfileAction.Lock ||
+            it == ProfileAction.Support ||
             it == ProfileAction.Help
     }
     SpendSenseDialogHost(
@@ -492,6 +500,7 @@ internal fun ProfileScreen(
                     }
                 }
             )
+            ProfileAction.Support -> SupportDialog(onDismiss = close)
             ProfileAction.Help -> HelpFeedbackDialog(
                 developerUnlocked = developerUnlocked,
                 ledger = ledger,
@@ -655,7 +664,11 @@ private fun ProfileRow(
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         HomeIcon(action.glyph, ink, Modifier.size(20.dp))
-        Text(action.title, Modifier.weight(1f), style = dashboardType(18, color = ink))
+        Text(
+            if (action == ProfileAction.Support) stringResource(R.string.support_title) else action.title,
+            Modifier.weight(1f),
+            style = dashboardType(18, color = ink),
+        )
         if (value != null) {
             Box(Modifier.weight(0.8f), contentAlignment = Alignment.CenterEnd) {
                 Text(
@@ -672,13 +685,14 @@ private fun ProfileRow(
 }
 
 @Composable
-private fun ProfileToggleRow(
-    glyph: HomeGlyph,
+internal fun ProfileToggleRow(
+    glyph: HomeGlyph? = null,
     title: String,
     subtitle: String,
     ink: Color,
     muted: Color,
     checked: Boolean,
+    labelPrefix: String = "WalletScrollExpand",
     onToggle: () -> Unit,
 ) {
     Row(
@@ -693,12 +707,12 @@ private fun ProfileToggleRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        HomeIcon(glyph, ink, Modifier.size(20.dp))
+        if (glyph != null) HomeIcon(glyph, ink, Modifier.size(20.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = dashboardType(18, color = ink))
             Text(subtitle, style = dashboardType(12, color = muted))
         }
-        SpendSenseSwitch(checked = checked, labelPrefix = "WalletScrollExpand")
+        SpendSenseSwitch(checked = checked, labelPrefix = labelPrefix)
     }
 }
 

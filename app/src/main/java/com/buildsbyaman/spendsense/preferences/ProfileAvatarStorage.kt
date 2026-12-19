@@ -2,6 +2,7 @@ package com.buildsbyaman.spendsense.preferences
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.core.graphics.scale
 import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
@@ -38,7 +39,7 @@ internal suspend fun saveProfileAvatar(
 
     val square = cropToSquare(decoded)
     val scaled = if (square.width > AVATAR_MAX_DIMENSION) {
-        Bitmap.createScaledBitmap(square, AVATAR_MAX_DIMENSION, AVATAR_MAX_DIMENSION, true).also {
+        square.scale(AVATAR_MAX_DIMENSION, AVATAR_MAX_DIMENSION).also {
             if (it !== square) square.recycle()
         }
     } else {
@@ -113,14 +114,20 @@ internal suspend fun restoreProfileAvatarFromBase64(
 
 internal fun deleteProfileAvatar(context: Context, fileName: String?) {
     val file = resolveAvatarFile(context, fileName) ?: return
-    runCatching { file.delete() }
+    try {
+        file.delete()
+    } catch (_: SecurityException) {
+        // A stale avatar should not block a profile update.
+    }
 }
 
 internal fun deleteAllProfileAvatars(context: Context) {
-    runCatching {
+    try {
         context.filesDir
             .listFiles { _, name -> name.startsWith("profile_avatar_") && name.endsWith(".jpg") }
             ?.forEach { it.delete() }
+    } catch (_: SecurityException) {
+        // Avatar cleanup is best effort when storage access is restricted.
     }
 }
 
@@ -171,7 +178,7 @@ internal suspend fun saveCustomCroppedAvatar(
 
     val cropped = cropBitmapWithTransform(decoded, scale, panX, panY)
     val scaled = if (cropped.width > AVATAR_MAX_DIMENSION) {
-        Bitmap.createScaledBitmap(cropped, AVATAR_MAX_DIMENSION, AVATAR_MAX_DIMENSION, true).also {
+        cropped.scale(AVATAR_MAX_DIMENSION, AVATAR_MAX_DIMENSION).also {
             if (it !== cropped) cropped.recycle()
         }
     } else {

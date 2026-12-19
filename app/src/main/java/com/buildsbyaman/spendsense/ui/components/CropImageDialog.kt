@@ -43,9 +43,9 @@ internal fun CropImageDialog(
 ) {
     val context = LocalContext.current
     var bitmap by remember(uri) { mutableStateOf<Bitmap?>(null) }
-    var scale by remember(uri) { mutableStateOf(1f) }
-    var offsetX by remember(uri) { mutableStateOf(0f) }
-    var offsetY by remember(uri) { mutableStateOf(0f) }
+    var scale by remember(uri) { mutableFloatStateOf(1f) }
+    var offsetX by remember(uri) { mutableFloatStateOf(0f) }
+    var offsetY by remember(uri) { mutableFloatStateOf(0f) }
 
     LaunchedEffect(uri) {
         val decoded = withContext(Dispatchers.IO) {

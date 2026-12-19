@@ -1,6 +1,7 @@
 package com.buildsbyaman.spendsense.ui.currency
 
 import com.buildsbyaman.spendsense.ui.components.AppBackHandler as BackHandler
+import com.buildsbyaman.spendsense.ui.components.rememberDraftDismiss
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -79,7 +80,8 @@ internal fun CustomCurrencyScreen(
     modifier: Modifier = Modifier,
     onBack: () -> Unit,
     onContinueToConversion: () -> Unit,
-    onSaveMetadataOnly: () -> Unit
+    onSaveMetadataOnly: () -> Unit,
+    hasDraftChanges: Boolean = false,
 ) {
     val focusManager = LocalFocusManager.current
     val fieldColors = OutlinedTextFieldDefaults.colors(
@@ -106,11 +108,16 @@ internal fun CustomCurrencyScreen(
         else -> "Already active"
     }
 
-    BackHandler { if (!saving) onBack() }
+    val requestBack = rememberDraftDismiss(
+        dirty = hasDraftChanges,
+        enabled = !saving,
+        onDismiss = onBack,
+    )
+    BackHandler(onBack = requestBack)
 
     Box(modifier.fillMaxSize().imePadding().background(DashboardCanvas), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxSize()) {
-            LedgerEditorHeader(title = "Custom currency", onBack = onBack, enabled = !saving)
+            LedgerEditorHeader(title = "Custom currency", onBack = requestBack, enabled = !saving)
 
             Column(
                 Modifier.weight(1f)

@@ -85,22 +85,19 @@ internal fun SQLiteDatabase.upsertSubscription(
         values.put("auto_log_from_epoch_day", maxOf(subscription.startDate, today).toEpochDay())
         insertOrThrow("subscription", null, values)
     } else {
-        val (existingActive, existingStartEpoch, existingAutoFrom) = rawQuery(
-            "SELECT active, start_epoch_day, auto_log_from_epoch_day FROM subscription WHERE id = ?",
-            arrayOf(subscription.id.toString()),
-        ).use { cursor ->
-            check(cursor.moveToFirst())
-            Triple(cursor.getInt(0) != 0, cursor.getLong(1), cursor.getLong(2))
-        }
-        val nextAutoFrom = if (
-            (!existingActive && subscription.active) ||
-            subscription.startDate.toEpochDay() != existingStartEpoch
+        val existing = previous.subscriptions.single { it.id == subscription.id }
+        // Keep settled occurrences intact. Never apply new billing terms to earlier missed dates.
+        if ((!existing.active && subscription.active) ||
+            existing.startDate != subscription.startDate ||
+            existing.endDate != subscription.endDate ||
+            existing.cycle != subscription.cycle ||
+            existing.walletId != resolvedWalletId ||
+            existing.amount != subscription.amount ||
+            existing.name != trimmedName ||
+            existing.category != canonicalCategory
         ) {
-            maxOf(subscription.startDate, today).toEpochDay()
-        } else {
-            existingAutoFrom
+            values.put("auto_log_from_epoch_day", maxOf(subscription.startDate, today).toEpochDay())
         }
-        values.put("auto_log_from_epoch_day", nextAutoFrom)
         check(update("subscription", values, "id = ?", arrayOf(subscription.id.toString())) == 1)
     }
 }
@@ -138,8 +135,14 @@ internal fun SQLiteDatabase.autoLogDueSubscriptions(
     if (activeSubscriptions.isEmpty()) return 0
 
     val loggedPairs = rawQuery(
-        "SELECT subscription_id, billing_epoch_day FROM subscription_auto_log",
-        null,
+        """
+        SELECT log.subscription_id, log.billing_epoch_day
+        FROM subscription_auto_log AS log
+        JOIN subscription AS sub ON sub.id = log.subscription_id
+        WHERE sub.active = 1 AND sub.wallet_id IS NOT NULL
+          AND log.billing_epoch_day BETWEEN sub.auto_log_from_epoch_day AND ?
+        """.trimIndent(),
+        arrayOf(today.toEpochDay().toString()),
     ).use { cursor ->
         buildSet {
             while (cursor.moveToNext()) {
@@ -169,6 +172,11 @@ internal fun SQLiteDatabase.autoLogDueSubscriptions(
                   AND amount = ?
                   AND lower(trim(title)) = lower(?)
                   AND date >= ? AND date < ?
+                  AND NOT EXISTS (
+                      SELECT 1 FROM subscription_auto_log AS assigned
+                      WHERE assigned.transaction_id = ledger_entry.id
+                  )
+                ORDER BY id
                 LIMIT 1
                 """.trimIndent(),
                 arrayOf(

@@ -22,6 +22,8 @@ import com.buildsbyaman.spendsense.preferences.ProfileAppearance
 import com.buildsbyaman.spendsense.preferences.ProfilePreferences
 import com.buildsbyaman.spendsense.preferences.ProfileSettings
 import com.buildsbyaman.spendsense.preferences.deleteProfileAvatar
+import com.buildsbyaman.spendsense.preferences.deleteAllProfileAvatars
+import com.buildsbyaman.spendsense.support.SupportReminders
 import com.buildsbyaman.spendsense.preferences.restoreProfileAvatarFromBase64
 import android.util.Log
 import java.time.DayOfWeek
@@ -162,6 +164,13 @@ internal suspend fun applyDemoLedgerChange(
 }
 
 /** The ledger and this recovery record are committed together by SQLite. */
+internal suspend fun resetLocalData(context: Context, store: LedgerStore) = withContext(NonCancellable) {
+    restoreCommitLock.withLock {
+        store.deleteAllData(pendingReset = JSONObject().put("resetLocalData", true).toString())
+        commitPendingRestorePreferences(context, store)
+    }
+}
+
 internal suspend fun finishPendingBackupRestore(context: Context, store: LedgerStore) {
     restoreCommitLock.withLock { commitPendingRestorePreferences(context, store) }
 }
@@ -170,6 +179,18 @@ private suspend fun commitPendingRestorePreferences(context: Context, store: Led
     withContext(Dispatchers.IO) {
         val payload = store.pendingRestorePreferences() ?: return@withContext
         val data = JSONObject(payload)
+        if (data.optBoolean("resetLocalData")) {
+            ReminderPreferences.clear(context, durable = true)
+            cancelReminder(context)
+            deleteAllProfileAvatars(context)
+            DemoDataSupport.clearState(context, durable = true)
+            ProfilePreferences.clear(context, durable = true)
+            context.cacheDir.listFiles {_, name -> name.startsWith("spendsense-full-backup-") }
+                ?.forEach { it.delete() }
+            SupportReminders.clear(context)
+            store.clearPendingRestorePreferences(payload)
+            return@withContext
+        }
         if (data.has("demoModeEnabled")) {
             DemoDataSupport.commitDemoEnabled(context, data.getBoolean("demoModeEnabled"))
             store.clearPendingRestorePreferences(payload)

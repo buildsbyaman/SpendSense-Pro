@@ -24,8 +24,8 @@ private const val REMINDER_REQUEST_CODE = 4201
 private const val REMINDER_NOTIFICATION_ID = 4201
 private const val TEST_NOTIFICATION_ID = 4202
 
-internal fun ensureReminderChannels(context: Context) {
-    val manager = context.getSystemService(NotificationManager::class.java) ?: return
+internal fun ensureReminderChannels(context: Context): Boolean = reminderOperation {
+    val manager = context.getSystemService(NotificationManager::class.java) ?: return@reminderOperation false
     val alertChannel = NotificationChannel(
         ReminderAlertStyle.Standard.channelId,
         "Expense reminders",
@@ -45,17 +45,32 @@ internal fun ensureReminderChannels(context: Context) {
     manager.createNotificationChannel(alertChannel)
     manager.createNotificationChannel(silentChannel)
     ensureFinancialAlertChannels(manager)
+    true
 }
 
-internal fun hasNotificationPermission(context: Context): Boolean {
+internal fun hasNotificationPermission(context: Context): Boolean = reminderOperation {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         val granted = ContextCompat.checkSelfPermission(
             context,
             Manifest.permission.POST_NOTIFICATIONS,
         ) == PackageManager.PERMISSION_GRANTED
-        if (!granted) return false
+        if (!granted) return@reminderOperation false
     }
-    return NotificationManagerCompat.from(context).areNotificationsEnabled()
+    NotificationManagerCompat.from(context).areNotificationsEnabled()
+}
+
+private inline fun reminderOperation(block: () -> Boolean): Boolean = try {
+    block()
+} catch (_: RuntimeException) {
+    false
+}
+
+internal enum class ReminderScheduleResult { Scheduled, Kept, NoAlarm, Failed }
+
+internal inline fun attemptReminderSchedule(block: () -> ReminderScheduleResult): ReminderScheduleResult = try {
+    block()
+} catch (_: RuntimeException) {
+    ReminderScheduleResult.Failed
 }
 
 @Synchronized
@@ -64,36 +79,49 @@ internal fun scheduleReminder(
     settings: ReminderSettings,
     now: ZonedDateTime = ZonedDateTime.now(),
     keepExisting: Boolean = false,
-): ZonedDateTime? {
+): ReminderScheduleResult = attemptReminderSchedule {
     val appContext = context.applicationContext
-    val alarmManager = appContext.getSystemService(AlarmManager::class.java) ?: return null
-    val existing = existingReminderIntent(appContext, oneShot = true)
-    if (keepExisting && existing != null) return null
-    clearReminderAlarm(appContext, alarmManager)
+    val alarmManager = appContext.getSystemService(AlarmManager::class.java)
+        ?: return@attemptReminderSchedule ReminderScheduleResult.Failed
+    val nextTrigger = settings.nextAlarmAt(now)
+    if (nextTrigger != null && keepExisting && existingReminderIntent(appContext, oneShot = true) != null) {
+        return@attemptReminderSchedule ReminderScheduleResult.Kept
+    }
+    if (nextTrigger == null) {
+        clearReminderAlarm(appContext, alarmManager)
+        return@attemptReminderSchedule ReminderScheduleResult.NoAlarm
+    }
+    val previous = existingReminderIntent(appContext, oneShot = true)
 
-    val nextTrigger = settings.nextAlarmAt(now) ?: return null
     val whenMillis = nextTrigger.toInstant().toEpochMilli()
     val delivery = Intent(appContext, ReminderReceiver::class.java)
         .setAction(ACTION_REMINDER_TRIGGER)
         .putExtra(EXTRA_SCHEDULED_REMINDER, whenMillis)
     val pendingIntent = PendingIntent.getBroadcast(
         appContext, REMINDER_REQUEST_CODE, delivery,
-        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT,
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_UPDATE_CURRENT,
     )
     try {
         alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMillis, pendingIntent)
     } catch (failure: RuntimeException) {
-        pendingIntent.cancel()
+        if (previous == null) pendingIntent.cancel()
         throw failure
     }
-    return nextTrigger
+    existingReminderIntent(appContext, oneShot = false)?.let { legacy ->
+        alarmManager.cancel(legacy)
+        legacy.cancel()
+    }
+    ReminderScheduleResult.Scheduled
 }
 
 @Synchronized
-internal fun cancelReminder(context: Context) {
+internal fun cancelReminder(context: Context): Boolean = reminderOperation {
     val appContext = context.applicationContext
     val alarmManager = appContext.getSystemService(AlarmManager::class.java)
-    clearReminderAlarm(appContext, alarmManager)
+    val alarmCleared = reminderOperation {
+        clearReminderAlarm(appContext, alarmManager)
+        true
+    }
     NotificationManagerCompat.from(appContext).apply {
         cancel(REMINDER_NOTIFICATION_ID)
         cancel(TEST_NOTIFICATION_ID)
@@ -107,6 +135,7 @@ internal fun cancelReminder(context: Context) {
             }
             ?.forEach { cancel(it.tag, it.id) }
     }
+    alarmCleared
 }
 
 @SuppressLint("MissingPermission")
@@ -114,10 +143,12 @@ internal fun showReminderNotification(
     context: Context,
     settings: ReminderSettings,
     isTest: Boolean = false,
-): Boolean {
+): Boolean = reminderOperation {
     val appContext = context.applicationContext
-    ensureReminderChannels(appContext)
-    if (!hasNotificationPermission(appContext)) return false
+    if (!ensureReminderChannels(appContext) || !hasNotificationPermission(appContext)) return@reminderOperation false
+    val manager = appContext.getSystemService(NotificationManager::class.java) ?: return@reminderOperation false
+    val channel = manager.getNotificationChannel(settings.alertStyle.channelId) ?: return@reminderOperation false
+    if (channel.importance == NotificationManager.IMPORTANCE_NONE) return@reminderOperation false
 
     val tapIntent = Intent(appContext, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -151,7 +182,7 @@ internal fun showReminderNotification(
         if (isTest) TEST_NOTIFICATION_ID else REMINDER_NOTIFICATION_ID,
         notification,
     )
-    return true
+    true
 }
 
 private fun existingReminderIntent(context: Context, oneShot: Boolean): PendingIntent? {

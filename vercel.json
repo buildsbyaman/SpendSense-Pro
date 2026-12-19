@@ -1,5 +1,5 @@
 {
   "framework": null,
-  "buildCommand": "mkdir -p site-dist/brand && cp index.html privacy.html terms.html site-dist/ && cp brand/logo.png site-dist/brand/",
+  "buildCommand": "mkdir -p site-dist/brand && cp index.html privacy.html terms.html site-dist/ && cp brand/logo.png brand/Onboarding.png brand/spending.png brand/budgets.png brand/history.png brand/wallets.png site-dist/brand/",
   "outputDirectory": "site-dist"
 }

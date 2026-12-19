@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import com.buildsbyaman.spendsense.preferences.commitChanges
 import android.content.Intent
 import android.net.Uri
 import com.buildsbyaman.spendsense.finance.TransactionType
@@ -187,8 +188,8 @@ internal fun financialAlertKeys(
         if (settings.subscriptionAlerts) {
             val subscriptionLeadDays = settings.subscriptionDaysBefore.coerceIn(1, 14)
             val subscriptionTarget = today.plusDays(subscriptionLeadDays.toLong())
-            val dates = ledger.subscriptions.mapNotNull { it.nextBillingDate(today) }.toSet()
-            if (subscriptionTarget in dates) {
+            // A weekly plan can have earlier bills within the selected lead time.
+            if (ledger.subscriptions.any { it.nextBillingDate(subscriptionTarget) == subscriptionTarget }) {
                 put(FinancialAlert.Subscription, subscriptionTarget.toString())
             }
         }
@@ -229,11 +230,26 @@ internal suspend fun deliverFinancialAlerts(context: Context, settings: Reminder
     }
 }
 
+private const val DELIVERY_PREFS = "local_alert_delivery"
+
+internal fun resetReminderDelivery(context: Context, durable: Boolean = false) {
+    synchronized(FinancialAlert::class.java) {
+        val editor = context.getSharedPreferences(DELIVERY_PREFS, Context.MODE_PRIVATE).edit().clear()
+        if (durable) {
+            check(editor.commit()) { "Couldn’t clear previous reminder delivery history." }
+        } else {
+            editor.apply()
+        }
+    }
+}
+
 internal fun deliverOnce(context: Context, kind: String, key: String, post: () -> Boolean) {
     synchronized(FinancialAlert::class.java) {
-        val prefs = context.getSharedPreferences("local_alert_delivery", Context.MODE_PRIVATE)
+        val prefs = context.getSharedPreferences(DELIVERY_PREFS, Context.MODE_PRIVATE)
         if (prefs.getString(kind, null) != key && post()) {
-            if (!prefs.edit().putString(kind, key).commit()) Log.w("SpendSenseAlerts", "Could not save notification delivery marker")
+            if (!prefs.commitChanges { putString(kind, key) }) {
+                Log.w("SpendSenseAlerts", "Could not save notification delivery marker")
+            }
         }
     }
 }
@@ -250,7 +266,7 @@ private fun postFinancialAlert(
     requestCode: Int = alert.id,
 ): Boolean {
     if (!hasNotificationPermission(context)) return false
-    ensureReminderChannels(context)
+    if (!ensureReminderChannels(context)) return false
     val notificationManager = context.getSystemService(NotificationManager::class.java) ?: return false
     val channel = alert.channel(settings.alertStyle)
     if (notificationManager.getNotificationChannel(channel)?.importance == NotificationManager.IMPORTANCE_NONE) return false

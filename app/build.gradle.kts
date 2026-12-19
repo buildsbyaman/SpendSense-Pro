@@ -28,15 +28,15 @@ val hasCompleteReleaseSigning = requiredSigningProperties.all { signingPropertyV
 android {
     namespace = "com.buildsbyaman.spendsense"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
         applicationId = "com.buildsbyaman.spendsense"
         minSdk = 29
         targetSdk = 37
-        versionCode = 13
-        versionName = "2.0.2"
+        versionCode = 14
+        versionName = "2.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -95,6 +95,12 @@ if (requestedTaskNames.any { it in releaseSigningTasks }) {
 
 dependencies {
     implementation(project(":core:model"))
+    implementation(libs.play.billing)
+    constraints {
+        implementation("androidx.fragment:fragment:1.8.9") {
+            because("Play services requests an old Fragment version incompatible with Activity Result APIs")
+        }
+    }
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.navigationevent)

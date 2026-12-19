@@ -139,9 +139,9 @@ private fun <T> TransactionChoiceRow(
     options: List<T>,
     selected: T?,
     display: (T) -> String,
+    modifier: Modifier = Modifier,
     glyph: (T) -> HomeGlyph? = { null },
     onSelect: (T) -> Unit,
-    modifier: Modifier = Modifier
 ) {
     val index = options.indexOf(selected)
     val state = rememberLazyListState(initialFirstVisibleItemIndex = index.coerceAtLeast(0))

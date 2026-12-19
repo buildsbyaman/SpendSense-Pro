@@ -13,6 +13,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
+internal data class DeletedTransaction(
+    val transaction: Transaction,
+    val occurrences: List<Pair<Long, Long>>,
+)
+
 internal data class LedgerSnapshot(
     val ledger: Ledger,
     val encryptedWalletNumbers: Map<Long, ByteArray>,
@@ -35,7 +40,17 @@ internal class LedgerStore(context: Context, databaseName: String = "spendsense_
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) =
         LedgerSchema.migrate(db, oldVersion, newVersion)
 
-    suspend fun load(): Ledger = update {}
+    suspend fun load(): Ledger = withContext(Dispatchers.IO) {
+        val db = readableDatabase
+        db.beginTransactionNonExclusive()
+        try {
+            val ledger = db.readLedger()
+            db.setTransactionSuccessful()
+            ledger
+        } finally {
+            db.endTransaction()
+        }
+    }
 
     suspend fun loadOverview(): Ledger = withContext(Dispatchers.IO) {
         readableDatabase.readLedger(includeTransactions = false)
@@ -105,24 +120,62 @@ internal class LedgerStore(context: Context, databaseName: String = "spendsense_
     }
 
     // Null leaves an existing number alone. An empty string clears it.
-    suspend fun saveWallet(wallet: Wallet, number: String? = null) = update { db ->
+    suspend fun saveWallet(wallet: Wallet, number: String? = null, includeTransactions: Boolean = true) = update(includeTransactions) { db ->
         db.upsertWallet(wallet, number)
     }
 
-    suspend fun saveWalletOrder(orderedIds: List<Long>) = update { db ->
+    suspend fun saveWalletOrder(orderedIds: List<Long>, includeTransactions: Boolean = true) = update(includeTransactions) { db ->
         db.updateWalletOrder(orderedIds)
     }
 
-    suspend fun saveTransaction(transaction: Transaction) = update { db ->
-        db.upsertTransaction(transaction)
-    }
+    suspend fun saveTransaction(transaction: Transaction, includeTransactions: Boolean = true) =
+        update(includeTransactions) { db ->
+            db.upsertTransaction(transaction)
+        }
 
     suspend fun deleteTransaction(id: Long) = update { db ->
         db.removeTransaction(id)
     }
 
-    suspend fun deleteWallet(id: Long) = update { db ->
-        db.removeWallet(id)
+    /** The undo data is valid for the current UI session only. */
+    suspend fun deleteTransactionWithUndo(
+        id: Long,
+        includeTransactions: Boolean = true,
+    ): Pair<Ledger, DeletedTransaction> =
+        withContext(Dispatchers.IO) {
+            val db = writableDatabase
+            db.beginTransaction()
+            try {
+                val transaction = checkNotNull(db.loadTransactionById(id))
+                val occurrences = db.rawQuery(
+                    "SELECT subscription_id, billing_epoch_day FROM subscription_auto_log WHERE transaction_id = ?",
+                    arrayOf(id.toString()),
+                ).use { cursor ->
+                    buildList {
+                        while (cursor.moveToNext()) add(cursor.getLong(0) to cursor.getLong(1))
+                    }
+                }
+                db.removeTransaction(id)
+                val ledger = db.readLedger(includeTransactions = includeTransactions)
+                db.setTransactionSuccessful()
+                ledger to DeletedTransaction(transaction, occurrences)
+            } finally {
+                db.endTransaction()
+            }
+        }
+
+    suspend fun undoTransactionDeletion(deleted: DeletedTransaction, includeTransactions: Boolean = true) = update(includeTransactions) { db ->
+        db.insertDeletedTransaction(deleted.transaction)
+        for ((subscriptionId, billingDay) in deleted.occurrences) {
+            db.execSQL(
+                "UPDATE subscription_auto_log SET transaction_id = ? WHERE subscription_id = ? AND billing_epoch_day = ? AND transaction_id IS NULL",
+                arrayOf(deleted.transaction.id, subscriptionId, billingDay),
+            )
+        }
+    }
+
+    suspend fun deleteWallet(id: Long, replacementWalletId: Long? = null, includeTransactions: Boolean = true) = update(includeTransactions) { db ->
+        db.removeWallet(id, replacementWalletId)
     }
 
     suspend fun saveCategory(
@@ -131,35 +184,36 @@ internal class LedgerStore(context: Context, databaseName: String = "spendsense_
         name: String,
         iconKey: String,
         colorArgb: Long? = null,
-    ) = update { db ->
+        includeTransactions: Boolean = true,
+    ) = update(includeTransactions) { db ->
         db.upsertCategory(existingName, type, name, iconKey, colorArgb)
     }
 
-    suspend fun deleteCategory(type: TransactionType, name: String) = update { db ->
+    suspend fun deleteCategory(type: TransactionType, name: String, includeTransactions: Boolean = true) = update(includeTransactions) { db ->
         db.removeCategory(type, name)
     }
 
-    suspend fun restoreHiddenCategories(type: TransactionType) = update { db ->
+    suspend fun restoreHiddenCategories(type: TransactionType, includeTransactions: Boolean = true) = update(includeTransactions) { db ->
         db.unhideBuiltInCategories(type)
     }
 
-    suspend fun saveCategoryOrder(type: TransactionType, orderedNames: List<String>) = update { db ->
+    suspend fun saveCategoryOrder(type: TransactionType, orderedNames: List<String>, includeTransactions: Boolean = true) = update(includeTransactions) { db ->
         db.replaceCategoryOrder(type, orderedNames)
     }
 
-    suspend fun clearCategoryOrder(type: TransactionType) = update { db ->
+    suspend fun clearCategoryOrder(type: TransactionType, includeTransactions: Boolean = true) = update(includeTransactions) { db ->
         db.deleteCategoryOrder(type)
     }
 
-    suspend fun saveBudget(budget: Budget) = update { db ->
+    suspend fun saveBudget(budget: Budget, includeTransactions: Boolean = true) = update(includeTransactions) { db ->
         db.upsertBudget(budget)
     }
 
-    suspend fun deleteBudget(id: Long) = update { db ->
+    suspend fun deleteBudget(id: Long, includeTransactions: Boolean = true) = update(includeTransactions) { db ->
         db.removeBudget(id)
     }
 
-    suspend fun saveSubscription(subscription: Subscription) = update { db ->
+    suspend fun saveSubscription(subscription: Subscription, includeTransactions: Boolean = true) = update(includeTransactions) { db ->
         db.upsertSubscription(subscription)
         db.autoLogDueSubscriptions()
     }
@@ -170,32 +224,35 @@ internal class LedgerStore(context: Context, databaseName: String = "spendsense_
     ): Int = withContext(Dispatchers.IO) {
         val db = writableDatabase
         db.beginTransaction()
-        try {
-            val logged = db.autoLogDueSubscriptions(today, zone)
-            db.setTransactionSuccessful()
-            if (logged > 0) {
-                _autoLogVersion.update { it + 1 }
-            }
-            logged
+        val logged = try {
+            db.autoLogDueSubscriptions(today, zone).also { db.setTransactionSuccessful() }
         } finally {
             db.endTransaction()
         }
+        if (logged > 0) _autoLogVersion.update { it + 1 }
+        logged
     }
 
-    suspend fun deleteSubscription(id: Long) = update { db ->
+    suspend fun deleteSubscription(id: Long, includeTransactions: Boolean = true) = update(includeTransactions) { db ->
         db.removeSubscription(id)
     }
 
-    suspend fun deleteAllData() = update { db ->
+    suspend fun deleteAllData(pendingReset: String? = null) = update { db ->
         db.clearAllLedgerData()
+        if (pendingReset != null) {
+            db.execSQL("INSERT INTO pending_restore (id, payload) VALUES (1, ?)", arrayOf(pendingReset))
+        }
     }
 
-    private suspend fun update(mutation: (SQLiteDatabase) -> Unit): Ledger = withContext(Dispatchers.IO) {
+    private suspend fun update(
+        includeTransactions: Boolean = true,
+        mutation: (SQLiteDatabase) -> Unit,
+    ): Ledger = withContext(Dispatchers.IO) {
         val db = writableDatabase
         db.beginTransaction()
         try {
             mutation(db)
-            val ledger = db.readLedger()
+            val ledger = db.readLedger(includeTransactions = includeTransactions)
             db.setTransactionSuccessful()
             ledger
         } finally {

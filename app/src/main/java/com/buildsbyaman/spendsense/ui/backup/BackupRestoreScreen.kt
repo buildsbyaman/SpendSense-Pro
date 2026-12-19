@@ -23,13 +23,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -54,9 +56,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -562,11 +561,13 @@ internal fun BackupPasswordDialog(
     busy: Boolean = false,
     error: String? = null,
 ) {
-    var password by remember { mutableStateOf("") }
-    var confirmation by remember { mutableStateOf("") }
-    val mismatch = confirmation.isNotEmpty() && password != confirmation
-    val valid = if (creating) password.length >= MinimumBackupPasswordLength &&
-        password.isNotBlank() && password == confirmation else password.isNotEmpty()
+    // Keep secrets in memory only, outside saveable activity state.
+    val password = remember { TextFieldState() }
+    val confirmation = remember { TextFieldState() }
+    val matches = password.text.contentEquals(confirmation.text)
+    val mismatch = confirmation.text.isNotEmpty() && !matches
+    val valid = if (creating) password.text.length >= MinimumBackupPasswordLength &&
+        password.text.isNotBlank() && matches else password.text.isNotEmpty()
 
     SpendSenseDialog(
         onDismissRequest = onDismiss,
@@ -609,16 +610,14 @@ internal fun BackupPasswordDialog(
                     )
                 }
                 BackupPasswordField(
-                    value = password,
-                    onValueChange = { password = it },
+                    state = password,
                     label = "Backup password",
                     visibilityLabel = "backup password",
                     enabled = !busy,
                 )
                 if (creating) {
                     BackupPasswordField(
-                        value = confirmation,
-                        onValueChange = { confirmation = it },
+                        state = confirmation,
                         label = "Confirm password",
                         visibilityLabel = "confirmation password",
                         enabled = !busy,
@@ -641,9 +640,9 @@ internal fun BackupPasswordDialog(
                     Button(
                         enabled = valid && !busy,
                         onClick = {
-                            val entered = password
-                            password = ""
-                            confirmation = ""
+                            val entered = password.text.toString()
+                            password.clearText()
+                            confirmation.clearText()
                             onSubmit(entered)
                         },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
@@ -663,8 +662,7 @@ internal fun BackupPasswordDialog(
 
 @Composable
 private fun BackupPasswordField(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     label: String,
     visibilityLabel: String,
     enabled: Boolean,
@@ -674,19 +672,16 @@ private fun BackupPasswordField(
     LaunchedEffect(enabled) {
         if (!enabled) visible = false
     }
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
+    OutlinedSecureTextField(
+        state = state,
         modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
         label = { Text(label) },
-        singleLine = true,
         isError = mismatch,
         supportingText = if (mismatch) {
             { Text("Passwords don’t match.") }
         } else null,
-        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        textObfuscationMode = if (visible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
         trailingIcon = {
             IconButton(
                 onClick = { visible = !visible },

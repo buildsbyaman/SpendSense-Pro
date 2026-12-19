@@ -5,7 +5,6 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.UUID
@@ -18,128 +17,155 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SubscriptionAutoLogTest {
     private val zone = ZoneId.of("Asia/Kolkata")
+    private val first = LocalDate.of(2024, 1, 31)
 
-    @Test
-    fun syncDueSubscriptionsLogsOnceOnBillingDayWithoutBackfillOrDuplicates() = runBlocking {
+    private fun withStore(test: suspend LedgerStore.(Long) -> Unit) = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val dbName = "sub-autolog-${UUID.randomUUID()}.db"
         try {
             LedgerStore(context, dbName).use { store ->
-                val withWallet = store.saveWallet(
-                    Wallet(name = "Main Bank", type = WalletType.Bank, openingBalance = 100_000L),
-                )
-                val walletId = withWallet.wallets.single().id
-                val today = LocalDate.now(zone)
-
-                val saved = store.saveSubscription(
-                    Subscription(
-                        name = "Music",
-                        amount = 19_900L,
-                        category = "Entertainment",
-                        cycle = SubscriptionCycle.Monthly,
-                        startDate = today.minusMonths(2),
-                        walletId = walletId,
-                        active = true,
-                    ),
-                )
-                val subId = saved.subscriptions.single().id
-
-                val firstLogged = store.syncDueSubscriptions(today, zone)
-                assertEquals(1, firstLogged)
-                val afterFirst = store.load()
-                assertEquals(1, afterFirst.transactions.size)
-                val loggedTx = afterFirst.transactions.single()
-                assertEquals("Music", loggedTx.title)
-                assertEquals(19_900L, loggedTx.amount)
-                assertEquals(TransactionType.Expense, loggedTx.type)
-                assertEquals("Entertainment", loggedTx.category)
-                assertEquals(walletId, loggedTx.walletId)
-                assertEquals(80_100L, afterFirst.wallets.single().balance)
-
-                // Idempotent on repeat sync.
-                assertEquals(0, store.syncDueSubscriptions(today, zone))
-                assertEquals(1, store.load().transactions.size)
-
-                // If user deletes the auto-logged transaction, it is not re-created for the same billing day.
-                store.deleteTransaction(loggedTx.id)
-                assertEquals(0, store.syncDueSubscriptions(today, zone))
-                assertTrue(store.load().transactions.isEmpty())
-
-                // Next month's billing date auto-logs cleanly.
-                val nextMonth = today.plusMonths(1)
-                assertEquals(1, store.syncDueSubscriptions(nextMonth, zone))
-                assertEquals(1, store.load().transactions.size)
-
-                // Paused subscription does not log, and reactivating does not backfill missed cycles.
-                store.saveSubscription(saved.subscriptions.single().copy(active = false))
-                val twoMonthsLater = today.plusMonths(2)
-                assertEquals(0, store.syncDueSubscriptions(twoMonthsLater, zone))
-                assertEquals(1, store.load().transactions.size)
-
-                store.saveSubscription(saved.subscriptions.single().copy(active = true))
-                val versionBeforeReactivationSync = store.autoLogVersion.value
-                assertEquals(0, store.syncDueSubscriptions(twoMonthsLater.plusDays(1), zone))
-                assertEquals(versionBeforeReactivationSync, store.autoLogVersion.value)
-
-                // Verify subscription still exists.
-                assertTrue(store.load().subscriptions.any { it.id == subId })
+                val ledger = store.saveWallet(Wallet(name = "Main Bank", type = WalletType.Bank, openingBalance = 100_000L))
+                store.test(ledger.wallets.single().id)
             }
         } finally {
             context.deleteDatabase(dbName)
         }
     }
 
+    private fun subscription(walletId: Long) = Subscription(
+        name = "Music",
+        amount = 19_900L,
+        category = "Entertainment",
+        startDate = first,
+        walletId = walletId,
+    )
+
     @Test
-    fun syncDueSubscriptionsSkipsAlreadyLoggedMatchingExpenseAndRespectsFutureStartDate() = runBlocking {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val dbName = "sub-autolog-dedup-${UUID.randomUUID()}.db"
-        try {
-            LedgerStore(context, dbName).use { store ->
-                val withWallet = store.saveWallet(
-                    Wallet(name = "Card", type = WalletType.Card, openingBalance = 0L),
-                )
-                val walletId = withWallet.wallets.single().id
-                val today = LocalDate.now(zone)
+    fun savingLogsTodayImmediatelyAndNeverRecreatesDeletedOccurrence() = withStore { wallet ->
+        // The public save API uses the device clock. Weekly recurrence avoids month-end drift.
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone)
+        val saved = saveSubscription(
+            subscription(wallet).copy(startDate = today.minusWeeks(2), cycle = SubscriptionCycle.Weekly),
+        )
+        val expense = saved.transactions.single()
+        assertEquals("Music", expense.title)
+        assertEquals(19_900L, expense.amount)
+        assertEquals(TransactionType.Expense, expense.type)
+        assertEquals("Entertainment", expense.category)
+        assertEquals(wallet, expense.walletId)
+        assertEquals(80_100L, saved.wallets.single().balance)
+        assertEquals(0, syncDueSubscriptions(today, zone))
+        deleteTransaction(expense.id)
+        assertEquals(0, syncDueSubscriptions(today, zone))
+        assertTrue(load().transactions.isEmpty())
+        assertEquals(1, syncDueSubscriptions(today.plusWeeks(1), zone))
+    }
 
-                store.saveTransaction(
-                    Transaction(
-                        title = "Cloud Storage",
-                        amount = 13_000L,
-                        type = TransactionType.Expense,
-                        category = "Bills",
-                        date = Instant.now(),
-                        walletId = walletId,
-                    ),
-                )
-                val afterSub = store.saveSubscription(
-                    Subscription(
-                        name = "Cloud Storage",
-                        amount = 13_000L,
-                        category = "Bills",
-                        cycle = SubscriptionCycle.Monthly,
-                        startDate = today.plusDays(3),
-                        walletId = walletId,
-                        active = true,
-                    ),
-                )
-                assertEquals(1, afterSub.transactions.size)
+    @Test
+    fun identicalSubscriptionsHaveDistinctExpensesAndIndependentDeletionMarkers() = withStore { wallet ->
+        repeat(2) { writableDatabase.upsertSubscription(subscription(wallet), first) }
+        assertEquals(2, syncDueSubscriptions(first, zone))
+        assertEquals(0, syncDueSubscriptions(first, zone))
+        val expenses = load().transactions
+        assertEquals(2, expenses.size)
+        deleteTransaction(expenses.first().id)
+        assertEquals(0, syncDueSubscriptions(first, zone))
+        assertEquals(1, load().transactions.size)
+        assertEquals(2, syncDueSubscriptions(first.plusMonths(1), zone))
+    }
 
-                // Move startDate to today: existing matching Expense prevents duplicate.
-                val sub = afterSub.subscriptions.single()
-                store.saveSubscription(sub.copy(startDate = today))
-                assertEquals(0, store.syncDueSubscriptions(today, zone))
-                assertEquals(1, store.load().transactions.size)
-            }
-        } finally {
-            context.deleteDatabase(dbName)
+    @Test
+    fun eachManualExpenseCanCoverOnlyOneMatchingSubscription() = withStore { wallet ->
+        val date = first.atTime(12, 0).atZone(zone).toInstant()
+        repeat(2) {
+            saveTransaction(Transaction(
+                title = " music ", amount = 19_900L, type = TransactionType.Expense,
+                category = "Entertainment", date = date, walletId = wallet,
+            ))
         }
+        repeat(3) { writableDatabase.upsertSubscription(subscription(wallet), first) }
+        assertEquals(0, syncDueSubscriptions(first.minusDays(1), zone))
+        assertEquals(1, syncDueSubscriptions(first, zone))
+        assertEquals(3, load().transactions.size)
+        assertEquals(0, syncDueSubscriptions(first, zone))
+        writableDatabase.rawQuery("SELECT COUNT(DISTINCT transaction_id) FROM subscription_auto_log", null).use {
+            assertTrue(it.moveToFirst())
+            assertEquals(3, it.getInt(0))
+        }
+    }
+
+    @Test
+    fun changingCycleDoesNotGenerateEarlierWeeklyCharges() = withStore { wallet ->
+        writableDatabase.upsertSubscription(subscription(wallet), first)
+        assertEquals(1, syncDueSubscriptions(first, zone))
+        val existing = load().subscriptions.single()
+        val editDay = first.plusWeeks(3)
+        writableDatabase.upsertSubscription(existing.copy(cycle = SubscriptionCycle.Weekly), editDay)
+        assertEquals(1, syncDueSubscriptions(editDay, zone))
+        assertEquals(2, load().transactions.size)
+        assertEquals(0, syncDueSubscriptions(editDay, zone))
+    }
+
+    @Test
+    fun editsOnlyAffectFutureExpensesAndLeaveSettledDatesAlone() = withStore { wallet ->
+        writableDatabase.upsertSubscription(subscription(wallet), first)
+        assertEquals(1, syncDueSubscriptions(first, zone))
+        val settled = load().transactions.single()
+        val changed = load().subscriptions.single().copy(name = "Cloud", category = "Bills", amount = 9_000L)
+        val editDay = first.plusMonths(2)
+        writableDatabase.upsertSubscription(changed, editDay)
+        assertEquals(1, syncDueSubscriptions(editDay, zone))
+        assertTrue(settled in load().transactions)
+        val latest = load().transactions.single { it.id != settled.id }
+        assertEquals("Cloud", latest.title)
+        assertEquals("Bills", latest.category)
+        assertEquals(9_000L, latest.amount)
+        writableDatabase.upsertSubscription(changed.copy(amount = 8_000L), editDay)
+        assertEquals(0, syncDueSubscriptions(editDay, zone))
+        assertTrue(latest in load().transactions)
+    }
+
+    @Test
+    fun walletChangeAndReassignmentDoNotBackfillMissedPayments() = withStore { wallet ->
+        val second = saveWallet(Wallet(name = "Card", type = WalletType.Card, openingBalance = 0L))
+            .wallets.single { it.id != wallet }.id
+        writableDatabase.upsertSubscription(subscription(wallet), first)
+        assertEquals(1, syncDueSubscriptions(first, zone))
+        val existing = load().subscriptions.single()
+        val editDay = first.plusMonths(2).plusDays(1)
+        writableDatabase.upsertSubscription(existing.copy(walletId = second), editDay)
+        assertEquals(0, syncDueSubscriptions(editDay, zone))
+        assertEquals(wallet, load().transactions.single().walletId)
+        assertEquals(1, syncDueSubscriptions(first.plusMonths(3), zone))
+        assertEquals(1, load().transactions.count { it.walletId == second })
+        deleteWallet(second)
+        writableDatabase.upsertSubscription(existing, first.plusMonths(6))
+        assertEquals(1, syncDueSubscriptions(first.plusMonths(6), zone))
+        assertEquals(2, load().transactions.size)
+    }
+
+    @Test
+    fun reactivationSkipsPausedDatesWithoutChangingVersion() = withStore { wallet ->
+        writableDatabase.upsertSubscription(subscription(wallet), first)
+        assertEquals(1, syncDueSubscriptions(first, zone))
+        val existing = load().subscriptions.single()
+        writableDatabase.upsertSubscription(existing.copy(active = false), first.plusDays(1))
+        assertEquals(0, syncDueSubscriptions(first.plusMonths(1), zone))
+        val resumeDay = first.plusMonths(2).plusDays(1)
+        writableDatabase.upsertSubscription(existing, resumeDay)
+        val version = autoLogVersion.value
+        assertEquals(0, syncDueSubscriptions(resumeDay, zone))
+        assertEquals(version, autoLogVersion.value)
+        assertEquals(1, syncDueSubscriptions(first.plusMonths(3), zone))
     }
 
     @Test
     fun migrationFromVersion13AddsAutoLogWithoutBackfillingHistory() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val dbName = "sub-v13-migration-${UUID.randomUUID()}.db"
-        val today = LocalDate.now(zone)
+        val zone = ZoneId.systemDefault()
+        val today = LocalDate.now(zone).plusDays(2)
         try {
             val v13Helper = object : SQLiteOpenHelper(context, dbName, null, 13) {
                 override fun onCreate(db: SQLiteDatabase) {
@@ -169,8 +195,8 @@ class SubscriptionAutoLogTest {
                     put("name", "Due Today")
                     put("amount", 5_000L)
                     put("category", "Bills")
-                    put("cycle", "Monthly")
-                    put("start_epoch_day", today.minusMonths(3).toEpochDay())
+                    put("cycle", "Weekly")
+                    put("start_epoch_day", today.minusWeeks(3).toEpochDay())
                     put("wallet_id", walletId)
                     put("active", 1)
                 })

@@ -497,14 +497,13 @@ internal fun LazyListScope.subscriptionsSectionItems(
                 )
                 val statusColor = if (isDueToday) DashboardOrange else DashboardMuted
                 val walletName = entry.subscription.walletId?.let(walletNames::get)
+                    ?: "Payment wallet required"
                 val subtitleParts = buildList {
                     add(entry.subscription.category)
                     if (entry.billingDates.size > 1) {
                         add("${entry.billingDates.size}× · ${ledger.formatAmount(entry.subscription.amount)}")
                     }
-                    if (walletName != null) {
-                        add(walletName)
-                    }
+                    add(walletName)
                 }
                 SubscriptionItemRow(
                     ledger = ledger,
@@ -558,6 +557,7 @@ internal fun LazyListScope.subscriptionsSectionItems(
             ) { index, row ->
                 val expanded = state.expandedSubscriptionId == row.subscription.id
                 val walletName = row.subscription.walletId?.let(walletNames::get)
+                    ?: "Payment wallet required"
                 val scheduleInfo = when (row.status) {
                     SubscriptionLifecycleStatus.Active -> {
                         val nextDate = row.nextBillingDate

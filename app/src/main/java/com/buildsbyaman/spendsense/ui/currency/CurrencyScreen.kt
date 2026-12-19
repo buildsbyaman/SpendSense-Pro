@@ -134,15 +134,12 @@ internal fun CurrencyScreen(
     var selectedPreset by rememberSaveable(source) {
         mutableStateOf(source.takeIf { it in presetCodes } ?: "INR")
     }
-    var customCodeInput by rememberSaveable(source) {
-        mutableStateOf(if (source !in presetCodes) source else "")
-    }
-    var customSymbolInput by rememberSaveable(source, ledger.currencySymbol) {
-        mutableStateOf(if (source !in presetCodes) ledger.currencySymbol.orEmpty() else "")
-    }
-    var customDigitsChoice by rememberSaveable(source, ledger.currencyDigits) {
-        mutableStateOf(if (source !in presetCodes) ledger.currencyDigits else null)
-    }
+    val initialCustomCode = if (source !in presetCodes) source else ""
+    val initialCustomSymbol = if (source !in presetCodes) ledger.currencySymbol.orEmpty() else ""
+    val initialCustomDigits = if (source !in presetCodes) ledger.currencyDigits else null
+    var customCodeInput by rememberSaveable(source) { mutableStateOf(initialCustomCode) }
+    var customSymbolInput by rememberSaveable(source, ledger.currencySymbol) { mutableStateOf(initialCustomSymbol) }
+    var customDigitsChoice by rememberSaveable(source, ledger.currencyDigits) { mutableStateOf(initialCustomDigits) }
 
     val trimmedCustom = customCodeInput.trim()
     val normalizedCustomCode = remember(trimmedCustom) {
@@ -221,7 +218,14 @@ internal fun CurrencyScreen(
                     resolvedDigits = resolvedCustomDigits,
                     saving = saving,
                     modifier = Modifier.fillMaxSize(),
-                    onBack = { step = CurrencyStep.Select },
+                    hasDraftChanges = customCodeInput != initialCustomCode ||
+                        customSymbolInput != initialCustomSymbol || customDigitsChoice != initialCustomDigits,
+                    onBack = {
+                        customCodeInput = initialCustomCode
+                        customSymbolInput = initialCustomSymbol
+                        customDigitsChoice = initialCustomDigits
+                        step = CurrencyStep.Select
+                    },
                     onContinueToConversion = {
                         convertReturnStep = CurrencyStep.Custom
                         step = CurrencyStep.Convert

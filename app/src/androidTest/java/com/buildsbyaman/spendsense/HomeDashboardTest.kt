@@ -24,7 +24,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -38,7 +38,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -195,7 +195,7 @@ class HomeDashboardTest {
         compose.setContent {
             val density = androidx.compose.ui.platform.LocalDensity.current
             androidx.compose.runtime.CompositionLocalProvider(
-                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, 1.7f),
+                androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, 2f),
             ) {
                 SpendsenseTheme(darkTheme = true, dynamicColor = false) {
                     ProfileScreen(
@@ -215,6 +215,25 @@ class HomeDashboardTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Currency"))
         compose.onNodeWithText("Currency").assertIsDisplayed().performClick()
         compose.runOnIdle { assertTrue(opened) }
+        compose.onNodeWithText("Support reminders").assertDoesNotExist()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Help & feedback"))
+        compose.onNodeWithText("Help & feedback").performClick()
+        compose.onNodeWithText("Set up wallets").assertDoesNotExist()
+        compose.onNodeWithText("Basic guides").performScrollTo().performClick()
+        compose.onNodeWithText("Set up wallets").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Basic guides").performScrollTo().performClick()
+        compose.onNodeWithText("Set up wallets").assertDoesNotExist()
+        val reminders = compose.onNode(hasText("Support reminders") and isToggleable() and hasClickAction())
+        val initiallyEnabled = compose.runOnIdle {
+            com.buildsbyaman.spendsense.support.SupportReminders.enabled
+        }
+        reminders.performScrollTo().assertIsDisplayed().performClick()
+        compose.onNodeWithTag(TopSuccessToastTag).assertIsDisplayed()
+        compose.onNodeWithText(if (initiallyEnabled) "Support reminders turned off" else "Support reminders turned on")
+            .assertIsDisplayed()
+        reminders.performClick()
+        compose.onNodeWithText(if (initiallyEnabled) "Support reminders turned on" else "Support reminders turned off")
+            .assertIsDisplayed()
     }
 
     @Test
@@ -277,11 +296,11 @@ class HomeDashboardTest {
         compose.onNodeWithText("Repeat").assertIsDisplayed()
         compose.onNodeWithText("Message").assertIsDisplayed()
         compose.onNodeWithText("Skip if logged today").assertIsDisplayed()
-        compose.onNodeWithText("Expense check-in").performClick()
+        compose.onNode(hasText("Expense check-in") and isToggleable()).performClick()
         compose.onNodeWithText("Repeat").assertDoesNotExist()
         compose.onNodeWithText("Message").assertDoesNotExist()
         compose.onNodeWithText("Skip if logged today").assertDoesNotExist()
-        compose.onNodeWithText("Expense check-in").performClick()
+        compose.onNode(hasText("Expense check-in") and isToggleable()).performClick()
 
         compose.onNode(hasScrollAction()).performScrollToNode(hasText("Upcoming subscriptions"))
         compose.onNodeWithText("Upcoming subscriptions").performClick()
@@ -307,9 +326,10 @@ class HomeDashboardTest {
         compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("5 days before").assertIsDisplayed()
 
-        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Delivery"))
-        compose.onNodeWithText("Notification time").assertIsDisplayed()
-        compose.onNodeWithText("Alert style").assertIsDisplayed()
+        for (label in listOf("Delivery", "Notification time", "Alert style")) {
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(label))
+            compose.onNodeWithText(label).assertIsDisplayed()
+        }
     }
 
     @Test
@@ -451,20 +471,21 @@ class HomeDashboardTest {
         val password = compose.onNode(hasSetTextAction() and hasText("Backup password"))
         val confirmation = compose.onNode(hasSetTextAction() and hasText("Confirm password"))
         val passphrase = "test passphrase"
-        val revealed = SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString(passphrase))
+        val hidden = SemanticsMatcher.expectValue(SemanticsProperties.IsPasswordObfuscated, true)
+        val revealed = SemanticsMatcher.expectValue(SemanticsProperties.IsPasswordObfuscated, false)
         password.performTextInput(passphrase)
-        password.assert(!revealed)
+        password.assert(hidden)
         compose.onNodeWithContentDescription("Show backup password").performClick()
         password.assert(revealed)
         confirmation.performTextInput(passphrase)
-        confirmation.assert(!revealed)
+        confirmation.assert(hidden)
         compose.onNodeWithContentDescription("Show confirmation password").performClick()
         confirmation.assert(revealed)
         compose.onNodeWithContentDescription("Hide confirmation password").performClick()
-        confirmation.assert(!revealed)
+        confirmation.assert(hidden)
         compose.onNodeWithContentDescription("Hide backup password").performClick()
-        password.assert(!revealed)
-        compose.onNodeWithText("Choose where to save")
+        password.assert(hidden)
+        compose.onNodeWithText("Choose where to save").assertIsEnabled()
         compose.onNodeWithText("Cancel").performScrollTo().performClick()
 
         compose.onNodeWithText("File format").performScrollTo().performClick()
@@ -570,7 +591,7 @@ class HomeDashboardTest {
 
         compose.onNodeWithText("4 wallets").assertIsDisplayed()
         demoLedger.wallets.forEach { wallet ->
-            compose.onNodeWithText(wallet.name, useUnmergedTree = true).assertExists()
+            compose.onAllNodesWithText(wallet.name, useUnmergedTree = true)[0].assertExists()
         }
     }
 

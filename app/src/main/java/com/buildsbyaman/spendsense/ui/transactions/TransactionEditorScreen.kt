@@ -47,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -71,6 +72,8 @@ import com.buildsbyaman.spendsense.finance.Wallet
 import com.buildsbyaman.spendsense.ui.components.HomeGlyph
 import com.buildsbyaman.spendsense.ui.components.HomeIcon
 import com.buildsbyaman.spendsense.ui.components.LedgerDatePickerDialog
+import com.buildsbyaman.spendsense.ui.components.AppBackHandler
+import com.buildsbyaman.spendsense.ui.components.DiscardChangesDialog
 import com.buildsbyaman.spendsense.ui.components.LedgerEditorHeader
 import com.buildsbyaman.spendsense.ui.components.LedgerEditorSaveButton
 import com.buildsbyaman.spendsense.ui.components.SpendSenseDialogHost
@@ -128,7 +131,7 @@ internal fun TransactionEditorScreen(
     }
     val amount = rememberTextFieldState(initialText = initialAmount)
     val amountFocus = remember { FocusRequester() }
-    var walletId by rememberSaveable { mutableStateOf(existing?.walletId ?: ledger.wallets.first().id) }
+    var walletId by rememberSaveable { mutableLongStateOf(existing?.walletId ?: ledger.wallets.first().id) }
     var destinationId by rememberSaveable { mutableStateOf(existing?.destinationId) }
     var category by rememberSaveable {
         mutableStateOf(
@@ -137,9 +140,23 @@ internal fun TransactionEditorScreen(
                 ?: ledger.categoryOptions(type).first()
         )
     }
-    var epochDay by rememberSaveable { mutableStateOf((existingDate ?: today).toEpochDay()) }
+    var epochDay by rememberSaveable { mutableLongStateOf((existingDate ?: today).toEpochDay()) }
     var calendarOpen by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
+
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    val originalType = existing?.type ?: initialType ?: TransactionType.Expense
+    val originalCategories = ledger.categoryOptions(originalType)
+    val originalCategory = existing?.category ?: initialCategory?.takeIf { it in originalCategories }
+        ?: originalCategories.first()
+    val dirty = title != existing?.title.orEmpty() || type != originalType || category != originalCategory ||
+        !amount.text.contentEquals(initialAmount) || walletId != (existing?.walletId ?: ledger.wallets.first().id) ||
+        destinationId != existing?.destinationId || epochDay != (existingDate ?: today).toEpochDay()
+    val requestBack = { if (dirty) confirmDiscard = true else onBack() }
+    AppBackHandler(enabled = !saving && dirty && !calendarOpen && !confirmDelete, onBack = requestBack)
+    if (confirmDiscard) {
+        DiscardChangesDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = onBack)
+    }
 
     val chosenDate = LocalDate.ofEpochDay(epochDay)
     val wallet = ledger.wallets.firstOrNull { it.id == walletId }
@@ -187,7 +204,7 @@ internal fun TransactionEditorScreen(
         Column(Modifier.widthIn(max = 560.dp).fillMaxSize()) {
             LedgerEditorHeader(
                 title = if (existing == null) "Add transaction" else "Edit transaction",
-                onBack = onBack,
+                onBack = requestBack,
                 enabled = !saving,
                 trailing = {
                     TransactionIconButton(

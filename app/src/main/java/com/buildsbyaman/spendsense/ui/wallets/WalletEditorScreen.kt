@@ -61,9 +61,12 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import com.buildsbyaman.spendsense.ui.components.AppBackHandler
+import com.buildsbyaman.spendsense.ui.components.DiscardChangesDialog
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -84,7 +87,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.buildsbyaman.spendsense.finance.Ledger
@@ -174,6 +176,18 @@ internal fun WalletEditorScreen(
         }
     }
 
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    val dirty = name != existing?.name.orEmpty() || type != (existing?.type ?: WalletType.Bank) ||
+        !balance.text.contentEquals(initialBalance) || negativeBalance != ((existing?.balance ?: 0L) < 0) ||
+        bankNumberEdited || cardNumberEdited ||
+        !statement.text.contentEquals(existing?.statementDay?.toString().orEmpty()) ||
+        !due.text.contentEquals(existing?.paymentDueDay?.toString().orEmpty())
+    val requestDismiss = { if (dirty) confirmDiscard = true else onDismiss() }
+    AppBackHandler(enabled = !saving && dirty, onBack = requestDismiss)
+    if (confirmDiscard) {
+        DiscardChangesDialog(onKeepEditing = { confirmDiscard = false }, onDiscard = onDismiss)
+    }
+
     val isCard = type == WalletType.Card
     val showsNumber = type == WalletType.Bank || isCard
     val number = when (type) {
@@ -206,10 +220,10 @@ internal fun WalletEditorScreen(
     BoxWithConstraints(modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
         val density = LocalDensity.current
         var walletTypeChanged by remember { mutableStateOf(false) }
-        var headerHeight by remember { mutableStateOf(0) }
-        var formHeight by remember { mutableStateOf(0) }
-        var saveHeight by remember { mutableStateOf(0) }
-        var errorHeight by remember { mutableStateOf(0) }
+        var headerHeight by remember { mutableIntStateOf(0) }
+        var formHeight by remember { mutableIntStateOf(0) }
+        var saveHeight by remember { mutableIntStateOf(0) }
+        var errorHeight by remember { mutableIntStateOf(0) }
         val occupiedHeight = with(density) {
             (headerHeight + formHeight + saveHeight + if (error == null) 0 else errorHeight).toDp()
         }
@@ -272,7 +286,7 @@ internal fun WalletEditorScreen(
         Column(Modifier.widthIn(max = 560.dp).fillMaxSize()) {
             LedgerEditorHeader(
                 title = if (existing == null) "Add wallet" else "Edit wallet",
-                onBack = onDismiss,
+                onBack = requestDismiss,
                 enabled = !saving,
                 modifier = Modifier.onSizeChanged { headerHeight = it.height }
             )
@@ -628,7 +642,6 @@ private fun WalletField(
     placeholder: String? = null,
     suffix: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
     error: String? = null,
     invalid: Boolean = false,
     enabled: Boolean = true
@@ -647,7 +660,6 @@ private fun WalletField(
         textStyle = dashboardType(16),
         shape = RoundedCornerShape(16.dp),
         keyboardOptions = keyboardOptions,
-        visualTransformation = visualTransformation,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = DashboardInk,
             unfocusedBorderColor = DashboardBorder,

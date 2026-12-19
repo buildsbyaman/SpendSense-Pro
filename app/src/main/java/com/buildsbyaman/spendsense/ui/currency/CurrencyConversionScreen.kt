@@ -1,6 +1,7 @@
 package com.buildsbyaman.spendsense.ui.currency
 
 import com.buildsbyaman.spendsense.ui.components.AppBackHandler as BackHandler
+import com.buildsbyaman.spendsense.ui.components.rememberDraftDismiss
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -227,11 +228,16 @@ internal fun CurrencyConversionScreen(
 
     val ctaLabel = if (convertAmounts && hasLedgerData) "Review & convert" else "Review & switch"
 
-    BackHandler { if (!saving) onBack() }
+    val requestBack = rememberDraftDismiss(
+        dirty = convertAmounts != hasLedgerData || inverseDirection || rateInput != ledger.currencyRates[targetUnit.code].orEmpty(),
+        enabled = !saving,
+        onDismiss = onBack,
+    )
+    BackHandler(onBack = requestBack)
 
     Box(modifier.fillMaxSize().imePadding().background(DashboardCanvas), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxSize()) {
-            LedgerEditorHeader(title = "Conversion & rate", onBack = onBack, enabled = !saving)
+            LedgerEditorHeader(title = "Conversion & rate", onBack = requestBack, enabled = !saving)
 
             Column(
                 Modifier.weight(1f)

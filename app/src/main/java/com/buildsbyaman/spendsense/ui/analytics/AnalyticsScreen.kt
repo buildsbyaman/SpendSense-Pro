@@ -348,23 +348,21 @@ internal fun LazyListScope.analyticsSectionItems(
     }
 
     if (reportState == LedgerReportState.Loading && report == null && ledger.transactions.isEmpty()) {
-        if (reportState != null) {
-            item(key = "analytics-loading", contentType = "status") {
-                LedgerReportIndicator(reportState) {
-                    LoadingSkeleton(
-                        "Loading analytics chart",
-                        Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 16.dp),
+        item(key = "analytics-loading", contentType = "status") {
+            LedgerReportIndicator(reportState) {
+                LoadingSkeleton(
+                    "Loading analytics chart",
+                    Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 16.dp),
+                ) {
+                    Box(
+                        Modifier.size(192.dp).align(Alignment.CenterHorizontally)
+                            .border(22.dp, DashboardInk.copy(alpha = 0.12f), CircleShape),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(
-                            Modifier.size(192.dp).align(Alignment.CenterHorizontally)
-                                .border(22.dp, DashboardInk.copy(alpha = 0.12f), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            SkeletonBlock(Modifier.size(width = 64.dp, height = 20.dp))
-                        }
-                        SkeletonBlock(Modifier.fillMaxWidth(0.42f).height(14.dp))
-                        SkeletonBlock(Modifier.fillMaxWidth().height(132.dp), DashboardCard)
+                        SkeletonBlock(Modifier.size(width = 64.dp, height = 20.dp))
                     }
+                    SkeletonBlock(Modifier.fillMaxWidth(0.42f).height(14.dp))
+                    SkeletonBlock(Modifier.fillMaxWidth().height(132.dp), DashboardCard)
                 }
             }
         }
@@ -1627,7 +1625,7 @@ private fun AnalyticsFlexibleTrendChart(
         val targetMonth = activeBucket?.targetMonth
         var lastJumpMonth by remember { mutableStateOf<YearMonth?>(null) }
         val showJumpPill = scope == AnalyticsScope.ByMonth && targetMonth != null && targetMonth != selectedMonth
-        if (showJumpPill && targetMonth != null) {
+        if (showJumpPill) {
             lastJumpMonth = targetMonth
         }
         AnimatedVisibility(

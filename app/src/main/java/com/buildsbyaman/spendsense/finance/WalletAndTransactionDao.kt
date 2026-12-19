@@ -92,22 +92,39 @@ internal fun SQLiteDatabase.updateWalletOrder(orderedIds: List<Long>) {
     }
 }
 
-internal fun SQLiteDatabase.removeWallet(id: Long) {
-    execSQL("UPDATE subscription SET wallet_id = NULL WHERE wallet_id = ?", arrayOf(id.toString()))
+internal fun SQLiteDatabase.removeWallet(id: Long, replacementWalletId: Long? = null) {
+    if (replacementWalletId == null) {
+        execSQL("UPDATE subscription SET wallet_id = NULL, active = 0 WHERE wallet_id = ?", arrayOf(id))
+    } else {
+        require(replacementWalletId != id)
+        check(rawQuery("SELECT 1 FROM wallet WHERE id = ?", arrayOf(replacementWalletId.toString()))
+            .use { it.moveToFirst() })
+        execSQL(
+            "UPDATE subscription SET wallet_id = ?, auto_log_from_epoch_day = max(auto_log_from_epoch_day, ?) WHERE wallet_id = ?",
+            arrayOf(replacementWalletId, java.time.LocalDate.now().toEpochDay(), id),
+        )
+    }
     delete("ledger_entry", "wallet_id = ? OR destination_id = ?", arrayOf(id.toString(), id.toString()))
     delete("wallet", "id = ?", arrayOf(id.toString()))
 }
 
+private fun Transaction.toEntryValues() = ContentValues().apply {
+    put("title", this@toEntryValues.title)
+    put("amount", this@toEntryValues.amount)
+    put("type", this@toEntryValues.type.name)
+    put("category", this@toEntryValues.category)
+    put("date", this@toEntryValues.date.toEpochMilli())
+    put("wallet_id", this@toEntryValues.walletId)
+    put("destination_id", this@toEntryValues.destinationId)
+}
+
+internal fun SQLiteDatabase.insertDeletedTransaction(transaction: Transaction) {
+    val values = transaction.toEntryValues().apply { put("id", transaction.id) }
+    insertOrThrow("ledger_entry", null, values)
+}
+
 internal fun SQLiteDatabase.upsertTransaction(transaction: Transaction) {
-    val values = ContentValues().apply {
-        put("title", transaction.title)
-        put("amount", transaction.amount)
-        put("type", transaction.type.name)
-        put("category", transaction.category)
-        put("date", transaction.date.toEpochMilli())
-        put("wallet_id", transaction.walletId)
-        put("destination_id", transaction.destinationId)
-    }
+    val values = transaction.toEntryValues()
     if (transaction.id == 0L) {
         insertOrThrow("ledger_entry", null, values)
     } else {

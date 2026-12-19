@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.buildsbyaman.spendsense.ui.components.HomeGlyph
+import com.buildsbyaman.spendsense.ui.components.rememberDraftDismiss
 import com.buildsbyaman.spendsense.ui.components.HomeIcon
 import com.buildsbyaman.spendsense.ui.components.ProfileAvatar
 import com.buildsbyaman.spendsense.ui.components.SpendSenseDialog
@@ -78,6 +79,11 @@ private fun EditProfileDialogContent(
     val initialName = currentName.trim()
     var draftName by rememberSaveable(currentName) { mutableStateOf(currentName) }
     val trimmed = draftName.trim()
+    val requestDismiss = rememberDraftDismiss(
+        dirty = draftName != currentName,
+        enabled = true,
+        onDismiss = onDismiss,
+    )
     val canSave = trimmed.isNotEmpty() && trimmed != initialName
     val previewInitial = trimmed.take(1).uppercase().ifEmpty { "?" }
 
@@ -229,7 +235,7 @@ private fun EditProfileDialogContent(
                         .heightIn(min = 50.dp)
                         .clip(CircleShape)
                         .background(DashboardInk.copy(alpha = 0.06f))
-                        .clickable(role = Role.Button, onClick = onDismiss),
+                        .clickable(role = Role.Button, onClick = requestDismiss),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("Cancel", style = dashboardType(14, medium = true))

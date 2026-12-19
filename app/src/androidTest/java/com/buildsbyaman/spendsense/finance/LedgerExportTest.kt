@@ -15,6 +15,32 @@ class LedgerExportTest {
     private val zone = ZoneId.of("Asia/Kolkata")
 
     @Test
+    fun negativeAmountsRemainNumericWhileUntrustedTextIsEscaped() {
+        val entries = listOf("=1+1", " +SUM(A1)", "-12.34", "@SUM(A1)", "\t-3+4").mapIndexed { i, title ->
+            Transaction(i + 1L, title, 100L, TransactionType.Expense, "Food", Instant.EPOCH, 1L)
+        }
+        val wallets = listOf(Wallet(1L, "-12.34", WalletType.Cash, -1234L))
+        val ledger = Ledger(
+            currencyCode = "INR",
+            wallets = calculateBalances(wallets, entries),
+            transactions = entries,
+        )
+        val request = ExportRequest(
+            format = ExportFormat.Csv,
+            includeTransactions = true,
+            includeWallets = true,
+            includeSummary = true,
+            includePreferences = false,
+            includeCategoriesAndPlans = false,
+        )
+        val csv = buildString { ledger.writeExport(this, request, zone) }
+        assertTrue(csv.contains("\"Net Flow\",\"-5.00\""))
+        assertTrue(csv.contains("\"Total Wallet Balance\",\"-17.34\""))
+        assertTrue(csv.contains("\"'-12.34\",\"Cash\",\"-17.34\",\"-12.34\""))
+        entries.forEach { assertTrue(csv.contains("\"'${it.title}\"")) }
+    }
+
+    @Test
     fun jsonAndCsvExportsIncludeSelectedMetadata() {
         val wallets = listOf(
             Wallet(3L, "Pocket Cash", WalletType.Cash, 5_000L),

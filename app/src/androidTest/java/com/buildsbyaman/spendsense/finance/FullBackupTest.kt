@@ -249,12 +249,7 @@ class FullBackupTest {
                 if (name == android.content.Context.ALARM_SERVICE) null else super.getSystemService(name)
         }
         try {
-            val original = LedgerStore(context, dbName).use { store ->
-                val saved = store.restoreBackup(ledger, numbers)
-                store.writableDatabase.execSQL("DROP TABLE pending_restore")
-                store.writableDatabase.version = 12
-                saved
-            }
+            createHistoricalLedger(context, dbName, 12)
 
             val payload = org.json.JSONObject().apply {
                 put("name", "Recovered Profile")
@@ -274,10 +269,11 @@ class FullBackupTest {
                     put("skipIfLoggedToday", true)
                 })
             }.toString()
-            LedgerStore(context, dbName).use { store ->
-                assertEquals(original, store.load())
-                store.restoreBackup(ledger, numbers, pendingPreferences = payload)
+            val original = LedgerStore(context, dbName).use { store ->
+                assertEquals("Historic expense", store.load().transactions.single().title)
+                val restored = store.restoreBackup(ledger, numbers, pendingPreferences = payload)
                 assertEquals(payload, store.pendingRestorePreferences())
+                restored
             }
 
             LedgerStore(context, dbName).use { store ->

@@ -1,17 +1,17 @@
 package com.buildsbyaman.spendsense.ui.components
 
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
-import java.text.DecimalFormatSymbols
 
-internal object IndianMoneyTransformation : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText =
-        formatIndianMoneyInput(text, DecimalFormatSymbols.getInstance().decimalSeparator)
+internal class FormattedMoney(
+    val text: AnnotatedString,
+    private val inputOffsets: IntArray? = null,
+    private val displayOffsets: List<Int>? = null,
+) {
+    fun originalToTransformed(offset: Int) = inputOffsets?.get(offset) ?: offset
+    fun transformedToOriginal(offset: Int) = displayOffsets?.get(offset) ?: offset
 }
 
-internal fun formatIndianMoneyInput(text: AnnotatedString, decimalSeparator: Char): TransformedText {
+internal fun formatIndianMoneyInput(text: AnnotatedString, decimalSeparator: Char): FormattedMoney {
     val amount = text.text
     val firstDigit = if (amount.firstOrNull() == '-' || amount.firstOrNull() == '+') 1 else 0
     val decimalIndex = amount.indexOfFirst { it == '.' || it == decimalSeparator }
@@ -21,7 +21,7 @@ internal fun formatIndianMoneyInput(text: AnnotatedString, decimalSeparator: Cha
         (firstDigit until integerEnd).any { !amount[it].isDigit() } ||
         (integerEnd + 1 until amount.length).any { !amount[it].isDigit() }
     ) {
-        return TransformedText(text, OffsetMapping.Identity)
+        return FormattedMoney(text)
     }
 
     val inputOffsets = IntArray(amount.length + 1)
@@ -39,9 +39,5 @@ internal fun formatIndianMoneyInput(text: AnnotatedString, decimalSeparator: Cha
         }
         inputOffsets[amount.length] = length
     }
-    val offsets = object : OffsetMapping {
-        override fun originalToTransformed(offset: Int): Int = inputOffsets[offset]
-        override fun transformedToOriginal(offset: Int): Int = displayOffsets[offset]
-    }
-    return TransformedText(AnnotatedString(formatted), offsets)
+    return FormattedMoney(AnnotatedString(formatted), inputOffsets, displayOffsets)
 }

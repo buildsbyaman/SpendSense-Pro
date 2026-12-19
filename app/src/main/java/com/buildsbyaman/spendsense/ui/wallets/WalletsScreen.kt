@@ -160,6 +160,7 @@ internal fun WalletsScreen(
     onDeleteWallet: (Wallet) -> Unit,
     onSaveOrder: (List<Long>) -> Unit = {},
     loadTransactionCount: (suspend (Long) -> Long)? = null,
+    onMoveSubscriptionsAndDelete: ((Wallet, Long) -> Unit)? = null,
 ) {
     val wallets = ledger.wallets
     val walletsById = remember(wallets) { wallets.associateBy(Wallet::id) }
@@ -512,6 +513,8 @@ internal fun WalletsScreen(
                 it.walletId == target.id || it.destinationId == target.id
             }.toLong()
         }
+        val linkedSubscriptions = ledger.subscriptions.count { it.walletId == target.id }
+        var replacementId by remember(target.id) { mutableStateOf<Long?>(null) }
         val warning = when (count) {
             is LedgerReportState.Ready -> {
                 val transactionCount = count.value
@@ -534,7 +537,7 @@ internal fun WalletsScreen(
             shadowElevation = 16.dp,
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 Row(
@@ -560,6 +563,22 @@ internal fun WalletsScreen(
                 } else {
                     Text(warning, style = dashboardType(14, color = DashboardMuted))
                 }
+                if (linkedSubscriptions > 0) {
+                    Text(
+                        "$linkedSubscriptions linked subscriptions will be paused unless you move them to another wallet.",
+                        style = dashboardType(14, color = DashboardMuted),
+                    )
+                    if (onMoveSubscriptionsAndDelete != null) {
+                        TextButton(onClick = { replacementId = null }) {
+                            Text(if (replacementId == null) "✓ Pause subscriptions" else "Pause subscriptions")
+                        }
+                        wallets.filter { it.id != target.id }.forEach { wallet ->
+                            TextButton(onClick = { replacementId = wallet.id }) {
+                                Text(if (replacementId == wallet.id) "✓ Move to ${wallet.name}" else "Move to ${wallet.name}")
+                            }
+                        }
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -580,7 +599,9 @@ internal fun WalletsScreen(
                         onClick = {
                             expandedWalletId = null
                             pendingDelete = null
-                            onDeleteWallet(target)
+                            val replacement = replacementId
+                            if (replacement == null) onDeleteWallet(target)
+                            else onMoveSubscriptionsAndDelete?.invoke(target, replacement)
                         },
                         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         shape = CircleShape,

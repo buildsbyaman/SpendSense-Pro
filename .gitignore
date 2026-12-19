@@ -50,6 +50,7 @@ Thumbs.db
 desktop.ini
 
 # Local-only files
+/.scratch/play_policy_insights_*/
 skills/
 
 # Local Vercel configuration

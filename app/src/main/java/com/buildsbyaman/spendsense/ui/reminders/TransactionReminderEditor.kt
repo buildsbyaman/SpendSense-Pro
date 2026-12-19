@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -74,7 +75,7 @@ internal fun TransactionReminderEditor(
         mutableStateOf(existing?.cadence ?: TransactionReminderCadence.Monthly)
     }
     var start by rememberSaveable(existing?.id) {
-        mutableStateOf((existing?.firstDate ?: LocalDate.now()).toEpochDay())
+        mutableLongStateOf((existing?.firstDate ?: LocalDate.now()).toEpochDay())
     }
     var enabled by rememberSaveable(existing?.id) { mutableStateOf(existing?.enabled ?: true) }
     var dateOpen by rememberSaveable { mutableStateOf(false) }

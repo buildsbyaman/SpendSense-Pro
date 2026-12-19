@@ -6,6 +6,11 @@
 !/brand/
 /brand/*
 !/brand/logo.png
+!/brand/Onboarding.png
+!/brand/spending.png
+!/brand/budgets.png
+!/brand/history.png
+!/brand/wallets.png
 !/api/
 /api/*
 !/api/contribution.js

@@ -59,6 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
@@ -140,7 +141,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
+import androidx.compose.ui.platform.LocalConfiguration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
@@ -248,8 +249,9 @@ internal fun HistoryScreen(
 
     val hasWallets = ledger.wallets.isNotEmpty()
     val addLabel = if (hasWallets) "Add transaction" else "Add wallet"
-    val sameYearFormat = remember { DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()) }
-    val otherYearFormat = remember { DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()) }
+    val historyLocale = LocalConfiguration.current.locales[0]
+    val sameYearFormat = remember(historyLocale) { DateTimeFormatter.ofPattern("d MMM", historyLocale) }
+    val otherYearFormat = remember(historyLocale) { DateTimeFormatter.ofPattern("d MMM yyyy", historyLocale) }
 
     BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
 
@@ -407,7 +409,7 @@ internal fun HistoryScreen(
                                 !hasWallets -> "No wallets yet"
                                 (queryStore == null && baseTransactions.isEmpty()) || filterState.isDefault -> "No transactions yet"
                                 !filterState.isDefault -> "No matching transactions"
-                                else -> "No ${filterState.type.label.lowercase(Locale.getDefault())} yet"
+                                else -> "No ${filterState.type.label.lowercase(LocalConfiguration.current.locales[0])} yet"
                             }
                             val emptyMessage = when {
                                 !hasWallets -> "Add a wallet first to start recording transactions."
@@ -625,7 +627,8 @@ private fun ActiveFilterStrip(
         if (state.date != HistoryDateFilter.ThisMonth) {
             val dateLabel = if (state.date == HistoryDateFilter.Custom) {
                 val (start, end) = resolveCustomRange(state, today)
-                val fmt = remember { DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()) }
+                val dateLocale = LocalConfiguration.current.locales[0]
+                val fmt = remember(dateLocale) { DateTimeFormatter.ofPattern("d MMM", dateLocale) }
                 "${start.format(fmt)} – ${end.format(fmt)}"
             } else {
                 state.date.label
@@ -695,7 +698,7 @@ private fun rememberHistoryWindow(
             HistoryWindow(entries = it.entries, hasAfter = it.next != null, initialized = true)
         } ?: HistoryWindow())
     }
-    var attempt by remember(store, query, dataVersion) { mutableStateOf(0) }
+    var attempt by remember(store, query, dataVersion) { mutableIntStateOf(0) }
     LaunchedEffect(store, query, dataVersion, listState, attempt) {
         val maxRows = HistoryPageSize * 6
         suspend fun load(backwards: Boolean) {
@@ -1022,7 +1025,8 @@ private fun HistoryFilterDialogContent(
                             exit = shrinkVertically(spring(dampingRatio = 0.92f, stiffness = 460f)) + fadeOut(tween(120)),
                         ) {
                             val (startDate, endDate) = resolveCustomRange(draft, today)
-                            val dateFormat = remember { DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()) }
+                            val dateLocale = LocalConfiguration.current.locales[0]
+                            val dateFormat = remember(dateLocale) { DateTimeFormatter.ofPattern("d MMM yyyy", dateLocale) }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1348,7 +1352,7 @@ private fun HistorySummary(
             val periodLabel = when {
                 categoryAllTime -> "All time"
                 categoryMonth != null -> categoryMonth.format(
-                    DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()),
+                    DateTimeFormatter.ofPattern("MMMM yyyy", LocalConfiguration.current.locales[0]),
                 )
                 else -> "This month"
             }

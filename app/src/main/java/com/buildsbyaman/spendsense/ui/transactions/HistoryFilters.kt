@@ -156,7 +156,6 @@ internal fun spendFilterLabel(spend: HistorySpendFilter, ledger: Ledger): String
         HistorySpendFilter.Small -> "Under ${formatCompactMajor(lowMajor, unit.symbol, sep)}"
         HistorySpendFilter.Medium -> "${formatCompactMajor(lowMajor, unit.symbol, sep)}–${formatCompactMajor(highMajor, unit.symbol, sep)}"
         HistorySpendFilter.Large -> "Over ${formatCompactMajor(highMajor, unit.symbol, sep)}"
-        else -> spend.label
     }
 }
 

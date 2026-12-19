@@ -26,6 +26,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+
+
+
+
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
@@ -39,6 +43,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -116,6 +130,38 @@ private const val HomeSectionGapKey = "home-section-top-gap"
 private const val FirstSectionItemIndex = 1
 
 @Composable
+private fun rememberDashboardDate(): Pair<LocalDate, ZoneId> {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    fun currentDate(): Pair<LocalDate, ZoneId> {
+        val zone = ZoneId.systemDefault()
+        return LocalDate.now(zone) to zone
+    }
+    var date by remember { mutableStateOf(currentDate()) }
+    DisposableEffect(context, lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) date = currentDate()
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                date = currentDate()
+            }
+        }
+        ContextCompat.registerReceiver(context, receiver, IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }, ContextCompat.RECEIVER_NOT_EXPORTED)
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            context.unregisterReceiver(receiver)
+        }
+    }
+    return date
+}
+
+@Composable
 internal fun Dashboard(
     profileName: String,
     ledger: Ledger,
@@ -141,8 +187,7 @@ internal fun Dashboard(
     dataVersion: Long = 0L,
     forceHeroExpanded: Boolean = false,
 ) {
-    val zone = remember { ZoneId.systemDefault() }
-    val today = remember(zone) { LocalDate.now(zone) }
+    val (today, zone) = rememberDashboardDate()
     val month = ledger.reportingMonth(today)
     val totalBalance = remember(ledger.wallets) { ledger.wallets.sumOf { it.balance } }
     val firstName = profileName.trim().substringBefore(' ')
@@ -151,6 +196,15 @@ internal fun Dashboard(
     val categoriesState = rememberCategoriesSectionState()
     val budgetsState = rememberBudgetsSectionState(month = month)
     val subscriptionsState = rememberSubscriptionsSectionState(month = month)
+    var previousReportingMonth by remember { mutableStateOf(month) }
+    LaunchedEffect(month) {
+        if (month != previousReportingMonth) {
+            if (analyticsState.selectedMonth == previousReportingMonth) analyticsState.selectMonth(month)
+            if (budgetsState.selectedMonth == previousReportingMonth) budgetsState.selectMonth(month)
+            if (subscriptionsState.selectedMonth == previousReportingMonth) subscriptionsState.selectMonth(month)
+            previousReportingMonth = month
+        }
+    }
     val selectedWallets = remember(ledger.wallets, analyticsState.selectedWalletIds) {
         val walletIds = ledger.wallets.mapTo(mutableSetOf()) { it.id }
         analyticsState.selectedWalletIds.filterTo(mutableSetOf()) { it in walletIds }

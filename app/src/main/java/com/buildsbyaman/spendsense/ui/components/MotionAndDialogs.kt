@@ -1,7 +1,7 @@
 package com.buildsbyaman.spendsense.ui.components
 
 import android.animation.ValueAnimator
-import android.graphics.drawable.ColorDrawable
+import androidx.core.graphics.drawable.toDrawable
 import android.view.View
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedContentTransitionScope
@@ -111,6 +111,9 @@ internal fun rememberPressScale(
     )
     return scale
 }
+
+internal class DialogDismissGuard { var request: (() -> Unit)? = null }
+internal val LocalDialogDismissGuard = staticCompositionLocalOf<DialogDismissGuard?> { null }
 
 private val LocalInSpendSenseDialogHost = staticCompositionLocalOf { false }
 private val DialogExitEasing = CubicBezierEasing(0.32f, 0f, 0.67f, 0f)
@@ -275,7 +278,11 @@ private fun SpendSenseDialogWindow(
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val latestOnDismissRequest by rememberUpdatedState(onDismissRequest)
+    val dismissGuard = remember { DialogDismissGuard() }
+    val latestOnDismissRequest by rememberUpdatedState({
+        val guarded = dismissGuard.request
+        if (guarded == null) onDismissRequest() else guarded()
+    })
     val reducedMotion = rememberReducedMotion()
     Dialog(
         onDismissRequest = {
@@ -303,7 +310,7 @@ private fun SpendSenseDialogWindow(
                 window.setWindowAnimations(0)
                 window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                 window.setDimAmount(0f)
-                window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+                window.setBackgroundDrawable(android.graphics.Color.TRANSPARENT.toDrawable())
             }
         }
 
@@ -367,7 +374,9 @@ private fun SpendSenseDialogWindow(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                content()
+                CompositionLocalProvider(LocalDialogDismissGuard provides dismissGuard) {
+                    content()
+                }
             }
         }
     }

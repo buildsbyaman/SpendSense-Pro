@@ -150,8 +150,10 @@ private fun Ledger.writeExportCsv(
         wroteAnySection = true
     }
 
-    fun appendRow(values: List<String>) {
-        output.append(values.joinToString(",", transform = ::csvCell)).append("\r\n")
+    fun appendRow(values: List<String>, vararg numericColumns: Int) {
+        output.append(values.mapIndexed { index, value ->
+            if (index in numericColumns) quoteCsvCell(value) else csvCell(value)
+        }.joinToString(",")).append("\r\n")
     }
 
     if (request.includeSummary) {
@@ -164,9 +166,9 @@ private fun Ledger.writeExportCsv(
         appendRow(listOf("Matching Transactions", preview.transactionCount.toString()))
         appendRow(listOf("Total Income", BigDecimal.valueOf(preview.totalIncome, digits).toPlainString()))
         appendRow(listOf("Total Expenses", BigDecimal.valueOf(preview.totalExpenses, digits).toPlainString()))
-        appendRow(listOf("Net Flow", BigDecimal.valueOf(preview.netFlow, digits).toPlainString()))
+        appendRow(listOf("Net Flow", BigDecimal.valueOf(preview.netFlow, digits).toPlainString()), 1)
         appendRow(listOf("Wallets Included", preview.matchingWallets.size.toString()))
-        appendRow(listOf("Total Wallet Balance", BigDecimal.valueOf(preview.totalWalletBalance, digits).toPlainString()))
+        appendRow(listOf("Total Wallet Balance", BigDecimal.valueOf(preview.totalWalletBalance, digits).toPlainString()), 1)
     }
 
     if (request.includeWallets) {
@@ -198,7 +200,8 @@ private fun Ledger.writeExportCsv(
                     wallet.numberEnding.orEmpty(),
                     wallet.id.toString(),
                     index.toString(),
-                )
+                ),
+                2, 3,
             )
         }
     }
@@ -604,7 +607,9 @@ private fun transactionColumnValue(
 
 private fun csvCell(value: String): String {
     val safe = if (value.trimStart().firstOrNull() in listOf('=', '+', '-', '@')) "'$value" else value
-    return "\"" + safe.replace("\"", "\"\"") + "\""
+    return quoteCsvCell(safe)
 }
+
+private fun quoteCsvCell(value: String): String = "\"" + value.replace("\"", "\"\"") + "\""
 
 private fun formatColorHex(argb: Long): String = String.format("#%08X", argb.toInt())

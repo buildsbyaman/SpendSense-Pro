@@ -2,6 +2,7 @@ package com.buildsbyaman.spendsense.demo
 
 import android.content.Context
 import androidx.core.content.edit
+import com.buildsbyaman.spendsense.preferences.commitChanges
 import com.buildsbyaman.spendsense.finance.Budget
 import com.buildsbyaman.spendsense.finance.Ledger
 import com.buildsbyaman.spendsense.finance.LedgerSnapshot
@@ -58,14 +59,23 @@ internal object DemoDataSupport {
     fun commitDemoEnabled(context: Context, enabled: Boolean) {
         val appContext = context.applicationContext
         val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        check(prefs.edit().putBoolean(KEY_ENABLED, enabled).commit()) { "Couldn’t save Demo Mode state." }
+        check(prefs.commitChanges { putBoolean(KEY_ENABLED, enabled) }) { "Couldn’t save Demo Mode state." }
         if (!enabled) File(appContext.filesDir, SNAPSHOT_FILE).delete()
     }
 
-    fun clearState(context: Context) {
+    fun clearState(context: Context, durable: Boolean = false) {
         val appContext = context.applicationContext
-        appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit { clear() }
-        runCatching { File(appContext.filesDir, SNAPSHOT_FILE).delete() }
+        val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (durable) {
+            check(prefs.commitChanges { clear() }) { "Couldn’t clear demo settings." }
+        } else {
+            prefs.edit { clear() }
+        }
+        try {
+            File(appContext.filesDir, SNAPSHOT_FILE).delete()
+        } catch (_: SecurityException) {
+            // Clearing demo preferences must still succeed if the snapshot is inaccessible.
+        }
     }
 
     fun finishDemoAfterRestore(context: Context) {

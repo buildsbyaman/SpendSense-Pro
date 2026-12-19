@@ -64,6 +64,7 @@ import com.buildsbyaman.spendsense.finance.Wallet
 import com.buildsbyaman.spendsense.finance.WalletType
 import com.buildsbyaman.spendsense.ui.budgets.BudgetCategoryIcon
 import com.buildsbyaman.spendsense.ui.components.HomeGlyph
+import com.buildsbyaman.spendsense.ui.components.rememberDraftDismiss
 import com.buildsbyaman.spendsense.ui.components.HomeIcon
 import com.buildsbyaman.spendsense.ui.components.LedgerDatePickerDialog
 import com.buildsbyaman.spendsense.ui.components.SpendSenseDialog
@@ -147,8 +148,12 @@ internal fun SubscriptionEditorDialogContent(
     }
     var walletId by rememberSaveable(existing?.id) {
         mutableStateOf(
-            existing?.walletId?.takeIf { id -> ledger.wallets.any { it.id == id } }
-                ?: ledger.wallets.singleOrNull()?.id,
+            if (existing == null) {
+                ledger.wallets.singleOrNull()?.id
+            } else {
+                // A deleted payment wallet must be explicitly replaced by the user.
+                existing.walletId?.takeIf { id -> ledger.wallets.any { it.id == id } }
+            },
         )
     }
     var active by rememberSaveable(existing?.id) {
@@ -166,6 +171,17 @@ internal fun SubscriptionEditorDialogContent(
     var dateField by rememberSaveable { mutableStateOf<SubscriptionDateField?>(null) }
 
     val startDate = LocalDate.ofEpochDay(startEpochDay)
+    val requestDismiss = rememberDraftDismiss(
+        dirty = name != existing?.name.orEmpty() || cycle != (existing?.cycle ?: SubscriptionCycle.Monthly) ||
+            category != (existing?.category ?: categories.singleOrNull()) ||
+            amount != existing?.let { ledger.amountForEditor(it.amount) }.orEmpty() ||
+            walletId != (if (existing == null) ledger.wallets.singleOrNull()?.id else
+                existing.walletId?.takeIf { id -> ledger.wallets.any { it.id == id } }) ||
+            active != (existing?.active ?: true) || startEpochDay != initialStart.toEpochDay() ||
+            endEpochDay != existing?.endDate?.toEpochDay() || showOptionalEnd != (existing?.endDate != null),
+        enabled = !saving,
+        onDismiss = onDismiss,
+    )
     val endDate = endEpochDay?.let(LocalDate::ofEpochDay)
     val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
     val decimalSeparator = remember { DecimalFormatSymbols.getInstance().decimalSeparator }
@@ -503,7 +519,7 @@ internal fun SubscriptionEditorDialogContent(
                         .heightIn(min = 48.dp)
                         .clip(CircleShape)
                         .background(DashboardInk.copy(alpha = 0.06f))
-                        .clickable(enabled = !saving, role = Role.Button, onClick = onDismiss),
+                        .clickable(enabled = !saving, role = Role.Button, onClick = requestDismiss),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text("Cancel", style = dashboardType(14, medium = true))

@@ -5,6 +5,14 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.buildsbyaman.spendsense.platform.DisplayRefreshRateMode
 
+// KTX edit(commit = true) discards the result. These callers must detect disk write failures.
+@android.annotation.SuppressLint("UseKtx")
+internal inline fun SharedPreferences.commitChanges(update: SharedPreferences.Editor.() -> Unit): Boolean {
+    val editor = edit()
+    editor.update()
+    return editor.commit()
+}
+
 internal enum class ProfileAppearance { System, Light, Dark }
 
 internal data class ProfileSettings(
@@ -88,11 +96,12 @@ internal object ProfilePreferences {
     }
 
     fun commitRestored(context: Context, name: String?, settings: ProfileSettings) {
-        val editor = prefs(context).edit()
-        if (name != null) editor.putString(KEY_NAME, name)
-        editor.remove(KEY_PENDING_APP_GUIDE)
-        editor.putSettings(settings)
-        check(editor.commit()) { "Couldn’t save restored profile settings." }
+        val saved = prefs(context).commitChanges {
+            if (name != null) putString(KEY_NAME, name)
+            remove(KEY_PENDING_APP_GUIDE)
+            putSettings(settings)
+        }
+        check(saved) { "Couldn’t save restored profile settings." }
     }
 
     private fun SharedPreferences.loadOptionalColorArgb(key: String): Long? =
@@ -121,7 +130,11 @@ internal object ProfilePreferences {
         }
     }
 
-    fun clear(context: Context) {
-        prefs(context).edit { clear() }
+    fun clear(context: Context, durable: Boolean = false) {
+        if (durable) {
+            check(prefs(context).commitChanges { clear() }) { "Couldn’t clear profile settings." }
+        } else {
+            prefs(context).edit { clear() }
+        }
     }
 }

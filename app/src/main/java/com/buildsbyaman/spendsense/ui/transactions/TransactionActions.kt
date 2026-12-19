@@ -53,7 +53,7 @@ import com.buildsbyaman.spendsense.ui.theme.dashboardType
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
+import androidx.compose.ui.platform.LocalConfiguration
 
 @Composable
 internal fun TransactionInlineActions(
@@ -110,7 +110,7 @@ private fun DeleteTransactionDialogContent(
     val walletLabel = walletNames[transaction.walletId] ?: "Wallet"
     val dateText = transaction.date
         .atZone(ZoneId.systemDefault())
-        .format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault()))
+        .format(DateTimeFormatter.ofPattern("d MMM yyyy", LocalConfiguration.current.locales[0]))
     val detailLine = if (transaction.type == TransactionType.Transfer) {
         val destination = transaction.destinationId?.let { walletNames[it] } ?: "Wallet"
         "$walletLabel → $destination · $dateText"

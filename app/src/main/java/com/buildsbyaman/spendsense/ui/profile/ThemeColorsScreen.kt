@@ -1,6 +1,7 @@
 package com.buildsbyaman.spendsense.ui.profile
 
 import com.buildsbyaman.spendsense.ui.components.AppBackHandler as BackHandler
+import com.buildsbyaman.spendsense.ui.components.rememberDraftDismiss
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -48,6 +49,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -211,10 +213,10 @@ internal fun ThemeColorsScreen(
         mutableStateOf(savedPreset?.id ?: CuratedThemePalettes.first().id)
     }
     var customPrimaryArgb by rememberSaveable(savedPrimary, savedSecondary) {
-        mutableStateOf(savedPrimary ?: DefaultPrimarySwatchArgb)
+        mutableLongStateOf(savedPrimary ?: DefaultPrimarySwatchArgb)
     }
     var customSecondaryArgb by rememberSaveable(savedPrimary, savedSecondary) {
-        mutableStateOf(savedSecondary ?: DefaultSecondarySwatchArgb)
+        mutableLongStateOf(savedSecondary ?: DefaultSecondarySwatchArgb)
     }
     var activeCustomTarget by rememberSaveable { mutableStateOf(ThemeColorTarget.Primary) }
 
@@ -273,7 +275,7 @@ internal fun ThemeColorsScreen(
         effectivePrimaryArgb != null ||
         effectiveSecondaryArgb != null
     val invalidHex = hexInput.length < 6 || parseColorHex6OrNull(hexInput) == null
-    val handleBack = {
+    val handleBack = rememberDraftDismiss(dirty = hasChanges) {
         focusManager.clearFocus()
         onBack()
     }

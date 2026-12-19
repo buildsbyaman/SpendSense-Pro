@@ -6,6 +6,8 @@ import android.content.res.Configuration
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
+import com.buildsbyaman.spendsense.support.PlaySupportRepository
+import com.buildsbyaman.spendsense.support.SupportReminders
 import android.os.CancellationSignal
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -130,6 +132,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        PlaySupportRepository.get(this).recover()
         enableEdgeToEdge()
         splash.setKeepOnScreenCondition { !startupContentReady }
         pendingEntry = if (savedInstanceState != null) {
@@ -171,6 +174,7 @@ class MainActivity : ComponentActivity() {
     private fun showApp(savedInstanceState: Bundle?) {
         val lockEnabled = ProfilePreferences.isAppLockEnabled(this) && isDeviceLockConfigured(this)
         locked = lockEnabled
+        protectRecentApps(lockEnabled)
         // Only the external activity can deliver a result to a recreated activity.
         awaitingDeviceCredential = savedInstanceState?.getBoolean("awaitingDeviceCredential") == true
         authenticating = awaitingDeviceCredential
@@ -245,6 +249,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 fun saveProfileSettings(next: ProfileSettings) {
+                    protectRecentApps(next.appLock && isDeviceLockConfigured(this@MainActivity))
                     val appearanceChanged = next.appearance != settings.appearance
                     ProfilePreferences.saveSettings(this@MainActivity, next)
                     settings = next
@@ -300,6 +305,7 @@ class MainActivity : ComponentActivity() {
                             onRestoredProfileSettingsChange = { restored ->
                                 val appearanceChanged = restored.appearance != settings.appearance
                                 settings = restored
+                                protectRecentApps(restored.appLock && isDeviceLockConfigured(this@MainActivity))
                                 pendingNewUserGuide = false
                                 if (appearanceChanged) {
                                     applyLaunchNightMode(restored.appearance)
@@ -324,6 +330,7 @@ class MainActivity : ComponentActivity() {
                             onAllDataDeleted = {
                                 ProfilePreferences.clear(this@MainActivity)
                                 settings = ProfileSettings()
+                                protectRecentApps(false)
                                 profileName = null
                                 welcomeRestore = false
                                 showProfileSetup = false
@@ -356,8 +363,26 @@ class MainActivity : ComponentActivity() {
         AppEntry.fromIntent(intent)?.let { pendingEntry = it }
     }
 
+    private fun protectRecentApps(enabled: Boolean) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!enabled)
+        } else if (enabled) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        PlaySupportRepository.get(this).recover()
+        val reminder = ReminderPreferences.load(this)
+        if (reminder.enabled) scheduleReminder(this, reminder, keepExisting = true)
+    }
+
     override fun onStart() {
         super.onStart()
+        SupportReminders.start(this)
         promptForAppLock()
     }
 
@@ -376,6 +401,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        if (!isChangingConfigurations && !authenticating) SupportReminders.stop()
         promptCancellation?.cancel()
         promptCancellation = null
         if (!isChangingConfigurations && !authenticating && ProfilePreferences.isAppLockEnabled(this)) {

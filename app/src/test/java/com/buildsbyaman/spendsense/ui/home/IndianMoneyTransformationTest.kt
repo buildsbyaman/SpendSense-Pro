@@ -29,8 +29,7 @@ class IndianMoneyTransformationTest {
 
     @Test
     fun mapsBothSidesOfACommaToTheSameCursorPosition() {
-        val result = formatIndianMoneyInput(AnnotatedString("1234567.50"), '.')
-        val offsets = result.offsetMapping
+        val offsets = formatIndianMoneyInput(AnnotatedString("1234567.50"), '.')
 
         assertEquals(3, offsets.originalToTransformed(2))
         assertEquals(2, offsets.transformedToOriginal(2))
