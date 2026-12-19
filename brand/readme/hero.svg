@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-12 -12 1024 224" role="img"
+  fill="none" stroke="#242126" color="#242126" stroke-width="2.6"
+  stroke-linecap="round" stroke-linejoin="round">
+  <title>A receipt, wallet and locked phone</title>
+  <rect x="-12" y="-12" width="1024" height="224" fill="#f5f4f5" stroke="none" />
+  <defs>
+    <pattern id="hero-hatch" width="6" height="6" patternUnits="userSpaceOnUse"
+      patternTransform="rotate(45)">
+      <path d="M3 0v6" stroke-width="2" stroke-linecap="butt" />
+    </pattern>
+  </defs>
+
+  <!-- A purchase -->
+  <g>
+    <g transform="translate(5 20) scale(.89) rotate(-9 86 110)">
+      <path fill="#242126" d="M44 40h102q14 0 14 18H44Z" />
+      <path fill="#f5f4f5" d="M29 54Q29 40 44 40H146Q132 40 132 54V179
+        l-10 -7 -10 7 -10 -7 -10 7 -11 -7 -11 7 -11 -7 -10 7 -10 -7 -10 7Z" />
+      <path d="M30 93H131" stroke-dasharray="3 6" />
+      <path d="M72 56h18M72 63h18M74 56h4c12 0 12 14 0 14h-5l12 13" stroke-width="3.5" />
+      <path d="M45 107h32m23 0h15M45 119h42m13 0h15M45 131h22m33 0h15" />
+      <path d="M46 145v13m7 -13v13m7 -13v13m12 -13v13m7 -13v13m6 -13v13m11 -13v13m7 -13v13m11 -13v13"
+        stroke-linecap="butt" stroke-width="4" />
+    </g>
+  </g>
+
+  <path
+    d="M177 122C255 186 341 77 294 67S286 170 385 102m-23 -3 23 3 -6 22" />
+
+  <!-- Your wallet -->
+  <g>
+    <rect x="432" y="62" width="145" height="100" rx="13" fill="#242126" />
+    <g transform="rotate(-14 505 71)">
+      <path fill="#f5f4f5" d="M448 39h114v66H448Z" />
+      <path d="M456 92V56a9 9 0 0 0 9-9h80a9 9 0 0 0 9 9v36" />
+      <circle cx="505" cy="72" r="17" fill="url(#hero-hatch)" />
+      <path d="M468 65h8m58 0h8" />
+    </g>
+    <path fill="#f5f4f5" d="M432 75q0 12 14 12h131q12 0 12 12v59q0 12-12 12H446q-14 0-14-14Z" />
+    <path d="M444 97h134v63H444Z" stroke-dasharray="3 6" stroke-width="1.8" />
+    <path fill="#242126" d="M594 112h-37a16 16 0 0 0 0 32h37Z" />
+    <circle cx="558" cy="128" r="6" fill="#f5f4f5" />
+    <g transform="translate(445 143)">
+      <circle cx="6" r="35" fill="#242126" />
+      <circle r="35" fill="#f5f4f5" />
+      <circle r="28" stroke-width="1.6" />
+      <path d="M-11-14h22M-11-6h22M-9-14h5C11-14 11 2-4 2h-6L4 16" stroke-width="3.4" />
+    </g>
+  </g>
+
+  <path
+    d="M627 106C701 32 778 74 739 119S693 29 843 103m-9 -22 9 22 -23 5" />
+
+  <!-- Records stay on the phone -->
+  <g>
+    <g transform="rotate(9 917 107)">
+      <rect fill="#242126" x="866" y="31" width="101" height="154" rx="16" />
+      <rect fill="#f5f4f5" x="873" y="26" width="101" height="154" rx="16" />
+      <path d="M912 38h23M909 168h29" stroke-width="4" />
+      <path d="M907 97V84a16 16 0 0 1 32 0V97h-8V84a8 8 0 0 0 -16 0V97Z" fill="url(#hero-hatch)" />
+      <rect x="894" y="95" width="58" height="42" rx="6" fill="#242126" />
+      <path d="M912 116l8 8 15-17" stroke="#f5f4f5" stroke-width="4.5" />
+    </g>
+  </g>
+
+</svg>

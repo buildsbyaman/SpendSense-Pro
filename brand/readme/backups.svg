@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 160" role="img"
+  fill="none" stroke="#242126" color="#242126" stroke-width="2"
+  stroke-linecap="round" stroke-linejoin="round">
+  <title>Reports and backups</title>
+  <rect x="0" y="0" width="200" height="160" fill="#f5f4f5" stroke="none" />
+  <defs>
+    <pattern id="report-lines" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <path d="M2 0v5" stroke="currentColor" stroke-width="1.25" stroke-linecap="butt" />
+    </pattern>
+  </defs>
+  <path d="M39 28H118L139 49V146H39Z" fill="url(#report-lines)" />
+  <path fill="#f5f4f5" d="M50 16H121L150 45V134H50Z" />
+  <path d="M121 16V45H150 M66 39H98 M66 50H84 M66 110H98 M66 120H88" />
+  <path d="M66 94V77H76V94Z M84 94V66H94V94Z M102 94V55H112V94Z" fill="#242126" />
+  <path fill="#f5f4f5" d="M119 104V91a20 20 0 0 1 40 0v13h-8V91a12 12 0 0 0 -24 0v13Z" />
+  <rect fill="#f5f4f5" x="111" y="102" width="56" height="44" rx="6" />
+  <circle fill="#242126" cx="139" cy="120" r="4" />
+  <path d="M139 124v7" stroke-width="4" />
+
+</svg>
