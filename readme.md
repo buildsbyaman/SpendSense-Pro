@@ -10,6 +10,12 @@
   · <a href="https://spendsense.buildsbyaman.in/privacy.html">Privacy policy</a>
 </p>
 
+<p align="center">
+  <a href="https://spendsense.buildsbyaman.in/#contribute"><img src="brand/readme/contribute.svg" width="220" height="42" alt="Support SpendSense Pro development"></a>
+  <br>
+  Contributions are optional and help fund new features, bug fixes, and ongoing maintenance.
+</p>
+
 <p align="center"><img src="brand/readme/hero.svg" width="720" alt="A receipt flows into a wallet and then a locked phone"></p>
 
 ## Screenshots
