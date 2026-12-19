@@ -141,6 +141,58 @@ class HomeDashboardTest {
     }
 
     @Test
+    fun analyticsRangeMenuOmitsTwoYearsAndKeepsCustomDates() {
+        showDashboard()
+        compose.onNodeWithText("1 month").performClick()
+        compose.onNodeWithText("1 year").assertIsDisplayed()
+        compose.onNodeWithText("2 years").assertDoesNotExist()
+        compose.onNodeWithText("Custom range").performClick()
+        compose.onNodeWithText("From").assertIsDisplayed()
+        compose.onNodeWithText("To").assertIsDisplayed()
+    }
+
+    @Test
+    fun analyticsTrendHasNoChartStylePicker() {
+        showDashboard()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Trend"))
+        compose.onNodeWithText("Trend").assertIsDisplayed()
+        compose.onNodeWithText("Line chart").assertDoesNotExist()
+        compose.onNodeWithText("Bar chart").assertDoesNotExist()
+    }
+
+    @Test
+    fun emptyAnalyticsShowsOnlyTheEmptyState() {
+        val month = YearMonth.now()
+        compose.setContent {
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                Dashboard(
+                    profileName = "Aman",
+                    ledger = Ledger("INR", emptyList(), emptyList()),
+                    onOpen = {},
+                    onAdd = {},
+                    modifier = Modifier.fillMaxSize(),
+                    activeTab = HomeSectionTab.Analytics,
+                    onSelectTab = {},
+                )
+            }
+        }
+        compose.onNodeWithText("No activity to analyze").assertIsDisplayed()
+        compose.onNodeWithText(month.format(DateTimeFormatter.ofPattern("MMMM yyyy"))).assertDoesNotExist()
+        compose.onNodeWithText("1 month").assertDoesNotExist()
+    }
+
+    @Test
+    fun rangeTrendShowsOnlyRangeTotal() {
+        showDashboard()
+        compose.onNodeWithText("1 month").performClick()
+        compose.onNodeWithText("2 months").performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Range total", substring = true))
+        compose.onNodeWithText("Range total", substring = true).assertIsDisplayed()
+        val currentMonthLabel = YearMonth.now().format(DateTimeFormatter.ofPattern("MMMM yyyy"))
+        compose.onNodeWithText(currentMonthLabel, substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun profileDeleteAllDataRequiresIrreversibleConfirmation() {
         var deleted = false
         val today = LocalDate.now()
@@ -462,7 +514,7 @@ class HomeDashboardTest {
         compose.onNodeWithText("Ready to export").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("2 transactions · 1 wallet").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Everything").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Export JSON")
+        compose.onNodeWithText("Export JSON").assertExists()
         compose.onNodeWithText("Reset").assertDoesNotExist()
         compose.onNodeWithText("Save full backup").performScrollTo().performClick()
         compose.onNodeWithText("Set a backup password").assertIsDisplayed()
@@ -490,7 +542,7 @@ class HomeDashboardTest {
 
         compose.onNodeWithText("File format").performScrollTo().performClick()
         compose.onNodeWithText("CSV").performClick()
-        compose.onNodeWithText("Export CSV")
+        compose.onNodeWithText("Export CSV").assertExists()
         compose.onNodeWithText("Save only the selected data as a spreadsheet file", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Reset").assertIsDisplayed()
 
@@ -518,7 +570,7 @@ class HomeDashboardTest {
         compose.onNodeWithText("1 transaction · 1 wallet").performScrollTo().assertIsDisplayed()
 
         compose.onNodeWithText("Reset").performClick()
-        compose.onNodeWithText("Export JSON")
+        compose.onNodeWithText("Export JSON").assertExists()
         compose.onNodeWithText("Everything").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("All dates").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Reset").assertDoesNotExist()
@@ -558,6 +610,41 @@ class HomeDashboardTest {
         compose.onNodeWithText("Purchase 0").assertIsNotDisplayed()
         assertEquals(titleBounds, title.assertIsDisplayed().getUnclippedBoundsInRoot())
         assertEquals(barBounds, bar.assertIsDisplayed().getUnclippedBoundsInRoot())
+    }
+
+    @Test
+    fun emptyWalletsMatchesHistorySectionAlignmentAndAction() {
+        val emptyLedger = Ledger("INR", emptyList(), emptyList())
+        var showWallets by mutableStateOf(true)
+        compose.setContent {
+            SpendsenseTheme(darkTheme = false, dynamicColor = false) {
+                if (showWallets) {
+                    WalletsScreen(
+                        ledger = emptyLedger,
+                        onAddWallet = {},
+                        onEditWallet = {},
+                        onDeleteWallet = {},
+                    )
+                } else {
+                    HistoryScreen(ledger = emptyLedger, onAdd = {}, onTransaction = {})
+                }
+            }
+        }
+
+        val walletHeading = compose.onNodeWithText("Your wallets").getUnclippedBoundsInRoot()
+        val walletCount = compose.onNodeWithText("0 wallets").getUnclippedBoundsInRoot()
+        val walletEmpty = compose.onNodeWithText("No wallets yet").getUnclippedBoundsInRoot()
+        val walletAction = compose.onNodeWithText("Add wallet").getUnclippedBoundsInRoot()
+        assertTrue(walletCount.left > walletHeading.right)
+
+        compose.runOnIdle { showWallets = false }
+        val historyHeading = compose.onNodeWithText("Activity").getUnclippedBoundsInRoot()
+        val historyCount = compose.onNodeWithText("0 entries").getUnclippedBoundsInRoot()
+        val historyEmpty = compose.onNodeWithText("No wallets yet").getUnclippedBoundsInRoot()
+        val historyAction = compose.onNodeWithText("Add wallet").getUnclippedBoundsInRoot()
+        assertTrue(historyCount.left > historyHeading.right)
+        assertTrue("Wallet empty ${walletEmpty.top} differs from History ${historyEmpty.top}", kotlin.math.abs((walletEmpty.top - historyEmpty.top).value) < 4f)
+        assertTrue("Wallet action ${walletAction.top} differs from History ${historyAction.top}", kotlin.math.abs((walletAction.top - historyAction.top).value) < 4f)
     }
 
     @Test

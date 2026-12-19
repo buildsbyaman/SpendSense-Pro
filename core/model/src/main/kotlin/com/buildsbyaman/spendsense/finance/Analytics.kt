@@ -24,6 +24,7 @@ enum class AnalyticsTrendRange(val label: String, val displayName: String, val m
     ThreeMonths("3M", "3 months", 3),
     SixMonths("6M", "6 months", 6),
     OneYear("1Y", "1 year", 12),
+    TwoYears("2Y", "2 years", 24),
     AllTime("All", "All time", null),
     Custom("Custom", "Custom range", null),
 }
@@ -72,6 +73,20 @@ data class AnalyticsSnapshot(
     val allTimeMonthCount: Int,
 )
 
+fun Ledger.analyticsPeriod(
+    range: AnalyticsTrendRange,
+    anchorMonth: YearMonth,
+    customStartDate: LocalDate,
+    customEndDate: LocalDate,
+): Pair<LocalDate, LocalDate>? = when (range) {
+    AnalyticsTrendRange.Custom -> minOf(customStartDate, customEndDate) to maxOf(customStartDate, customEndDate)
+    AnalyticsTrendRange.AllTime -> null
+    else -> {
+        val firstMonth = anchorMonth.minusMonths(range.monthsCount!!.toLong() - 1L)
+        reportingMonthRange(firstMonth).first to reportingMonthRange(anchorMonth).second
+    }
+}
+
 fun Ledger.analyticsSnapshot(
     scope: AnalyticsScope,
     selectedMonth: YearMonth,
@@ -79,6 +94,9 @@ fun Ledger.analyticsSnapshot(
     flowType: AnalyticsFlowType,
     selectedWalletIds: Set<Long> = emptySet(),
     zone: ZoneId = ZoneId.systemDefault(),
+    range: AnalyticsTrendRange? = null,
+    customStartDate: LocalDate = selectedMonth.atDay(1),
+    customEndDate: LocalDate = selectedMonth.atEndOfMonth(),
 ): AnalyticsSnapshot {
     val nonTransfer = transactions.filter { it.type != TransactionType.Transfer }
     val walletFiltered = if (selectedWalletIds.isEmpty()) {
@@ -91,18 +109,17 @@ fun Ledger.analyticsSnapshot(
         tx to reportingMonth(tx.date.atZone(zone).toLocalDate())
     }
 
-    val periodEntries = when (scope) {
-        AnalyticsScope.ByMonth -> datedEntries
-            .asSequence()
-            .filter { (_, txMonth) -> txMonth == selectedMonth }
-            .map { (tx, _) -> tx }
-            .toList()
-        AnalyticsScope.AllTime -> walletFiltered
+    val selectedPeriod = if (range != null) {
+        analyticsPeriod(range, selectedMonth, customStartDate, customEndDate)
+    } else if (scope == AnalyticsScope.ByMonth) {
+        reportingMonthRange(selectedMonth)
+    } else {
+        null
     }
-
-    val (periodStart, periodEnd) = when (scope) {
-        AnalyticsScope.ByMonth -> reportingMonthRange(selectedMonth)
-        AnalyticsScope.AllTime -> null to null
+    val (periodStart, periodEnd) = selectedPeriod ?: (null to null)
+    val periodEntries = if (selectedPeriod == null) walletFiltered else walletFiltered.filter { tx ->
+        val date = tx.date.atZone(zone).toLocalDate()
+        !date.isBefore(selectedPeriod.first) && !date.isAfter(selectedPeriod.second)
     }
 
     val totalIncome = periodEntries
@@ -120,7 +137,7 @@ fun Ledger.analyticsSnapshot(
 
     val previousPeriodTotal: Long?
     val deltaPercent: Int?
-    if (scope == AnalyticsScope.ByMonth) {
+    if (scope == AnalyticsScope.ByMonth && (range == null || range == AnalyticsTrendRange.OneMonth)) {
         val prevMonth = selectedMonth.minusMonths(1)
         val prevTotal = datedEntries
             .asSequence()
@@ -175,7 +192,7 @@ fun Ledger.analyticsSnapshot(
     val allTimeMonthCount = datedEntries.asSequence().map { (_, m) -> m }.distinct().count()
 
     return AnalyticsSnapshot(
-        scope = scope,
+        scope = if (range != null && range != AnalyticsTrendRange.OneMonth) AnalyticsScope.AllTime else scope,
         selectedMonth = selectedMonth,
         periodStart = periodStart,
         periodEnd = periodEnd,
@@ -301,6 +318,7 @@ fun Ledger.analyticsTrendBuckets(
         AnalyticsTrendRange.ThreeMonths,
         AnalyticsTrendRange.SixMonths,
         AnalyticsTrendRange.OneYear,
+        AnalyticsTrendRange.TwoYears,
         -> {
             val count = range.monthsCount!!.toLong()
             val months = ((count - 1L) downTo 0L).map { anchorMonth.minusMonths(it) }

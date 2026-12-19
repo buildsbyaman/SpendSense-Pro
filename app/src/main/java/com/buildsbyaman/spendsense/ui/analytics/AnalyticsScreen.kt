@@ -87,6 +87,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -96,13 +98,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.buildsbyaman.spendsense.R
 import com.buildsbyaman.spendsense.finance.AnalyticsCategorySlice
 import com.buildsbyaman.spendsense.finance.AnalyticsFlowType
 import com.buildsbyaman.spendsense.finance.AnalyticsReport
 import com.buildsbyaman.spendsense.finance.AnalyticsScope
 import com.buildsbyaman.spendsense.finance.AnalyticsSnapshot
 import com.buildsbyaman.spendsense.finance.AnalyticsTrendBucket
-import com.buildsbyaman.spendsense.finance.AnalyticsTrendChartStyle
 import com.buildsbyaman.spendsense.finance.AnalyticsTrendRange
 import com.buildsbyaman.spendsense.finance.Ledger
 import com.buildsbyaman.spendsense.finance.Transaction
@@ -154,6 +156,11 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.hypot
 
+@Composable
+private fun analyticsFlowLabel(type: AnalyticsFlowType): String = stringResource(
+    if (type == AnalyticsFlowType.Expenses) R.string.analytics_expenses else R.string.analytics_income,
+)
+
 private data class DonutSliceRender(
     val label: String,
     val amount: Long,
@@ -178,7 +185,6 @@ internal fun AnalyticsScreen(
     initialScope: AnalyticsScope = AnalyticsScope.ByMonth,
     initialFlowType: AnalyticsFlowType = AnalyticsFlowType.Expenses,
     initialTrendRange: AnalyticsTrendRange = AnalyticsTrendRange.OneMonth,
-    initialTrendChartStyle: AnalyticsTrendChartStyle = AnalyticsTrendChartStyle.Line,
 ) {
     val state = rememberAnalyticsSectionState(
         month = month,
@@ -186,7 +192,6 @@ internal fun AnalyticsScreen(
         initialScope = initialScope,
         initialFlowType = initialFlowType,
         initialTrendRange = initialTrendRange,
-        initialTrendChartStyle = initialTrendChartStyle,
     )
     val walletIdSet = remember(state.selectedWalletIds) { state.selectedWalletIds.toSet() }
     val validWalletIdSet = remember(ledger.wallets, walletIdSet) {
@@ -207,7 +212,7 @@ internal fun AnalyticsScreen(
     ) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxSize()) {
             LedgerEditorHeader(
-                title = "Analytics",
+                title = stringResource(R.string.analytics_title),
                 onBack = onBack,
                 enabled = true,
                 trailing = {
@@ -270,6 +275,9 @@ internal fun LazyListScope.analyticsSectionItems(
         flowType = state.flowType,
         selectedWalletIds = validWalletIdSet,
         zone = zone,
+        range = state.trendRange,
+        customStartDate = customStartDate,
+        customEndDate = customEndDate,
     )
 
     if (snapshot.totalNonTransferCount == 0) {
@@ -319,8 +327,10 @@ internal fun LazyListScope.analyticsSectionItems(
         AnalyticsPeriodSummarySection(
             ledger = ledger,
             snapshot = snapshot,
-            scope = state.scope,
+            range = state.trendRange,
             selectedMonth = selectedMonth,
+            customStartDate = customStartDate,
+            customEndDate = customEndDate,
             flowType = state.flowType,
             loading = reportState == LedgerReportState.Loading && report == null && ledger.transactions.isEmpty(),
             positiveColor = positiveColor,
@@ -330,12 +340,9 @@ internal fun LazyListScope.analyticsSectionItems(
             activeFilterCount = validWalletIdSet.size,
             activeFilters = activeFilters.takeIf { showInlineFilter },
             onOpenFilter = { state.filterDialogOpen = true },
-            onSelectScope = { nextScope ->
-                if (state.scope != nextScope) {
-                    state.scope = nextScope
-                    state.selectedChartCategory = null
-                }
-            },
+            onSelectRange = { nextRange -> state.selectRange(nextRange, currentMonth) },
+            onPickCustomStart = { state.customPickerTarget = CustomRangePickerTarget.Start },
+            onPickCustomEnd = { state.customPickerTarget = CustomRangePickerTarget.End },
             onSelectFlow = { nextFlow ->
                 if (state.flowType != nextFlow) {
                     state.flowType = nextFlow
@@ -351,7 +358,7 @@ internal fun LazyListScope.analyticsSectionItems(
         item(key = "analytics-loading", contentType = "status") {
             LedgerReportIndicator(reportState) {
                 LoadingSkeleton(
-                    "Loading analytics chart",
+                    stringResource(R.string.analytics_loading_chart),
                     Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 16.dp),
                 ) {
                     Box(
@@ -369,7 +376,7 @@ internal fun LazyListScope.analyticsSectionItems(
         return
     }
 
-    val trendAnchorMonth = report?.trendAnchorMonth ?: if (state.scope == AnalyticsScope.ByMonth) {
+    val trendAnchorMonth = report?.trendAnchorMonth ?: if (state.trendRange != AnalyticsTrendRange.AllTime) {
         selectedMonth
     } else {
         val latestTxMonth = ledger.transactions
@@ -396,22 +403,22 @@ internal fun LazyListScope.analyticsSectionItems(
         item(key = "analytics-empty-period", contentType = "empty") {
             val monthTitleFormat = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()) }
             val title = when {
-                validWalletIdSet.isNotEmpty() -> "No matching activity"
-                state.scope == AnalyticsScope.ByMonth -> "No activity for ${selectedMonth.format(monthTitleFormat)}"
-                else -> "No activity to analyze"
+                validWalletIdSet.isNotEmpty() -> stringResource(R.string.analytics_no_matching_activity)
+                state.scope == AnalyticsScope.ByMonth ->
+                    stringResource(R.string.analytics_no_activity_for, selectedMonth.format(monthTitleFormat))
+                else -> stringResource(R.string.analytics_no_activity)
             }
             val message = when {
-                validWalletIdSet.isNotEmpty() ->
-                    "Try clearing your wallet filter to view analytics across all wallets."
+                validWalletIdSet.isNotEmpty() -> stringResource(R.string.analytics_clear_wallet_filter_hint)
                 state.scope == AnalyticsScope.ByMonth && selectedMonth != currentMonth ->
-                    "No income or expenses were recorded in this reporting period."
-                else ->
-                    "Add income or expenses to see charts and breakdowns."
+                    stringResource(R.string.analytics_no_activity_in_period)
+                else -> stringResource(R.string.analytics_add_activity_hint)
             }
             val actionLabel = when {
-                validWalletIdSet.isNotEmpty() -> "Clear filters"
-                state.scope == AnalyticsScope.ByMonth && selectedMonth != currentMonth -> "Back to current month"
-                else -> "View all time"
+                validWalletIdSet.isNotEmpty() -> stringResource(R.string.analytics_clear_filters)
+                state.scope == AnalyticsScope.ByMonth && selectedMonth != currentMonth ->
+                    stringResource(R.string.analytics_back_to_current_month)
+                else -> stringResource(R.string.analytics_view_one_year)
             }
             EmptyFilteredState(
                 glyph = HomeGlyph.Analytics,
@@ -422,7 +429,7 @@ internal fun LazyListScope.analyticsSectionItems(
                     when {
                         validWalletIdSet.isNotEmpty() -> state.clearFilters()
                         state.scope == AnalyticsScope.ByMonth && selectedMonth != currentMonth -> state.selectMonth(currentMonth)
-                        else -> state.scope = AnalyticsScope.AllTime
+                        else -> state.selectRange(AnalyticsTrendRange.OneYear, currentMonth)
                     }
                 },
                 modifier = Modifier.tabParallax(order = 3, distance = 20.dp),
@@ -453,9 +460,9 @@ internal fun LazyListScope.analyticsSectionItems(
             }
             EmptyFilteredState(
                 glyph = HomeGlyph.Analytics,
-                title = "No ${state.flowType.label.lowercase()} recorded",
-                message = "There is activity in the opposite flow for this period.",
-                primaryLabel = "Switch to ${oppositeFlow.label}",
+                title = stringResource(R.string.analytics_no_flow_recorded, analyticsFlowLabel(state.flowType).lowercase()),
+                message = stringResource(R.string.analytics_opposite_flow_hint),
+                primaryLabel = stringResource(R.string.analytics_switch_to_flow, analyticsFlowLabel(oppositeFlow)),
                 onPrimary = {
                     state.flowType = oppositeFlow
                     state.selectedChartCategory = null
@@ -466,28 +473,16 @@ internal fun LazyListScope.analyticsSectionItems(
     }
 
     item(key = "analytics-cash-flow-trend", contentType = "trend") {
-        val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
         val monthTitleFormat = remember { DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault()) }
         AnalyticsTrendSection(
             ledger = ledger,
             snapshot = snapshot,
             trendRange = state.trendRange,
-            chartStyle = state.trendChartStyle,
             trendBuckets = trendBuckets,
             inspectedBucketId = resolvedBucketId,
             customStartDate = minOf(customStartDate, customEndDate),
             customEndDate = maxOf(customStartDate, customEndDate),
-            dateFormat = dateFormat,
             monthTitleFormat = monthTitleFormat,
-            onSelectTrendRange = { nextRange ->
-                state.trendRange = nextRange
-                state.inspectedBucketId = null
-            },
-            onSelectChartStyle = { nextStyle ->
-                state.trendChartStyle = nextStyle
-            },
-            onPickCustomStart = { state.customPickerTarget = CustomRangePickerTarget.Start },
-            onPickCustomEnd = { state.customPickerTarget = CustomRangePickerTarget.End },
             onInspectBucket = { bucketId -> state.inspectedBucketId = bucketId },
             onJumpToMonth = state::selectMonth,
         )
@@ -562,7 +557,8 @@ private fun AnalyticsFilterHeaderButton(
     onClick: () -> Unit,
 ) {
     val active = activeCount > 0
-    val description = if (active) "Filters, $activeCount active" else "Filters"
+    val description = if (active) pluralStringResource(R.plurals.analytics_filters_active, activeCount, activeCount)
+        else stringResource(R.string.analytics_filters)
     IconButton(
         onClick = onClick,
         modifier = Modifier.size(48.dp).semantics { contentDescription = description },
@@ -603,16 +599,18 @@ private fun AnalyticsInlineFilterPill(
     compact: Boolean,
 ) {
     val active = activeCount > 0
+    val description = if (active) pluralStringResource(R.plurals.analytics_filters_active, activeCount, activeCount)
+        else stringResource(R.string.analytics_filters)
     Row(
         modifier = Modifier
-            .heightIn(min = 34.dp)
+            .heightIn(min = 48.dp)
             .clip(CircleShape)
             .background(if (active) DashboardInk else DashboardInk.copy(alpha = 0.055f))
             .border(1.dp, if (active) DashboardInk else DashboardBorder, CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = if (compact) 8.dp else 11.dp, vertical = 6.dp)
             .semantics {
-                contentDescription = if (active) "Filters, $activeCount active" else "Filters"
+                contentDescription = description
             },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -623,7 +621,8 @@ private fun AnalyticsInlineFilterPill(
             modifier = Modifier.size(13.dp),
         )
         Text(
-            if (active) "Filter ($activeCount)" else "Filter",
+            if (active) stringResource(R.string.analytics_filter_active, activeCount)
+            else stringResource(R.string.analytics_filter),
             style = dashboardType(12, medium = true, color = if (active) DashboardCanvas else DashboardInk),
             maxLines = 1,
             softWrap = false,
@@ -635,8 +634,10 @@ private fun AnalyticsInlineFilterPill(
 private fun AnalyticsPeriodSummarySection(
     ledger: Ledger,
     snapshot: AnalyticsSnapshot?,
-    scope: AnalyticsScope,
+    range: AnalyticsTrendRange,
     selectedMonth: YearMonth,
+    customStartDate: LocalDate,
+    customEndDate: LocalDate,
     flowType: AnalyticsFlowType,
     loading: Boolean,
     positiveColor: Color,
@@ -646,18 +647,32 @@ private fun AnalyticsPeriodSummarySection(
     activeFilterCount: Int,
     activeFilters: (@Composable (Modifier) -> Unit)?,
     onOpenFilter: () -> Unit,
-    onSelectScope: (AnalyticsScope) -> Unit,
+    onSelectRange: (AnalyticsTrendRange) -> Unit,
+    onPickCustomStart: () -> Unit,
+    onPickCustomEnd: () -> Unit,
     onSelectFlow: (AnalyticsFlowType) -> Unit,
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
 ) {
+    val rangeLabels = mapOf(
+        AnalyticsTrendRange.OneMonth to stringResource(R.string.analytics_one_month),
+        AnalyticsTrendRange.TwoMonths to stringResource(R.string.analytics_two_months),
+        AnalyticsTrendRange.ThreeMonths to stringResource(R.string.analytics_three_months),
+        AnalyticsTrendRange.SixMonths to stringResource(R.string.analytics_six_months),
+        AnalyticsTrendRange.OneYear to stringResource(R.string.analytics_one_year),
+        AnalyticsTrendRange.Custom to stringResource(R.string.analytics_custom_range),
+    )
+    val flowLabels = mapOf(
+        AnalyticsFlowType.Expenses to stringResource(R.string.analytics_expenses),
+        AnalyticsFlowType.Income to stringResource(R.string.analytics_income),
+    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 10.dp, end = 10.dp, top = 4.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        if (scope == AnalyticsScope.ByMonth) {
+        if (range == AnalyticsTrendRange.OneMonth) {
             MonthHeadingRow(
                 selectedMonth = selectedMonth,
                 monthTitleFormat = monthTitleFormat,
@@ -672,19 +687,20 @@ private fun AnalyticsPeriodSummarySection(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    "All time",
+                    rangeLabels[range] ?: range.displayName,
                     modifier = Modifier.semantics { heading() },
                     style = dashboardType(18, medium = true),
                 )
-                if (snapshot != null) {
-                    val monthCount = snapshot.allTimeMonthCount
-                    val txCount = snapshot.totalNonTransferCount
+                val periodStart = snapshot?.periodStart
+                val periodEnd = snapshot?.periodEnd
+                if (periodStart != null && periodEnd != null) {
+                    val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
                     Text(
-                        "$txCount ${if (txCount == 1) "transaction" else "transactions"} · $monthCount ${if (monthCount == 1) "month" else "months"}",
+                        "${periodStart.format(dateFormat)} – ${periodEnd.format(dateFormat)}",
                         style = dashboardType(12, color = DashboardMuted),
                     )
                 } else if (loading) {
-                    LoadingLine("Loading transaction count", Modifier.fillMaxWidth(0.65f))
+                    LoadingLine(stringResource(R.string.analytics_loading_period), Modifier.fillMaxWidth(0.65f))
                 }
             }
         }
@@ -703,30 +719,29 @@ private fun AnalyticsPeriodSummarySection(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     PillSelector(
-                        label = scope.label,
-                        glyph = when (scope) {
-                            AnalyticsScope.ByMonth -> HomeGlyph.Calendar
-                            AnalyticsScope.AllTime -> HomeGlyph.Analytics
-                        },
-                        options = AnalyticsScope.entries,
-                        selected = scope,
-                        optionLabel = { it.label },
-                        optionGlyph = { option ->
-                            when (option) {
-                                AnalyticsScope.ByMonth -> HomeGlyph.Calendar
-                                AnalyticsScope.AllTime -> HomeGlyph.Analytics
-                            }
-                        },
-                        onSelect = onSelectScope,
+                        label = rangeLabels[range] ?: range.displayName,
+                        glyph = HomeGlyph.Calendar,
+                        options = listOf(
+                            AnalyticsTrendRange.OneMonth,
+                            AnalyticsTrendRange.TwoMonths,
+                            AnalyticsTrendRange.ThreeMonths,
+                            AnalyticsTrendRange.SixMonths,
+                            AnalyticsTrendRange.OneYear,
+                            AnalyticsTrendRange.Custom,
+                        ),
+                        selected = range,
+                        optionLabel = { rangeLabels[it] ?: it.displayName },
+                        optionGlyph = { HomeGlyph.Calendar },
+                        onSelect = onSelectRange,
                         modifier = Modifier.weight(1f, fill = false),
                         compact = compact,
                     )
                     PillSelector(
-                        label = flowType.label,
+                        label = flowLabels.getValue(flowType),
                         glyph = if (flowType == AnalyticsFlowType.Expenses) HomeGlyph.Expense else HomeGlyph.Income,
                         options = AnalyticsFlowType.entries,
                         selected = flowType,
-                        optionLabel = { it.label },
+                        optionLabel = { flowLabels.getValue(it) },
                         optionGlyph = { option ->
                             if (option == AnalyticsFlowType.Expenses) HomeGlyph.Expense else HomeGlyph.Income
                         },
@@ -746,6 +761,31 @@ private fun AnalyticsPeriodSummarySection(
         }
 
         AnimatedVisibility(
+            visible = range == AnalyticsTrendRange.Custom,
+            enter = expandVertically(spring(dampingRatio = 0.92f, stiffness = 420f)) + fadeIn(),
+            exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
+        ) {
+            val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                TrendCustomDatePill(
+                    label = stringResource(R.string.analytics_from),
+                    value = customStartDate.format(dateFormat),
+                    onClick = onPickCustomStart,
+                    modifier = Modifier.weight(1f),
+                )
+                TrendCustomDatePill(
+                    label = stringResource(R.string.analytics_to),
+                    value = customEndDate.format(dateFormat),
+                    onClick = onPickCustomEnd,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+
+        AnimatedVisibility(
             visible = activeFilters != null && activeFilterCount > 0,
             enter = expandVertically(spring(dampingRatio = 0.92f, stiffness = 420f)) + fadeIn(),
             exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
@@ -754,7 +794,7 @@ private fun AnalyticsPeriodSummarySection(
         }
 
         if (loading) {
-            LoadingSummarySkeleton("Loading analytics totals")
+            LoadingSummarySkeleton(stringResource(R.string.analytics_loading_totals))
         } else if (snapshot != null && (snapshot.totalIncome > 0L || snapshot.totalExpenses > 0L)) {
             Column(
                 modifier = Modifier.tabParallax(order = 2, distance = 12.dp),
@@ -764,8 +804,11 @@ private fun AnalyticsPeriodSummarySection(
                     ledger.formatAmount(snapshot.activeFlowTotal),
                     style = dashboardType(34, medium = true),
                 )
-                val countLabel = "${snapshot.activeTransactionCount} " +
-                    if (snapshot.activeTransactionCount == 1) "transaction" else "transactions"
+                val countLabel = pluralStringResource(
+                    R.plurals.analytics_transaction_count,
+                    snapshot.activeTransactionCount,
+                    snapshot.activeTransactionCount,
+                )
                 val prevMonthName = snapshot.selectedMonth.minusMonths(1).format(shortMonthFormat)
                 val delta = snapshot.deltaPercent
                 val prevTotal = snapshot.previousPeriodTotal
@@ -785,7 +828,7 @@ private fun AnalyticsPeriodSummarySection(
                                     positiveColor
                                 }
                                 Text(
-                                    "+$delta% vs $prevMonthName",
+                                    stringResource(R.string.analytics_delta_positive, delta, prevMonthName),
                                     style = dashboardType(13, medium = true, color = deltaColor),
                                 )
                             }
@@ -796,19 +839,19 @@ private fun AnalyticsPeriodSummarySection(
                                     DashboardOrange
                                 }
                                 Text(
-                                    "−${-delta}% vs $prevMonthName",
+                                    stringResource(R.string.analytics_delta_negative, -delta, prevMonthName),
                                     style = dashboardType(13, medium = true, color = deltaColor),
                                 )
                             }
                             delta == 0 -> {
                                 Text(
-                                    "Same as $prevMonthName",
+                                    stringResource(R.string.analytics_same_as, prevMonthName),
                                     style = dashboardType(13, color = DashboardMuted),
                                 )
                             }
                             else -> {
                                 Text(
-                                    "No ${snapshot.flowType.label.lowercase()} in $prevMonthName",
+                                    stringResource(R.string.analytics_no_flow_in_month, flowLabels.getValue(snapshot.flowType).lowercase(), prevMonthName),
                                     style = dashboardType(13, color = DashboardMuted),
                                 )
                             }
@@ -845,8 +888,10 @@ private fun AnalyticsCategoryDonutSection(
         }
     }
     val mutedOtherColor = DashboardInk.copy(alpha = 0.28f)
-    val renderSlices = remember(slices, customColors, mutedOtherColor) {
-        buildDonutRenderSlices(slices, customColors, mutedOtherColor)
+    val otherCategoriesLabel = stringResource(R.string.analytics_other_categories)
+    val chartDescription = stringResource(R.string.analytics_breakdown_chart, analyticsFlowLabel(snapshot.flowType))
+    val renderSlices = remember(slices, customColors, mutedOtherColor, otherCategoriesLabel) {
+        buildDonutRenderSlices(slices, customColors, mutedOtherColor, otherCategoriesLabel)
     }
 
     val reducedMotion = rememberReducedMotion()
@@ -910,7 +955,7 @@ private fun AnalyticsCategoryDonutSection(
                 .matchAppRefreshRate()
                 .tabParallax(order = 3, distance = 24.dp)
                 .semantics {
-                    contentDescription = "${snapshot.flowType.label} breakdown chart"
+                    contentDescription = chartDescription
                 },
             contentAlignment = Alignment.Center,
         ) {
@@ -1023,13 +1068,13 @@ private fun AnalyticsCategoryDonutSection(
                             textAlign = TextAlign.Center,
                         )
                         Text(
-                            "${activeRender.percentInt}% of ${snapshot.flowType.label.lowercase()}",
+                            stringResource(R.string.analytics_percentage_of_flow, activeRender.percentInt, analyticsFlowLabel(snapshot.flowType).lowercase()),
                             style = dashboardType(11, color = DashboardMuted),
                             textAlign = TextAlign.Center,
                         )
                     } else {
                         Text(
-                            snapshot.flowType.label,
+                            analyticsFlowLabel(snapshot.flowType),
                             style = dashboardType(12, color = DashboardMuted),
                         )
                         Text(
@@ -1041,7 +1086,7 @@ private fun AnalyticsCategoryDonutSection(
                         )
                         val count = snapshot.slices.size
                         Text(
-                            "$count ${if (count == 1) "category" else "categories"}",
+                            pluralStringResource(R.plurals.analytics_category_count, count, count),
                             style = dashboardType(11, color = DashboardMuted),
                         )
                     }
@@ -1132,6 +1177,7 @@ private fun AnalyticsCategoryDonutSection(
             ) {
                 Row(
                     modifier = Modifier
+                        .heightIn(min = 48.dp)
                         .clip(CircleShape)
                         .background(DashboardInk.copy(alpha = 0.055f))
                         .clickable(role = Role.Button) { onInspectInHistory(actionCategory) }
@@ -1140,7 +1186,7 @@ private fun AnalyticsCategoryDonutSection(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        "View $actionCategory entries",
+                        stringResource(R.string.analytics_view_category_entries, actionCategory),
                         style = dashboardType(12, medium = true),
                     )
                     HomeIcon(HomeGlyph.Chevron, DashboardInk, Modifier.size(12.dp))
@@ -1155,17 +1201,11 @@ private fun AnalyticsTrendSection(
     ledger: Ledger,
     snapshot: AnalyticsSnapshot,
     trendRange: AnalyticsTrendRange,
-    chartStyle: AnalyticsTrendChartStyle,
     trendBuckets: List<AnalyticsTrendBucket>,
     inspectedBucketId: String?,
     customStartDate: LocalDate,
     customEndDate: LocalDate,
-    dateFormat: DateTimeFormatter,
     monthTitleFormat: DateTimeFormatter,
-    onSelectTrendRange: (AnalyticsTrendRange) -> Unit,
-    onSelectChartStyle: (AnalyticsTrendChartStyle) -> Unit,
-    onPickCustomStart: () -> Unit,
-    onPickCustomEnd: () -> Unit,
     onInspectBucket: (String) -> Unit,
     onJumpToMonth: (YearMonth) -> Unit,
 ) {
@@ -1185,19 +1225,13 @@ private fun AnalyticsTrendSection(
             AnalyticsFlexibleTrendChart(
                 ledger = ledger,
                 trendRange = trendRange,
-                chartStyle = chartStyle,
                 buckets = trendBuckets,
                 activeBucket = activeBucket,
                 scope = snapshot.scope,
                 selectedMonth = snapshot.selectedMonth,
                 customStartDate = customStartDate,
                 customEndDate = customEndDate,
-                dateFormat = dateFormat,
                 monthTitleFormat = monthTitleFormat,
-                onSelectTrendRange = onSelectTrendRange,
-                onSelectChartStyle = onSelectChartStyle,
-                onPickCustomStart = onPickCustomStart,
-                onPickCustomEnd = onPickCustomEnd,
                 onInspectBucket = onInspectBucket,
                 onJumpToMonth = onJumpToMonth,
             )
@@ -1209,19 +1243,13 @@ private fun AnalyticsTrendSection(
 private fun AnalyticsFlexibleTrendChart(
     ledger: Ledger,
     trendRange: AnalyticsTrendRange,
-    chartStyle: AnalyticsTrendChartStyle,
     buckets: List<AnalyticsTrendBucket>,
     activeBucket: AnalyticsTrendBucket?,
     scope: AnalyticsScope,
     selectedMonth: YearMonth,
     customStartDate: LocalDate,
     customEndDate: LocalDate,
-    dateFormat: DateTimeFormatter,
     monthTitleFormat: DateTimeFormatter,
-    onSelectTrendRange: (AnalyticsTrendRange) -> Unit,
-    onSelectChartStyle: (AnalyticsTrendChartStyle) -> Unit,
-    onPickCustomStart: () -> Unit,
-    onPickCustomEnd: () -> Unit,
     onInspectBucket: (String) -> Unit,
     onJumpToMonth: (YearMonth) -> Unit,
 ) {
@@ -1243,7 +1271,7 @@ private fun AnalyticsFlexibleTrendChart(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "Trend",
+                stringResource(R.string.analytics_trend),
                 modifier = Modifier.semantics { heading() },
                 style = dashboardType(18, medium = true),
             )
@@ -1256,85 +1284,27 @@ private fun AnalyticsFlexibleTrendChart(
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     Box(Modifier.size(8.dp).background(ink, CircleShape))
-                    Text("In", style = dashboardType(12, color = DashboardMuted))
+                    Text(stringResource(R.string.analytics_in), style = dashboardType(12, color = DashboardMuted))
                 }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     Box(Modifier.size(8.dp).background(DashboardOrange, CircleShape))
-                    Text("Out", style = dashboardType(12, color = DashboardMuted))
+                    Text(stringResource(R.string.analytics_out), style = dashboardType(12, color = DashboardMuted))
                 }
             }
         }
 
-        // Pill selectors for Trend range & Chart style (Line chart vs Bar chart)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PillSelector(
-                label = trendRange.displayName,
-                glyph = HomeGlyph.Calendar,
-                options = AnalyticsTrendRange.entries,
-                selected = trendRange,
-                optionLabel = { it.displayName },
-                optionGlyph = { HomeGlyph.Calendar },
-                onSelect = onSelectTrendRange,
-            )
-            PillSelector(
-                label = chartStyle.label,
-                glyph = when (chartStyle) {
-                    AnalyticsTrendChartStyle.Line -> HomeGlyph.LineChart
-                    AnalyticsTrendChartStyle.Bars -> HomeGlyph.Analytics
-                },
-                options = AnalyticsTrendChartStyle.entries,
-                selected = chartStyle,
-                optionLabel = { it.label },
-                optionGlyph = { option ->
-                    when (option) {
-                        AnalyticsTrendChartStyle.Line -> HomeGlyph.LineChart
-                        AnalyticsTrendChartStyle.Bars -> HomeGlyph.Analytics
-                    }
-                },
-                onSelect = onSelectChartStyle,
-            )
-        }
-
-        // Custom date range pickers when Custom is selected
-        AnimatedVisibility(
-            visible = trendRange == AnalyticsTrendRange.Custom,
-            enter = expandVertically(spring(dampingRatio = 0.92f, stiffness = 420f)) + fadeIn(),
-            exit = shrinkVertically(tween(180)) + fadeOut(tween(120)),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                TrendCustomDatePill(
-                    label = "From",
-                    value = customStartDate.format(dateFormat),
-                    onClick = onPickCustomStart,
-                    modifier = Modifier.weight(1f),
-                )
-                TrendCustomDatePill(
-                    label = "To",
-                    value = customEndDate.format(dateFormat),
-                    onClick = onPickCustomEnd,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-
         // Active bucket & range summary
+        val trendSummaryStyle = dashboardType(13, color = DashboardMuted)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            if (activeBucket != null) {
+            if (trendRange == AnalyticsTrendRange.OneMonth && activeBucket != null) {
                 val inText = if (activeBucket.income == 0L) ledger.formatAmount(0L) else formatApproximateSpend(activeBucket.income, ledger)
                 val outText = if (activeBucket.expense == 0L) ledger.formatAmount(0L) else formatApproximateSpend(activeBucket.expense, ledger)
                 Text(
-                    "${activeBucket.fullLabel} · In $inText · Out $outText",
-                    style = dashboardType(12, color = DashboardMuted),
+                    stringResource(R.string.analytics_bucket_summary, activeBucket.fullLabel, inText, outText),
+                    style = trendSummaryStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1343,8 +1313,8 @@ private fun AnalyticsFlexibleTrendChart(
                 val rangeInText = if (rangeIncome == 0L) ledger.formatAmount(0L) else formatApproximateSpend(rangeIncome, ledger)
                 val rangeOutText = if (rangeExpense == 0L) ledger.formatAmount(0L) else formatApproximateSpend(rangeExpense, ledger)
                 Text(
-                    "Range total · In $rangeInText · Out $rangeOutText",
-                    style = dashboardType(11, color = DashboardMuted),
+                    stringResource(R.string.analytics_range_summary, rangeInText, rangeOutText),
+                    style = trendSummaryStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1356,7 +1326,7 @@ private fun AnalyticsFlexibleTrendChart(
         val reducedMotion = rememberReducedMotion()
         var trendComposedOnce by remember { mutableStateOf(false) }
         val chartReveal = remember { Animatable(1f) }
-        LaunchedEffect(trendRange, chartStyle, customStartDate, customEndDate, reducedMotion) {
+        LaunchedEffect(trendRange, customStartDate, customEndDate, reducedMotion) {
             if (!reducedMotion && trendComposedOnce) {
                 chartReveal.snapTo(0.15f)
                 chartReveal.animateTo(
@@ -1374,10 +1344,6 @@ private fun AnalyticsFlexibleTrendChart(
             }
         }
 
-        val barWidthPx = with(density) { if (buckets.size <= 3) 14.dp.toPx() else 10.dp.toPx() }
-        val pairGapPx = with(density) { 4.dp.toPx() }
-        val cornerPx = with(density) { 5.dp.toPx() }
-        val minTickPx = with(density) { 3.dp.toPx() }
         val topPadPx = with(density) { 8.dp.toPx() }
         val lineBottomPadPx = with(density) { 8.dp.toPx() }
         val lineStrokePx = with(density) { 2.5.dp.toPx() }
@@ -1472,124 +1438,71 @@ private fun AnalyticsFlexibleTrendChart(
                                     )
                                 }
 
-                                when (chartStyle) {
-                                    AnalyticsTrendChartStyle.Bars -> {
-                                        buckets.forEachIndexed { index, point ->
-                                            val isFocused = index == activeIndex
-                                            val colLeft = index * colWidth
-                                            val centerX = colLeft + colWidth / 2f
+                                if (buckets.isNotEmpty()) {
+                                    val baselineY = size.height - lineBottomPadPx
+                                    val usableHeight = (baselineY - topPadPx).coerceAtLeast(1f)
+                                    if (activeIndex >= 0) {
+                                        val activeX = activeIndex * colWidth + colWidth / 2f
+                                        drawLine(
+                                            color = ink.copy(alpha = 0.16f),
+                                            start = Offset(activeX, topPadPx),
+                                            end = Offset(activeX, size.height),
+                                            strokeWidth = 1.dp.toPx(),
+                                        )
+                                    }
 
-                                            val incomeHeight = if (point.income == 0L) {
-                                                minTickPx
-                                            } else {
-                                                (((point.income.toDouble() / maxVal.toDouble()).toFloat() * chartHeight) * reveal)
-                                                    .coerceAtLeast(minTickPx)
-                                            }
-                                            val expenseHeight = if (point.expense == 0L) {
-                                                minTickPx
-                                            } else {
-                                                (((point.expense.toDouble() / maxVal.toDouble()).toFloat() * chartHeight) * reveal)
-                                                    .coerceAtLeast(minTickPx)
-                                            }
+                                    fun seriesOffsets(valueOf: (AnalyticsTrendBucket) -> Long): List<Offset> =
+                                        buckets.mapIndexed { index, bucket ->
+                                            val x = index * colWidth + colWidth / 2f
+                                            val ratio = (valueOf(bucket).toDouble() / maxVal.toDouble())
+                                                .toFloat()
+                                                .coerceIn(0f, 1f)
+                                            Offset(x, baselineY - ratio * usableHeight * reveal)
+                                        }
 
-                                            val incomeColor = when {
-                                                point.income == 0L -> border
-                                                isFocused -> ink
-                                                else -> ink.copy(alpha = 0.28f)
+                                    fun drawSmoothSeries(
+                                        points: List<Offset>,
+                                        color: Color,
+                                        fillBrush: Brush,
+                                    ) {
+                                        if (points.size >= 2) {
+                                            strokePath.rewind()
+                                            strokePath.moveTo(points.first().x, points.first().y)
+                                            for (i in 0 until points.lastIndex) {
+                                                val p0 = points[i]
+                                                val p1 = points[i + 1]
+                                                val midX = (p0.x + p1.x) / 2f
+                                                strokePath.cubicTo(midX, p0.y, midX, p1.y, p1.x, p1.y)
                                             }
-                                            val expenseColor = when {
-                                                point.expense == 0L -> border
-                                                isFocused -> expenseAccent
-                                                else -> expenseAccent.copy(alpha = 0.45f)
+                                            fillPath.rewind()
+                                            fillPath.addPath(strokePath)
+                                            fillPath.lineTo(points.last().x, size.height)
+                                            fillPath.lineTo(points.first().x, size.height)
+                                            fillPath.close()
+                                            drawPath(path = fillPath, brush = fillBrush)
+                                            drawPath(path = strokePath, color = color, style = lineStroke)
+                                        }
+
+                                        points.forEachIndexed { index, pt ->
+                                            if (index == activeIndex) {
+                                                drawCircle(color = color, radius = activeDotOuterPx, center = pt)
+                                                drawCircle(color = canvasColor, radius = activeDotInnerPx, center = pt)
+                                            } else if (points.size <= 16) {
+                                                drawCircle(color = color, radius = dotRadiusPx, center = pt)
                                             }
-
-                                            val totalPairWidth = barWidthPx * 2f + pairGapPx
-                                            val incomeLeft = centerX - totalPairWidth / 2f
-                                            val expenseLeft = incomeLeft + barWidthPx + pairGapPx
-
-                                            drawRoundRect(
-                                                color = incomeColor,
-                                                topLeft = Offset(incomeLeft, size.height - incomeHeight),
-                                                size = Size(barWidthPx, incomeHeight),
-                                                cornerRadius = CornerRadius(cornerPx, cornerPx),
-                                            )
-                                            drawRoundRect(
-                                                color = expenseColor,
-                                                topLeft = Offset(expenseLeft, size.height - expenseHeight),
-                                                size = Size(barWidthPx, expenseHeight),
-                                                cornerRadius = CornerRadius(cornerPx, cornerPx),
-                                            )
                                         }
                                     }
 
-                                    AnalyticsTrendChartStyle.Line -> {
-                                        if (buckets.isNotEmpty()) {
-                                            val baselineY = size.height - lineBottomPadPx
-                                            val usableHeight = (baselineY - topPadPx).coerceAtLeast(1f)
-                                            if (activeIndex >= 0) {
-                                                val activeX = activeIndex * colWidth + colWidth / 2f
-                                                drawLine(
-                                                    color = ink.copy(alpha = 0.16f),
-                                                    start = Offset(activeX, topPadPx),
-                                                    end = Offset(activeX, size.height),
-                                                    strokeWidth = 1.dp.toPx(),
-                                                )
-                                            }
-
-                                            fun seriesOffsets(valueOf: (AnalyticsTrendBucket) -> Long): List<Offset> =
-                                                buckets.mapIndexed { index, bucket ->
-                                                    val x = index * colWidth + colWidth / 2f
-                                                    val ratio = (valueOf(bucket).toDouble() / maxVal.toDouble())
-                                                        .toFloat()
-                                                        .coerceIn(0f, 1f)
-                                                    Offset(x, baselineY - ratio * usableHeight * reveal)
-                                                }
-
-                                            fun drawSmoothSeries(
-                                                points: List<Offset>,
-                                                color: Color,
-                                                fillBrush: Brush,
-                                            ) {
-                                                if (points.size >= 2) {
-                                                    strokePath.rewind()
-                                                    strokePath.moveTo(points.first().x, points.first().y)
-                                                    for (i in 0 until points.lastIndex) {
-                                                        val p0 = points[i]
-                                                        val p1 = points[i + 1]
-                                                        val midX = (p0.x + p1.x) / 2f
-                                                        strokePath.cubicTo(midX, p0.y, midX, p1.y, p1.x, p1.y)
-                                                    }
-                                                    fillPath.rewind()
-                                                    fillPath.addPath(strokePath)
-                                                    fillPath.lineTo(points.last().x, size.height)
-                                                    fillPath.lineTo(points.first().x, size.height)
-                                                    fillPath.close()
-                                                    drawPath(path = fillPath, brush = fillBrush)
-                                                    drawPath(path = strokePath, color = color, style = lineStroke)
-                                                }
-
-                                                points.forEachIndexed { index, pt ->
-                                                    if (index == activeIndex) {
-                                                        drawCircle(color = color, radius = activeDotOuterPx, center = pt)
-                                                        drawCircle(color = canvasColor, radius = activeDotInnerPx, center = pt)
-                                                    } else if (points.size <= 16) {
-                                                        drawCircle(color = color, radius = dotRadiusPx, center = pt)
-                                                    }
-                                                }
-                                            }
-
-                                            drawSmoothSeries(
-                                                seriesOffsets { it.expense },
-                                                expenseAccent,
-                                                expenseFillBrush,
-                                            )
-                                            drawSmoothSeries(
-                                                seriesOffsets { it.income },
-                                                ink,
-                                                incomeFillBrush,
-                                            )
-                                        }
-                                    }
+                                    drawSmoothSeries(
+                                        seriesOffsets { it.expense },
+                                        expenseAccent,
+                                        expenseFillBrush,
+                                    )
+                                    drawSmoothSeries(
+                                        seriesOffsets { it.income },
+                                        ink,
+                                        incomeFillBrush,
+                                    )
                                 }
                             }
                         },
@@ -1640,6 +1553,7 @@ private fun AnalyticsFlexibleTrendChart(
             ) {
                 Row(
                     modifier = Modifier
+                        .heightIn(min = 48.dp)
                         .clip(CircleShape)
                         .background(DashboardSurface)
                         .border(1.dp, DashboardBorder, CircleShape)
@@ -1649,7 +1563,7 @@ private fun AnalyticsFlexibleTrendChart(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Text(
-                        "View ${jumpMonth.format(monthTitleFormat)}",
+                        stringResource(R.string.analytics_view_month, jumpMonth.format(monthTitleFormat)),
                         style = dashboardType(12, medium = true),
                     )
                     HomeIcon(HomeGlyph.Chevron, DashboardInk, Modifier.size(12.dp))
@@ -1668,7 +1582,7 @@ private fun TrendCustomDatePill(
 ) {
     Row(
         modifier = modifier
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(14.dp))
             .background(DashboardCanvas)
             .border(1.dp, DashboardBorder, RoundedCornerShape(14.dp))
@@ -1706,18 +1620,18 @@ private fun AnalyticsActiveFilterStrip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         walletIds.forEach { walletId ->
-            val name = walletNames[walletId] ?: "Wallet"
+            val name = walletNames[walletId] ?: stringResource(R.string.analytics_wallet_fallback)
             AnalyticsDismissibleChip(name) { onRemoveWallet(walletId) }
         }
         Box(
             modifier = Modifier
-                .heightIn(min = 32.dp)
+                .heightIn(min = 48.dp)
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onResetAll)
                 .padding(horizontal = 8.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Clear", style = dashboardType(12, medium = true, color = DashboardOrange))
+            Text(stringResource(R.string.analytics_clear), style = dashboardType(12, medium = true, color = DashboardOrange))
         }
     }
 }
@@ -1726,7 +1640,7 @@ private fun AnalyticsActiveFilterStrip(
 private fun AnalyticsDismissibleChip(label: String, onClear: () -> Unit) {
     Row(
         modifier = Modifier
-            .heightIn(min = 32.dp)
+            .heightIn(min = 48.dp)
             .clip(CircleShape)
             .background(DashboardInk)
             .clickable(role = Role.Button, onClick = onClear)
@@ -1786,19 +1700,19 @@ private fun AnalyticsFilterDialog(
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            "Filter analytics",
+                            stringResource(R.string.analytics_filter_title),
                             modifier = Modifier.semantics { heading() },
                             style = dashboardType(20, medium = true),
                         )
                         Text(
-                            "Choose flow and wallets",
+                            stringResource(R.string.analytics_filter_subtitle),
                             style = dashboardType(13, color = DashboardMuted),
                         )
                     }
                 }
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Flow", style = dashboardType(13, medium = true))
+                    Text(stringResource(R.string.analytics_flow), style = dashboardType(13, medium = true))
                     FlowRow(
                         modifier = Modifier.fillMaxWidth().selectableGroup(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1806,7 +1720,7 @@ private fun AnalyticsFilterDialog(
                     ) {
                         AnalyticsFlowType.entries.forEach { option ->
                             AnalyticsFilterOptionPill(
-                                label = option.label,
+                                label = analyticsFlowLabel(option),
                                 selected = flow == option,
                                 onClick = { flow = option },
                             )
@@ -1816,14 +1730,14 @@ private fun AnalyticsFilterDialog(
 
                 if (wallets.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Wallets", style = dashboardType(13, medium = true))
+                        Text(stringResource(R.string.analytics_wallets), style = dashboardType(13, medium = true))
                         FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             AnalyticsFilterOptionPill(
-                                label = "All wallets",
+                                label = stringResource(R.string.analytics_all_wallets),
                                 selected = walletSelection.isEmpty(),
                                 onClick = { walletSelection = emptySet() },
                             )
@@ -1860,7 +1774,7 @@ private fun AnalyticsFilterDialog(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("Reset", style = dashboardType(14, medium = true))
+                        Text(stringResource(R.string.analytics_reset), style = dashboardType(14, medium = true))
                     }
                     Button(
                         onClick = { onApply(flow, walletSelection) },
@@ -1871,7 +1785,7 @@ private fun AnalyticsFilterDialog(
                             contentColor = DashboardCanvas,
                         ),
                     ) {
-                        Text("Apply", style = dashboardType(14, medium = true, color = Color.Unspecified))
+                        Text(stringResource(R.string.analytics_apply), style = dashboardType(14, medium = true, color = Color.Unspecified))
                     }
                 }
             }
@@ -1888,7 +1802,7 @@ private fun AnalyticsFilterOptionPill(
     val ink = if (selected) DashboardCanvas else DashboardInk
     Box(
         modifier = Modifier
-            .heightIn(min = 38.dp)
+            .heightIn(min = 48.dp)
             .clip(CircleShape)
             .background(if (selected) DashboardInk else DashboardCanvas)
             .border(1.dp, if (selected) DashboardInk else DashboardBorder, CircleShape)
@@ -1920,13 +1834,13 @@ private fun EmptyAnalyticsState(
             HomeIcon(HomeGlyph.Analytics, DashboardInk, Modifier.size(24.dp))
         }
         Text(
-            "No activity to analyze",
+            stringResource(R.string.analytics_no_activity),
             modifier = Modifier.padding(top = 4.dp).semantics { heading() },
             textAlign = TextAlign.Center,
             style = dashboardType(18, medium = true),
         )
         Text(
-            "Add income or expenses to view spending breakdowns and cash flow trends.",
+            stringResource(R.string.analytics_empty_detail),
             modifier = Modifier.widthIn(max = 272.dp),
             textAlign = TextAlign.Center,
             style = dashboardType(13, color = DashboardMuted),
@@ -1942,7 +1856,8 @@ private fun EmptyAnalyticsState(
                 HomeIcon(HomeGlyph.Add, DashboardInk, Modifier.size(13.dp))
             }
             Text(
-                if (hasWallets) "Add transaction" else "Add wallet",
+                if (hasWallets) stringResource(R.string.analytics_add_transaction)
+                else stringResource(R.string.analytics_add_wallet),
                 modifier = Modifier.padding(start = 8.dp),
                 style = dashboardType(13, medium = true),
             )
@@ -1954,6 +1869,7 @@ private fun buildDonutRenderSlices(
     slices: List<AnalyticsCategorySlice>,
     categoryColors: Map<String, Color>,
     otherColor: Color,
+    otherCategoriesLabel: String,
 ): List<DonutSliceRender> {
     if (slices.isEmpty()) return emptyList()
 
@@ -1985,7 +1901,7 @@ private fun buildDonutRenderSlices(
                 isAggregatedOther = false,
             )
         } + DonutSliceRenderInput(
-            label = if (top.any { it.category == "Others" }) "Other categories" else "Others",
+            label = if (top.any { it.category == "Others" }) otherCategoriesLabel else "Others",
             amount = otherAmount,
             shareFraction = otherShare,
             percentInt = kotlin.math.round(otherShare * 100f).toInt().coerceIn(0, 100),
@@ -2104,7 +2020,6 @@ private fun AnalyticsCustomTrendPreviewDark() {
                     onAddTransaction = {},
                     onOpenCategory = { _, _, _ -> },
                     initialTrendRange = AnalyticsTrendRange.Custom,
-                    initialTrendChartStyle = AnalyticsTrendChartStyle.Bars,
                     modifier = Modifier.fillMaxSize().padding(padding),
                 )
             }
@@ -2126,7 +2041,6 @@ private fun AnalyticsLineTrendPreviewLight() {
                 onAddTransaction = {},
                 onOpenCategory = { _, _, _ -> },
                 initialTrendRange = AnalyticsTrendRange.SixMonths,
-                initialTrendChartStyle = AnalyticsTrendChartStyle.Line,
                 modifier = Modifier.fillMaxSize().padding(padding),
             )
         }
@@ -2148,8 +2062,7 @@ private fun AnalyticsOneMonthLinePreviewDark() {
                     onAddTransaction = {},
                     onOpenCategory = { _, _, _ -> },
                     initialTrendRange = AnalyticsTrendRange.OneMonth,
-                    initialTrendChartStyle = AnalyticsTrendChartStyle.Line,
-                    modifier = Modifier.fillMaxSize().padding(padding),
+                        modifier = Modifier.fillMaxSize().padding(padding),
                 )
             }
         }

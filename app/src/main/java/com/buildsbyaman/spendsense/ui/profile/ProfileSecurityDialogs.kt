@@ -365,6 +365,8 @@ private fun HelpFeedbackDialogContent(
                 ) {
                     HorizontalDivider(color = DashboardBorder)
                     val context = LocalContext.current
+                    val reminderOnText = stringResource(R.string.support_reminders_on)
+                    val reminderOffText = stringResource(R.string.support_reminders_off)
                     ProfileToggleRow(
                         title = stringResource(R.string.support_reminders_enabled),
                         subtitle = stringResource(R.string.support_reminders_description),
@@ -375,14 +377,12 @@ private fun HelpFeedbackDialogContent(
                         onToggle = {
                             val enabled = !SupportReminders.enabled
                             SupportReminders.setEnabled(context, enabled)
-                            val message = if (enabled) R.string.support_reminders_on else R.string.support_reminders_off
-                            reminderToast = TopToastMessage(nextToastId++, context.getString(message))
+                            reminderToast = TopToastMessage(nextToastId++, if (enabled) reminderOnText else reminderOffText)
                         },
                     )
                 }
 
                 if (developerUnlocked && ledger != null) {
-                    HorizontalDivider(Modifier.padding(horizontal = contentInset), color = DashboardBorder)
                     InlineDemoDataToggle(
                         ledger = ledger,
                         onLedgerUpdated = onLedgerUpdated,
@@ -390,7 +390,7 @@ private fun HelpFeedbackDialogContent(
                         ink = DashboardInk,
                         muted = DashboardMuted,
                         border = DashboardBorder,
-                        modifier = Modifier.padding(horizontal = contentInset - DemoDataToggleContentInset),
+                        modifier = Modifier.padding(horizontal = contentInset + 10.dp - DemoDataToggleContentInset),
                     )
                 }
 

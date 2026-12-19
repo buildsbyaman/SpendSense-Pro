@@ -29,7 +29,6 @@ internal fun EntryQuery.inReportingMonth(ledger: Ledger, month: YearMonth, zone:
 
 internal suspend fun LedgerStore.analyticsReport(
     ledger: Ledger,
-    scope: AnalyticsScope,
     selectedMonth: YearMonth,
     currentMonth: YearMonth,
     flowType: AnalyticsFlowType,
@@ -41,13 +40,13 @@ internal suspend fun LedgerStore.analyticsReport(
 ): AnalyticsReport = withContext(Dispatchers.IO) {
     val activity = EntryQuery(types = ReportingTypes)
     val query = activity.copy(walletIds = selectedWalletIds, includeDestination = false)
-    val period = ledger.reportingMonthRange(selectedMonth).takeIf { scope == AnalyticsScope.ByMonth }
+    val period = ledger.analyticsPeriod(trendRange, selectedMonth, customStartDate, customEndDate)
     val groups = entryGroups(if (period != null) query.during(period.first, period.second, zone) else query)
     val income = groups.filter { it.type == TransactionType.Income }.sumOf(EntryGroup::amount)
     val expenses = groups.filter { it.type == TransactionType.Expense }.sumOf(EntryGroup::amount)
     val flowGroups = groups.filter { it.type == flowType.transactionType }
     val flowAmount = flowGroups.sumOf(EntryGroup::amount)
-    val prevTotal = period?.let {
+    val prevTotal = period?.takeIf { trendRange == AnalyticsTrendRange.OneMonth }?.let {
         sumEntryPeriod(
             query.copy(types = setOf(flowType.transactionType)).inReportingMonth(ledger, selectedMonth.minusMonths(1), zone),
         ).let { (inc, exp) -> inc + exp }
@@ -57,7 +56,7 @@ internal suspend fun LedgerStore.analyticsReport(
     val walletMonths = if (selectedWalletIds.isEmpty()) allMonths else activityMonths(query, ledger, zone)
     val anchorMonth = if (period != null) selectedMonth else maxOf(allMonths.firstOrNull() ?: currentMonth, currentMonth)
     val snapshot = AnalyticsSnapshot(
-        scope = scope,
+        scope = if (trendRange == AnalyticsTrendRange.OneMonth) AnalyticsScope.ByMonth else AnalyticsScope.AllTime,
         selectedMonth = selectedMonth,
         periodStart = period?.first,
         periodEnd = period?.second,

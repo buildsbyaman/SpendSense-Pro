@@ -26,11 +26,15 @@ internal class AnalyticsSectionState(
     initialMonthValue: Int,
     initialFlowType: AnalyticsFlowType,
     initialTrendRange: AnalyticsTrendRange,
-    initialTrendChartStyle: AnalyticsTrendChartStyle,
     initialCustomStartEpochDay: Long,
     initialCustomEndEpochDay: Long,
 ) {
-    var scope by mutableStateOf(initialScope)
+    private val normalizedRange = if (
+        initialTrendRange == AnalyticsTrendRange.AllTime ||
+        initialTrendRange == AnalyticsTrendRange.TwoYears ||
+        (initialScope == AnalyticsScope.AllTime && initialTrendRange == AnalyticsTrendRange.OneMonth)
+    ) AnalyticsTrendRange.OneYear else initialTrendRange
+    var scope by mutableStateOf(if (normalizedRange == AnalyticsTrendRange.OneMonth) AnalyticsScope.ByMonth else AnalyticsScope.AllTime)
     var selectedYear by mutableIntStateOf(initialYear)
     var selectedMonthValue by mutableIntStateOf(initialMonthValue)
     var flowType by mutableStateOf(initialFlowType)
@@ -38,8 +42,7 @@ internal class AnalyticsSectionState(
     var selectedChartCategory by mutableStateOf<String?>(null)
     var filterDialogOpen by mutableStateOf(false)
 
-    var trendRange by mutableStateOf(initialTrendRange)
-    var trendChartStyle by mutableStateOf(initialTrendChartStyle)
+    var trendRange by mutableStateOf(normalizedRange)
     var customStartEpochDay by mutableLongStateOf(initialCustomStartEpochDay)
     var customEndEpochDay by mutableLongStateOf(initialCustomEndEpochDay)
     var customPickerTarget by mutableStateOf<CustomRangePickerTarget?>(null)
@@ -71,6 +74,15 @@ internal class AnalyticsSectionState(
         selectedChartCategory = null
     }
 
+    fun selectRange(target: AnalyticsTrendRange, currentMonth: YearMonth) {
+        trendRange = target
+        scope = if (target == AnalyticsTrendRange.OneMonth) AnalyticsScope.ByMonth else AnalyticsScope.AllTime
+        selectedYear = currentMonth.year
+        selectedMonthValue = currentMonth.monthValue
+        selectedChartCategory = null
+        inspectedBucketId = null
+    }
+
     fun clearFilters() {
         selectedWalletIds = emptyList()
         selectedChartCategory = null
@@ -84,7 +96,6 @@ internal fun rememberAnalyticsSectionState(
     initialScope: AnalyticsScope = AnalyticsScope.ByMonth,
     initialFlowType: AnalyticsFlowType = AnalyticsFlowType.Expenses,
     initialTrendRange: AnalyticsTrendRange = AnalyticsTrendRange.OneMonth,
-    initialTrendChartStyle: AnalyticsTrendChartStyle = AnalyticsTrendChartStyle.Line,
 ): AnalyticsSectionState {
     val today = remember(zone, month) { LocalDate.now(zone) }
     val state = rememberSaveable(
@@ -99,7 +110,7 @@ internal fun rememberAnalyticsSectionState(
                     s.selectedChartCategory,
                     s.filterDialogOpen,
                     s.trendRange.name,
-                    s.trendChartStyle.name,
+                    AnalyticsTrendChartStyle.Line.name,
                     s.customStartEpochDay,
                     s.customEndEpochDay,
                     s.inspectedBucketId,
@@ -112,7 +123,6 @@ internal fun rememberAnalyticsSectionState(
                     initialMonthValue = saved[2] as Int,
                     initialFlowType = AnalyticsFlowType.valueOf(saved[3] as String),
                     initialTrendRange = AnalyticsTrendRange.valueOf(saved[7] as String),
-                    initialTrendChartStyle = AnalyticsTrendChartStyle.valueOf(saved[8] as String),
                     initialCustomStartEpochDay = saved[9] as Long,
                     initialCustomEndEpochDay = saved[10] as Long,
                 ).apply {
@@ -121,6 +131,7 @@ internal fun rememberAnalyticsSectionState(
                     selectedChartCategory = saved[5] as String?
                     filterDialogOpen = saved[6] as Boolean
                     inspectedBucketId = saved[11] as String?
+                    scope = if (trendRange == AnalyticsTrendRange.OneMonth) AnalyticsScope.ByMonth else AnalyticsScope.AllTime
                 }
             },
         ),
@@ -131,7 +142,6 @@ internal fun rememberAnalyticsSectionState(
             initialMonthValue = month.monthValue,
             initialFlowType = initialFlowType,
             initialTrendRange = initialTrendRange,
-            initialTrendChartStyle = initialTrendChartStyle,
             initialCustomStartEpochDay = today.minusMonths(2).withDayOfMonth(1).toEpochDay(),
             initialCustomEndEpochDay = today.toEpochDay(),
         )

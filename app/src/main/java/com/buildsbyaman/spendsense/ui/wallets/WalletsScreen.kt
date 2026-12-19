@@ -393,15 +393,13 @@ internal fun WalletsScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text(
-                                            "Your wallets",
-                                            modifier = Modifier.semantics { heading() },
-                                            style = dashboardType(18, medium = true),
-                                        )
-                                        val quantity = if (wallets.size == 1) "1 wallet" else "${wallets.size} wallets"
-                                        Text(quantity, style = dashboardType(12, color = DashboardMuted))
-                                    }
+                                    Text(
+                                        "Your wallets",
+                                        modifier = Modifier.weight(1f).semantics { heading() },
+                                        style = dashboardType(18, medium = true),
+                                    )
+                                    val quantity = if (wallets.size == 1) "1 wallet" else "${wallets.size} wallets"
+                                    Text(quantity, style = dashboardType(12, color = DashboardMuted))
                                     if (wallets.size > 1) {
                                         WalletReorderTriggerPill(
                                             enabled = !saving && !reordering,
@@ -625,13 +623,13 @@ private fun WalletAddFooter(
     onAddWallet: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.fillMaxWidth().padding(top = 2.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxWidth().padding(top = if (empty) 4.dp else 2.dp), contentAlignment = Alignment.Center) {
         TextButton(onClick = onAddWallet, enabled = enabled) {
             HomeIcon(HomeGlyph.Add, DashboardOrange, Modifier.size(16.dp))
             Text(
-                if (empty) "Add a wallet" else "Add another wallet",
+                if (empty) "Add wallet" else "Add another wallet",
                 modifier = Modifier.padding(start = 8.dp),
-                style = dashboardType(13, medium = true),
+                style = dashboardType(if (empty) 14 else 13, medium = true),
             )
         }
     }

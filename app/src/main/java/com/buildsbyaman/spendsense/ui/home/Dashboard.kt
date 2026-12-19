@@ -216,7 +216,7 @@ internal fun Dashboard(
         analyticsState.trendRange, analyticsState.customStartDate, analyticsState.customEndDate,
     ) {
         checkNotNull(queryStore).analyticsReport(
-            ledger, analyticsState.scope, analyticsState.selectedMonth, month, analyticsState.flowType,
+            ledger, analyticsState.selectedMonth, month, analyticsState.flowType,
             selectedWallets, zone, analyticsState.trendRange, analyticsState.customStartDate, analyticsState.customEndDate,
         )
     }

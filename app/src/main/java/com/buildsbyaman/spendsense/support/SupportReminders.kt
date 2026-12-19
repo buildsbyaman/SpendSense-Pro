@@ -1,6 +1,7 @@
 package com.buildsbyaman.spendsense.support
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.core.content.edit
 import com.buildsbyaman.spendsense.preferences.commitChanges
 import kotlinx.coroutines.Dispatchers
@@ -33,11 +34,17 @@ internal object SupportReminders {
         private set
     val visible get() = cycle.due && enabled
     private var newOpening = true
+    private var stoppedAtElapsed: Long? = null
     var checkoutActive = false
 
     fun start(context: Context) {
+        val stoppedAt = stoppedAtElapsed
+        stoppedAtElapsed = null
         checkoutActive = false
-        if (!newOpening) return
+        if (!newOpening || (stoppedAt != null && SystemClock.elapsedRealtime() - stoppedAt < 60_000L)) {
+            newOpening = false
+            return
+        }
         newOpening = false
         val preferences = preferences(context)
         enabled = preferences.getBoolean("enabled", true)
@@ -50,6 +57,7 @@ internal object SupportReminders {
 
     fun stop() {
         newOpening = !checkoutActive
+        stoppedAtElapsed = if (newOpening) SystemClock.elapsedRealtime() else null
     }
 
     fun dismiss() {

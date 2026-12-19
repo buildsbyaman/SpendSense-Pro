@@ -9,12 +9,33 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.test.platform.app.InstrumentationRegistry
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 
 class SupportScreenTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun returningQuicklyFromAnotherScreenDoesNotAdvanceSupportOpening() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val prefs = context.getSharedPreferences("support_reminders", android.content.Context.MODE_PRIVATE)
+        SupportReminders.clear(context)
+        try {
+            prefs.edit().putInt("count", 3).commit()
+            SupportReminders.stop()
+            SupportReminders.start(context)
+            assertFalse(SupportReminders.visible)
+            SupportReminders.stop()
+            SupportReminders.start(context)
+            assertFalse(SupportReminders.visible)
+        } finally {
+            SupportReminders.clear(context)
+            SupportReminders.stop()
+        }
+    }
 
     @Test fun reminderOffersDismissalAndSupport() {
         var dismissed = false

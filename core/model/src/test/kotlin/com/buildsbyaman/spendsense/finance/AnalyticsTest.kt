@@ -111,6 +111,34 @@ class AnalyticsTest {
     }
 
     @Test
+    fun sharedAnalyticsRangeFiltersTotalsAndSupportsTwoYears() {
+        val wallet = Wallet(1L, "Bank", WalletType.Bank, 0L)
+        val entries = listOf(
+            Transaction(1L, "Old", 1_000L, TransactionType.Expense, "Food", LocalDate.of(2024, 12, 1).atStartOfDay(zone).toInstant(), 1L),
+            Transaction(2L, "Recent", 2_000L, TransactionType.Expense, "Food", instant(12, 1), 1L),
+            Transaction(3L, "Latest", 3_000L, TransactionType.Expense, "Food", instant(12, 20), 1L),
+        )
+        val ledger = Ledger("INR", listOf(wallet), entries)
+        val anchor = YearMonth.of(2026, 12)
+        val twoYears = ledger.analyticsSnapshot(
+            AnalyticsScope.AllTime, anchor, anchor, AnalyticsFlowType.Expenses,
+            zone = zone, range = AnalyticsTrendRange.TwoYears,
+            customStartDate = LocalDate.of(2026, 12, 10), customEndDate = LocalDate.of(2026, 12, 20),
+        )
+        assertEquals(LocalDate.of(2025, 1, 1), twoYears.periodStart)
+        assertEquals(LocalDate.of(2026, 12, 31), twoYears.periodEnd)
+        assertEquals(5_000L, twoYears.totalExpenses)
+        val custom = ledger.analyticsSnapshot(
+            AnalyticsScope.AllTime, anchor, anchor, AnalyticsFlowType.Expenses,
+            zone = zone, range = AnalyticsTrendRange.Custom,
+            customStartDate = LocalDate.of(2026, 12, 10), customEndDate = LocalDate.of(2026, 12, 20),
+        )
+        assertEquals(3_000L, custom.totalExpenses)
+        assertEquals(LocalDate.of(2026, 12, 10), custom.periodStart)
+        assertEquals(LocalDate.of(2026, 12, 20), custom.periodEnd)
+    }
+
+    @Test
     fun trendBucketsSupportAllPresetsAndCustomRanges() {
         val wallets = listOf(
             Wallet(1L, "Bank", WalletType.Bank, 100_000L),
@@ -184,6 +212,18 @@ class AnalyticsTest {
         )
         assertEquals(12, oneYear.size)
         assertEquals(YearMonth.of(2026, 1), oneYear.first().targetMonth)
+
+        val twoYears = ledger.analyticsTrendBuckets(
+            range = AnalyticsTrendRange.TwoYears,
+            anchorMonth = anchor,
+            currentMonth = anchor,
+            customStartDate = LocalDate.of(2025, 1, 1),
+            customEndDate = LocalDate.of(2026, 12, 31),
+            zone = zone,
+        )
+        assertEquals(24, twoYears.size)
+        assertEquals(YearMonth.of(2025, 1), twoYears.first().targetMonth)
+        assertEquals(anchor, twoYears.last().targetMonth)
 
         // All -> Sep..Dec (4 months)
         val allTime = ledger.analyticsTrendBuckets(

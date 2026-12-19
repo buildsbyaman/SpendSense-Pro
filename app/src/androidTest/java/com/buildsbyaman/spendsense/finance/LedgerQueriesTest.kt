@@ -96,13 +96,27 @@ class LedgerQueriesTest {
         val personalized = overview.copy(monthStartDay = 15)
         val full = ledger.copy(monthStartDay = 15)
         val actual = store.analyticsReport(
-            personalized, AnalyticsScope.ByMonth, month, month, AnalyticsFlowType.Expenses, setOf(7L), zone,
+            personalized, month, month, AnalyticsFlowType.Expenses, setOf(7L), zone,
             AnalyticsTrendRange.OneMonth, today.minusDays(6), today,
         )
         val expected = full.analyticsSnapshot(AnalyticsScope.ByMonth, month, month, AnalyticsFlowType.Expenses, setOf(7L), zone)
         assertEquals(expected.copy(totalNonTransferCount = 1), actual.snapshot)
         assertEquals(full.analyticsTrendBuckets(AnalyticsTrendRange.OneMonth, month, month,
             today.minusDays(6), today, setOf(7L), zone), actual.trendBuckets)
+        for (range in listOf(AnalyticsTrendRange.TwoYears, AnalyticsTrendRange.Custom)) {
+            val start = today.minusDays(5)
+            val end = today
+            val ranged = store.analyticsReport(
+                personalized, month, month, AnalyticsFlowType.Expenses, setOf(7L), zone,
+                range, start, end,
+            )
+            val expectedRange = full.analyticsSnapshot(
+                AnalyticsScope.AllTime, month, month, AnalyticsFlowType.Expenses, setOf(7L), zone,
+                range = range, customStartDate = start, customEndDate = end,
+            )
+            assertEquals(expectedRange.copy(totalNonTransferCount = 1), ranged.snapshot)
+            assertEquals(full.analyticsTrendBuckets(range, month, month, start, end, setOf(7L), zone), ranged.trendBuckets)
+        }
         assertEquals(full.budgetProgressForMonth(month, zone), store.budgetReport(personalized, month, month, zone).selectedMonth)
     }
 

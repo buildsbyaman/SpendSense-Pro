@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -127,6 +128,7 @@ private fun DemoDataToggleRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 60.dp)
             .clip(DashboardCard)
             .clickable(
                 interactionSource = null,
@@ -139,14 +141,14 @@ private fun DemoDataToggleRow(
                 contentDescription = "Add demo data"
                 stateDescription = if (enabled) "On" else "Off"
             }
-            .padding(horizontal = DemoDataToggleContentInset, vertical = 10.dp),
+            .padding(horizontal = DemoDataToggleContentInset, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 "Add demo data",
-                style = dashboardType(16, medium = true, color = ink),
+                style = dashboardType(18, color = ink),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
